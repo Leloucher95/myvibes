@@ -250,9 +250,70 @@ pub fn clean_artist(s: &str) -> String {
     tidy(&a)
 }
 
+/// Dice coefficient on folded word sets (accents and case ignored), 0..1.
+#[allow(dead_code)] // shortcut: used by rank() from the next commit (Task 3), remove then.
+fn similarity(a: &str, b: &str) -> f32 {
+    use std::collections::HashSet;
+    let words = |s: &str| -> HashSet<String> {
+        crate::library::scan::fold(s)
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    let (x, y) = (words(a), words(b));
+    if x.is_empty() || y.is_empty() {
+        return 0.0;
+    }
+    2.0 * x.intersection(&y).count() as f32 / (x.len() + y.len()) as f32
+}
+
+/// Versions that must not be confused with the studio recording.
+const VARIANTS: &[&str] =
+    &["live", "remix", "acoustic", "acoustique", "instrumental", "karaoke", "cover", "sped", "slowed", "nightcore", "version"];
+
+/// How well an LRCLIB record matches the track, 0..1 (shown to the user as "correspondance").
+#[allow(dead_code)] // shortcut: used by rank() from the next commit (Task 3), remove then.
+pub fn score(
+    cand_title: &str,
+    cand_artist: &str,
+    cand_duration: f64,
+    synced: bool,
+    title: &str,
+    artist: &str,
+    duration: f64,
+) -> f32 {
+    let (ct, t) = (clean_title(cand_title), clean_title(title));
+    let dur = if cand_duration <= 0.0 || duration <= 0.0 {
+        0.5
+    } else {
+        let d = (cand_duration - duration).abs();
+        if d <= 2.0 { 1.0 } else { (1.0 - (d - 2.0) / 8.0).max(0.0) as f32 }
+    };
+    let base = 0.4 * similarity(&ct, &t) + 0.4 * similarity(&clean_artist(cand_artist), &clean_artist(artist)) + 0.2 * dur;
+    // Synced lyrics break ties without lifting a poor match.
+    let mut s = base * 0.95 + if synced { 0.05 } else { 0.0 };
+    if has_word(&ct, VARIANTS) != has_word(&t, VARIANTS) {
+        s *= 0.6;
+    }
+    s.min(1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scores_candidates() {
+        let exact = score("Get Lucky", "Daft Punk", 248.0, true, "Get Lucky", "Daft Punk", 248.0);
+        assert!(exact >= 0.95, "exact {exact}");
+        assert!(score("Get Lucky", "Someone Else", 248.0, true, "Get Lucky", "Daft Punk", 248.0) < 0.65);
+        let remix = score("Get Lucky (Remix)", "Daft Punk", 248.0, true, "Get Lucky", "Daft Punk", 248.0);
+        assert!(exact - remix >= 0.3, "remix {remix}");
+        let far = score("Get Lucky", "Daft Punk", 278.0, true, "Get Lucky", "Daft Punk", 248.0);
+        assert!(exact - far >= 0.15, "far {far}");
+        assert_eq!(similarity("Café", "cafe"), 1.0);
+    }
 
     #[test]
     fn cleans_titles() {
