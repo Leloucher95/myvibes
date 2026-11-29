@@ -348,7 +348,8 @@ impl Analyzer {
             return vec![0.0; n];
         }
         let start = samples.len() - self.size;
-        let mut buf: Vec<Complex<f32>> = samples[start..].iter().zip(&self.window).map(|(s, w)| Complex::new(s * w, 0.0)).collect();
+        let mut buf: Vec<Complex<f32>> =
+            samples[start..].iter().zip(&self.window).map(|(s, w)| Complex::new(s * w, 0.0)).collect();
         self.fft.process(&mut buf);
         let bin_hz = rate / self.size as f32;
         let (lo, hi) = (30f32, 16_000f32.min(rate / 2.0));
@@ -402,7 +403,13 @@ mod tests {
 
     #[test]
     fn peaking_band_boosts_its_frequency_only() {
-        let s = EqSettings { enabled: true, preamp: 0.0, bass: 0.0, treble: 0.0, bands: vec![EqBand { freq: 1000.0, gain: 6.0, q: 1.0 }] };
+        let s = EqSettings {
+            enabled: true,
+            preamp: 0.0,
+            bass: 0.0,
+            treble: 0.0,
+            bands: vec![EqBand { freq: 1000.0, gain: 6.0, q: 1.0 }],
+        };
         let at = |f: f32| {
             let input = sine(f, 48_000, 0.5);
             let out = through_eq(input.clone(), s.clone());

@@ -140,13 +140,11 @@ fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
 
 /// Puts the last queue back, paused at the last position ("reprise de lecture").
 fn restore_queue(conn: &rusqlite::Connection, engine: &Engine) {
-    let Some(saved) = db::get_setting(conn, "player.queue").and_then(|s| serde_json::from_str::<SavedQueue>(&s).ok())
-    else {
+    let Some(saved) = db::get_setting(conn, "player.queue").and_then(|s| serde_json::from_str::<SavedQueue>(&s).ok()) else {
         return;
     };
-    let resume: serde_json::Value = db::get_setting(conn, "player.resume")
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
+    let resume: serde_json::Value =
+        db::get_setting(conn, "player.resume").and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     let start = resume["index"].as_u64().map(|i| i as usize).or(saved.index).unwrap_or(0);
     let position = resume["position"].as_f64().unwrap_or(0.0);
     if !saved.items.is_empty() {
@@ -195,12 +193,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .level(log::LevelFilter::Info)
-                .max_file_size(2_000_000)
-                .build(),
-        )
+        .plugin(tauri_plugin_log::Builder::new().level(log::LevelFilter::Info).max_file_size(2_000_000).build())
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![

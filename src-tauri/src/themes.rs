@@ -110,7 +110,10 @@ fn is_shadow(v: &str) -> bool {
         return true;
     }
     let cleaned = v.replace("rgb(", "").replace(')', "");
-    v.len() <= 120 && v.matches('(').count() <= 1 && (v.matches('(').count() == 0 || v.contains("rgb(")) && cleaned.chars().all(|c| c.is_ascii_alphanumeric() || " .#/-".contains(c))
+    v.len() <= 120
+        && v.matches('(').count() <= 1
+        && (v.matches('(').count() == 0 || v.contains("rgb("))
+        && cleaned.chars().all(|c| c.is_ascii_alphanumeric() || " .#/-".contains(c))
 }
 
 fn safe_file(name: &str, exts: &[&str]) -> bool {
@@ -298,7 +301,6 @@ pub async fn theme_export(id: String, dest: String, app: AppHandle) -> CmdResult
     Ok(out.display().to_string())
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,7 +318,14 @@ mod tests {
     #[test]
     fn accepts_typed_tokens() {
         let t = theme(
-            &[("c-bg", "#0b0614"), ("blur", "12px"), ("surface-opacity", "0.7"), ("motion-speed", "1.5"), ("font-ui", "\"Segoe UI\", sans-serif"), ("shadow", "0 8px 24px rgb(0 0 0 / 0.35)")],
+            &[
+                ("c-bg", "#0b0614"),
+                ("blur", "12px"),
+                ("surface-opacity", "0.7"),
+                ("motion-speed", "1.5"),
+                ("font-ui", "\"Segoe UI\", sans-serif"),
+                ("shadow", "0 8px 24px rgb(0 0 0 / 0.35)"),
+            ],
             ("generated", "aurora"),
         );
         validate(&t).unwrap();

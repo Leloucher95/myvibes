@@ -54,15 +54,8 @@ impl FileSource {
         let format = symphonia::default::get_probe()
             .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
             .map_err(|e| format!("Format non reconnu : {e}"))?;
-        let track = format
-            .default_track(TrackType::Audio)
-            .ok_or("Aucune piste audio dans ce fichier")?;
-        let params = track
-            .codec_params
-            .as_ref()
-            .and_then(|p| p.audio())
-            .ok_or("Paramètres audio absents")?
-            .clone();
+        let track = format.default_track(TrackType::Audio).ok_or("Aucune piste audio dans ce fichier")?;
+        let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or("Paramètres audio absents")?.clone();
         let track_id = track.id;
         let time_base = track.time_base;
         let total = match (track.num_frames, params.sample_rate) {

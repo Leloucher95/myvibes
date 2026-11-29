@@ -146,7 +146,14 @@ pub async fn library_albums(state: State<'_, AppState>) -> CmdResult<Vec<Album>>
         .map_err(err)?;
     let rows = st
         .query_map([], |r| {
-            Ok(Album { album: r.get(0)?, artist: r.get(1)?, year: r.get(2)?, cover: r.get(3)?, tracks: r.get(4)?, duration: r.get(5)? })
+            Ok(Album {
+                album: r.get(0)?,
+                artist: r.get(1)?,
+                year: r.get(2)?,
+                cover: r.get(3)?,
+                tracks: r.get(4)?,
+                duration: r.get(5)?,
+            })
         })
         .map_err(err)?;
     rows.collect::<Result<_, _>>().map_err(err)
@@ -227,7 +234,18 @@ pub async fn library_update_track(id: i64, patch: TrackPatch, state: State<'_, A
     c.execute(
         "UPDATE tracks SET title=?2, artist=?3, album=?4, album_artist=?5, genre=?6, year=?7, track_no=?8, disc_no=?9,
          search=?10, edited=1 WHERE id=?1",
-        params![id, title, patch.artist.trim(), patch.album.trim(), album_artist, genre, patch.year, patch.track_no, patch.disc_no, search],
+        params![
+            id,
+            title,
+            patch.artist.trim(),
+            patch.album.trim(),
+            album_artist,
+            genre,
+            patch.year,
+            patch.track_no,
+            patch.disc_no,
+            search
+        ],
     )
     .map_err(err)?;
     Ok(())
@@ -295,8 +313,7 @@ pub async fn library_add_folder(path: String, app: AppHandle, state: State<'_, A
     }
     {
         let c = state.db.lock().map_err(err)?;
-        c.execute("INSERT OR IGNORE INTO folders(path, added_at) VALUES (?1, ?2)", params![path, db::now()])
-            .map_err(err)?;
+        c.execute("INSERT OR IGNORE INTO folders(path, added_at) VALUES (?1, ?2)", params![path, db::now()]).map_err(err)?;
     }
     start_scan(app);
     Ok(())
@@ -381,7 +398,9 @@ pub async fn library_history(limit: i64, state: State<'_, AppState>) -> CmdResul
     );
     let mut st = c.prepare(&sql).map_err(err)?;
     let rows = st
-        .query_map([limit.clamp(1, 1000)], |r| Ok(Play { track: track_from_row(r)?, played_at: r.get(21)?, listened: r.get(22)? }))
+        .query_map([limit.clamp(1, 1000)], |r| {
+            Ok(Play { track: track_from_row(r)?, played_at: r.get(21)?, listened: r.get(22)? })
+        })
         .map_err(err)?;
     rows.collect::<Result<_, _>>().map_err(err)
 }
@@ -420,22 +439,16 @@ pub async fn library_stats(period: String, state: State<'_, AppState>) -> CmdRes
          ORDER BY n DESC LIMIT 10) x JOIN tracks t ON t.id = x.track_id LEFT JOIN favorites f ON f.track_id = t.id ORDER BY x.n DESC"
     );
     let mut st = c.prepare(&sql).map_err(err)?;
-    let top_tracks = st
-        .query_map([since], |r| Ok((track_from_row(r)?, r.get(21)?)))
-        .map_err(err)?
-        .collect::<Result<_, _>>()
-        .map_err(err)?;
+    let top_tracks =
+        st.query_map([since], |r| Ok((track_from_row(r)?, r.get(21)?))).map_err(err)?.collect::<Result<_, _>>().map_err(err)?;
     let mut st = c
         .prepare(
             "SELECT t.artist, count(*), sum(p.listened) FROM plays p JOIN tracks t ON t.id = p.track_id
              WHERE p.played_at >= ?1 GROUP BY t.artist ORDER BY count(*) DESC LIMIT 10",
         )
         .map_err(err)?;
-    let top_artists = st
-        .query_map([since], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .map_err(err)?
-        .collect::<Result<_, _>>()
-        .map_err(err)?;
+    let top_artists =
+        st.query_map([since], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(err)?.collect::<Result<_, _>>().map_err(err)?;
     let mut st = c
         .prepare(
             "SELECT strftime(?2, played_at, 'unixepoch', 'localtime') b, sum(listened) FROM plays
@@ -448,7 +461,9 @@ pub async fn library_stats(period: String, state: State<'_, AppState>) -> CmdRes
         .collect::<Result<_, _>>()
         .map_err(err)?;
     let (library_tracks, library_duration) = c
-        .query_row("SELECT count(*), COALESCE(sum(duration), 0) FROM tracks WHERE missing = 0", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row("SELECT count(*), COALESCE(sum(duration), 0) FROM tracks WHERE missing = 0", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .map_err(err)?;
     Ok(Stats { plays, listened, top_tracks, top_artists, timeline, library_tracks, library_duration })
 }
@@ -540,7 +555,8 @@ pub async fn playlist_tracks(id: i64, state: State<'_, AppState>) -> CmdResult<V
         let refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
         return query_tracks(&c, &tail, &refs).map_err(err);
     }
-    query_tracks(&c, "JOIN playlist_tracks pt ON pt.track_id = t.id WHERE pt.playlist_id = ?1 ORDER BY pt.pos", &[&id]).map_err(err)
+    query_tracks(&c, "JOIN playlist_tracks pt ON pt.track_id = t.id WHERE pt.playlist_id = ?1 ORDER BY pt.pos", &[&id])
+        .map_err(err)
 }
 
 #[tauri::command]
@@ -551,8 +567,11 @@ pub async fn playlist_add(id: i64, track_ids: Vec<i64>, state: State<'_, AppStat
         .query_row("SELECT COALESCE(max(pos) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?1", [id], |r| r.get(0))
         .map_err(err)?;
     for (i, t) in track_ids.iter().enumerate() {
-        tx.execute("INSERT INTO playlist_tracks(playlist_id, track_id, pos) VALUES (?1, ?2, ?3)", params![id, t, start + i as i64])
-            .map_err(err)?;
+        tx.execute(
+            "INSERT INTO playlist_tracks(playlist_id, track_id, pos) VALUES (?1, ?2, ?3)",
+            params![id, t, start + i as i64],
+        )
+        .map_err(err)?;
     }
     tx.commit().map_err(err)
 }

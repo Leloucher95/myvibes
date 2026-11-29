@@ -245,7 +245,15 @@ pub struct Analysis {
 
 fn analyse(app: &AppHandle, t: &Tools, query: &str, mode: Mode, s: &Settings) -> Result<Analysis, String> {
     let cands = if is_url(query) {
-        vec![Candidate { url: query.into(), title: String::new(), uploader: String::new(), duration: 0.0, source: classify::source_name(query), idx: 0, rel: 1.0 }]
+        vec![Candidate {
+            url: query.into(),
+            title: String::new(),
+            uploader: String::new(),
+            duration: 0.0,
+            source: classify::source_name(query),
+            idx: 0,
+            rel: 1.0,
+        }]
     } else {
         let _ = app.emit("downloads://analysis", "Recherche des versions…");
         find_candidates(t, query, mode, s)
@@ -434,7 +442,8 @@ pub fn start_scheduler(app: AppHandle) {
                 let (to_start, jobs) = {
                     let mut m = dl.mgr.lock().unwrap();
                     let running = m.jobs.iter().filter(|j| j.status.active()).count();
-                    let mut queued: Vec<(i64, i64)> = m.jobs.iter().filter(|j| j.status == Status::Queued).map(|j| (j.priority, j.id)).collect();
+                    let mut queued: Vec<(i64, i64)> =
+                        m.jobs.iter().filter(|j| j.status == Status::Queued).map(|j| (j.priority, j.id)).collect();
                     queued.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
                     let start: Vec<i64> = queued.iter().take(parallel.saturating_sub(running)).map(|q| q.1).collect();
                     for id in &start {
@@ -533,7 +542,10 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
     };
     let fmt = version.chosen().cloned().ok_or_else(|| fail("Aucun flux audio dans cette version."))?;
     if fmt.quality < s.prefs.floor {
-        return Err((Status::Skipped, Some(format!("Qualité sous votre seuil minimal ({}).", classify::floor_label(s.prefs.floor)))));
+        return Err((
+            Status::Skipped,
+            Some(format!("Qualité sous votre seuil minimal ({}).", classify::floor_label(s.prefs.floor))),
+        ));
     }
     if !is_url(&version.url) || !fmt.format_id.chars().all(|c| c.is_ascii_alphanumeric() || "-_+./".contains(c)) {
         return Err(fail("Version invalide."));
@@ -620,14 +632,19 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
     match tools::check_integrity(t.ffmpeg.as_ref().expect("ready"), &media, probe.duration) {
         Integrity::Ok => {}
         Integrity::ContainerOnly => notes.push("flux non décodable par FFmpeg : seul le conteneur a été vérifié".into()),
-        Integrity::Unverified => notes.push("vérification complète interrompue (délai dépassé) : fichier lisible mais non entièrement contrôlé".into()),
+        Integrity::Unverified => {
+            notes.push("vérification complète interrompue (délai dépassé) : fichier lisible mais non entièrement contrôlé".into())
+        }
         Integrity::Corrupt(e) => return Err(fail(format!("Intégrité : fichier corrompu ({e})."))),
     }
     let tf = classify::true_format(&probe);
     if tf.quality < s.prefs.floor {
         return Err(fail(format!("Qualité réelle ({}) sous votre seuil minimal : fichier refusé.", tf.label)));
     }
-    if version.duration > 0.0 && probe.duration > 0.0 && (version.duration - probe.duration).abs() > (version.duration * 0.03).max(3.0) {
+    if version.duration > 0.0
+        && probe.duration > 0.0
+        && (version.duration - probe.duration).abs() > (version.duration * 0.03).max(3.0)
+    {
         notes.push(format!("durée inattendue : {:.0} s annoncées, {:.0} s obtenues", version.duration, probe.duration));
     }
     if version.claims.iter().any(|c| c == "Dolby Atmos") && !tf.atmos {
@@ -908,9 +925,7 @@ pub async fn downloads_clear_finished(app: AppHandle) -> CmdResult<()> {
     let dl = app.state::<Downloads>();
     dl.mgr.lock().map_err(err)?.jobs.retain(|j| !j.status.finished());
     dl.mgr.lock().map_err(err)?.dirty = true;
-    open_db(&app)?
-        .execute("DELETE FROM downloads WHERE status IN ('done','skipped','failed','canceled')", [])
-        .map_err(err)?;
+    open_db(&app)?.execute("DELETE FROM downloads WHERE status IN ('done','skipped','failed','canceled')", []).map_err(err)?;
     Ok(())
 }
 
@@ -924,7 +939,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
-        let meta = classify::Meta { artist: "Artiste feat. Invité".into(), title: "Titre [Remix] ?".into(), album: "Singles".into(), track_no: 0, year: String::new() };
+        let meta = classify::Meta {
+            artist: "Artiste feat. Invité".into(),
+            title: "Titre [Remix] ?".into(),
+            album: "Singles".into(),
+            track_no: 0,
+            year: String::new(),
+        };
         let a = root.join("a.flac");
         std::fs::copy(&fixture, &a).unwrap();
         let d1 = file_into(&root.join("Musique"), &a, &meta, "FLAC").unwrap();

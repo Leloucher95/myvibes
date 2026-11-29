@@ -28,27 +28,56 @@ pub enum Cmd {
         #[serde(default)]
         position: f64,
     },
-    Append { items: Vec<QueueItem> },
-    PlayNext { items: Vec<QueueItem> },
-    Remove { index: usize },
-    Move { from: usize, to: usize },
-    Jump { index: usize },
+    Append {
+        items: Vec<QueueItem>,
+    },
+    PlayNext {
+        items: Vec<QueueItem>,
+    },
+    Remove {
+        index: usize,
+    },
+    Move {
+        from: usize,
+        to: usize,
+    },
+    Jump {
+        index: usize,
+    },
     Play,
     Pause,
     Toggle,
     Next,
     Prev,
-    Seek { secs: f64 },
-    SeekBy { secs: f64 },
-    Volume { value: f32 },
-    Mute { muted: bool },
-    Shuffle { on: bool },
-    Repeat { mode: Repeat },
-    Eq { settings: EqSettings },
+    Seek {
+        secs: f64,
+    },
+    SeekBy {
+        secs: f64,
+    },
+    Volume {
+        value: f32,
+    },
+    Mute {
+        muted: bool,
+    },
+    Shuffle {
+        on: bool,
+    },
+    Repeat {
+        mode: Repeat,
+    },
+    Eq {
+        settings: EqSettings,
+    },
     /// Start/stop computing the spectrum (only while a visualizer is visible).
-    Spectrum { on: bool },
+    Spectrum {
+        on: bool,
+    },
     /// Output device by name; None = system default (follows Windows changes).
-    Device { name: Option<String> },
+    Device {
+        name: Option<String>,
+    },
     Stop,
     /// Re-emit full state and queue (e.g. after the UI reloaded).
     Snapshot,
@@ -80,9 +109,15 @@ pub struct PlayerState {
 
 pub enum Event {
     State(PlayerState),
-    Queue { items: Vec<QueueItem>, index: Option<usize> },
+    Queue {
+        items: Vec<QueueItem>,
+        index: Option<usize>,
+    },
     /// A track was listened to long enough to count as a play (stats/history).
-    Played { track_id: i64, listened: f64 },
+    Played {
+        track_id: i64,
+        listened: f64,
+    },
     /// Spectrum bands of the signal being played, 0..1 (about 30 per second while requested).
     Spectrum(Vec<f32>),
     Error(String),
@@ -486,10 +521,11 @@ impl Worker {
     }
 
     fn position(&self) -> f64 {
-        self.player
-            .as_ref()
-            .map_or(0.0, |p| self.offset + p.get_pos().as_secs_f64())
-            .min(if self.duration > 0.0 { self.duration } else { f64::MAX })
+        self.player.as_ref().map_or(0.0, |p| self.offset + p.get_pos().as_secs_f64()).min(if self.duration > 0.0 {
+            self.duration
+        } else {
+            f64::MAX
+        })
     }
 
     fn apply_volume(&self) {

@@ -122,9 +122,12 @@ mod tests {
 
     #[test]
     fn rejects_unknown_fields_and_bad_ops() {
-        let bad_field = rules(json!({"match":"all","sort":"title","limit":null,"rules":[{"field":"path; DROP TABLE tracks","op":"is","value":"x"}]}));
+        let bad_field = rules(
+            json!({"match":"all","sort":"title","limit":null,"rules":[{"field":"path; DROP TABLE tracks","op":"is","value":"x"}]}),
+        );
         assert!(bad_field.to_sql().is_err());
-        let bad_op = rules(json!({"match":"all","sort":"title","limit":null,"rules":[{"field":"year","op":"contains","value":"x"}]}));
+        let bad_op =
+            rules(json!({"match":"all","sort":"title","limit":null,"rules":[{"field":"year","op":"contains","value":"x"}]}));
         assert!(bad_op.to_sql().is_err());
         let bad_sort = rules(json!({"match":"all","sort":"t.path","limit":null,"rules":[]}));
         assert!(bad_sort.to_sql().is_err());

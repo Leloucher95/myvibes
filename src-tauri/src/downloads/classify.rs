@@ -154,7 +154,8 @@ pub fn declared_tags(text: &str) -> Declared {
     if has_word(&p, "atmos") {
         d.claims.push("Dolby Atmos".into());
     }
-    if p.contains(" 360 reality audio ") || compact.contains("360realityaudio") || has_word(&p, "360 ra") || has_word(&p, "360ra") {
+    if p.contains(" 360 reality audio ") || compact.contains("360realityaudio") || has_word(&p, "360 ra") || has_word(&p, "360ra")
+    {
         d.claims.push("360 Reality Audio".into());
     }
     if has_word(&p, "dts x") || has_word(&p, "dtsx") {
@@ -166,7 +167,21 @@ pub fn declared_tags(text: &str) -> Declared {
     if p.contains(" spatial audio ") || p.contains(" 3d audio ") || p.contains(" audio spatial ") {
         d.declared.push("audio 3D/spatial".into());
     }
-    for f in ["live", "cover", "karaoke", "instrumental", "remix", "sped up", "slowed", "nightcore", "reverb", "mashup", "acapella", "loop", "reaction"] {
+    for f in [
+        "live",
+        "cover",
+        "karaoke",
+        "instrumental",
+        "remix",
+        "sped up",
+        "slowed",
+        "nightcore",
+        "reverb",
+        "mashup",
+        "acapella",
+        "loop",
+        "reaction",
+    ] {
         if has_word(&p, f) {
             d.flags.push(f.into());
         }
@@ -187,7 +202,10 @@ pub fn safe_name(s: &str, max: usize) -> String {
     out = out.trim().trim_end_matches(['.', ' ']).to_string();
     let base = out.split('.').next().unwrap_or("").to_ascii_uppercase();
     let reserved = matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (base.len() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.as_bytes()[3].is_ascii_digit() && base.as_bytes()[3] != b'0');
+        || (base.len() == 4
+            && (base.starts_with("COM") || base.starts_with("LPT"))
+            && base.as_bytes()[3].is_ascii_digit()
+            && base.as_bytes()[3] != b'0');
     if reserved {
         out.insert(0, '_');
     }
@@ -373,13 +391,8 @@ pub fn meta_from(info: &Value, cand: Option<&Candidate>) -> Meta {
     if upl.is_empty() {
         upl = cand.map_or(String::new(), |c| c.uploader.clone());
     }
-    let mut artist = info
-        .get("artists")
-        .and_then(Value::as_array)
-        .and_then(|a| a.first())
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
+    let mut artist =
+        info.get("artists").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str).unwrap_or("").to_string();
     if artist.is_empty() {
         artist = text(info, "artist").to_string();
     }
@@ -432,9 +445,27 @@ fn split_dash(s: &str) -> Option<(&str, &str)> {
 /// Removes "(Official Video)", "[Lyrics]", "(HD)"… from a title.
 fn strip_video_noise(title: &str) -> String {
     const NOISE: &[&str] = &[
-        "official video", "official music video", "official audio", "official music audio", "official lyric video",
-        "official music lyric video", "official visualizer", "official visualiser", "official music visualizer", "lyrics",
-        "lyric", "lyrics video", "lyric video", "audio", "audio only", "video clip", "hd", "hq", "4k", "visualizer", "visualiser",
+        "official video",
+        "official music video",
+        "official audio",
+        "official music audio",
+        "official lyric video",
+        "official music lyric video",
+        "official visualizer",
+        "official visualiser",
+        "official music visualizer",
+        "lyrics",
+        "lyric",
+        "lyrics video",
+        "lyric video",
+        "audio",
+        "audio only",
+        "video clip",
+        "hd",
+        "hq",
+        "4k",
+        "visualizer",
+        "visualiser",
     ];
     let mut out = String::new();
     let mut rest = title;
@@ -509,7 +540,8 @@ pub fn select_candidates(cands: Vec<Candidate>, query: &str, max: usize) -> Vec<
     let mut out = Vec::new();
     for c in kept {
         let tg = declared_tags(&c.title);
-        let key = format!("{}|{}|{}", norm_key(&c.title), [tg.claims, tg.declared].concat().join(","), (c.duration / 2.0).round());
+        let key =
+            format!("{}|{}|{}", norm_key(&c.title), [tg.claims, tg.declared].concat().join(","), (c.duration / 2.0).round());
         if seen.insert(key) {
             out.push(c);
             if out.len() >= max {
@@ -700,7 +732,10 @@ pub fn reason(best: &Version, total: usize, mode: Mode) -> String {
     match mode {
         Mode::Immersion => {
             if f.spatial >= 6 {
-                format!("Flux spatial/multicanal réel détecté ({}), prioritaire en mode Immersion. Confirmation définitive par FFprobe après téléchargement.", f.label)
+                format!(
+                    "Flux spatial/multicanal réel détecté ({}), prioritaire en mode Immersion. Confirmation définitive par FFprobe après téléchargement.",
+                    f.label
+                )
             } else if best.altered {
                 format!(
                     "Aucun flux spatial natif (Atmos, 360RA, DTS:X, multicanal) {n}. Retenu : version « {} » déclarée par l'uploader, stéréo traité et non vérifiable.",
@@ -709,14 +744,20 @@ pub fn reason(best: &Version, total: usize, mode: Mode) -> String {
             } else if f.quality >= 3 {
                 format!("Aucune version spatiale réelle {n}. Meilleure version disponible : flux sans perte ({}).", f.label)
             } else {
-                format!("Aucune version spatiale ni sans perte réelle {n}. Meilleure version disponible : {}, conservé tel quel (sans réencodage).", f.label)
+                format!(
+                    "Aucune version spatiale ni sans perte réelle {n}. Meilleure version disponible : {}, conservé tel quel (sans réencodage).",
+                    f.label
+                )
             }
         }
         Mode::Lossless => {
             if f.quality >= 3 {
                 format!("Flux sans perte réel {n} : {}.", f.label)
             } else {
-                format!("Aucun flux sans perte réel {n}. Meilleure version disponible : {}. Aucune conversion factice en FLAC n'est faite.", f.label)
+                format!(
+                    "Aucun flux sans perte réel {n}. Meilleure version disponible : {}. Aucune conversion factice en FLAC n'est faite.",
+                    f.label
+                )
             }
         }
         _ => format!("Meilleur flux natif {n} : {}, sans réencodage.", f.label),
@@ -746,7 +787,9 @@ pub fn parse_probe(json: &Value) -> Option<Probe> {
     let format = json.get("format").cloned().unwrap_or(Value::Null);
     let has_cover = streams.iter().any(|s| s.get("disposition").map(|d| num(d, "attached_pic")) == Some(1.0))
         || streams.iter().chain(std::iter::once(&format)).any(|s| {
-            s.get("tags").and_then(Value::as_object).is_some_and(|t| t.keys().any(|k| k.eq_ignore_ascii_case("metadata_block_picture")))
+            s.get("tags")
+                .and_then(Value::as_object)
+                .is_some_and(|t| t.keys().any(|k| k.eq_ignore_ascii_case("metadata_block_picture")))
         });
     let mut duration = num(audio, "duration");
     if duration <= 0.0 {
@@ -874,13 +917,19 @@ mod tests {
 
     #[test]
     fn classifies_streams() {
-        let opus = format_class(&json!({"format_id":"251","acodec":"opus","vcodec":"none","abr":130,"asr":48000,"audio_channels":2,"ext":"webm"}));
-        let m4a = format_class(&json!({"format_id":"140","acodec":"mp4a.40.2","vcodec":"none","abr":129,"asr":44100,"audio_channels":2,"ext":"m4a"}));
-        let flac = format_class(&json!({"format_id":"x","acodec":"flac","vcodec":"none","asr":96000,"audio_channels":2,"ext":"flac"}));
+        let opus = format_class(
+            &json!({"format_id":"251","acodec":"opus","vcodec":"none","abr":130,"asr":48000,"audio_channels":2,"ext":"webm"}),
+        );
+        let m4a = format_class(
+            &json!({"format_id":"140","acodec":"mp4a.40.2","vcodec":"none","abr":129,"asr":44100,"audio_channels":2,"ext":"m4a"}),
+        );
+        let flac =
+            format_class(&json!({"format_id":"x","acodec":"flac","vcodec":"none","asr":96000,"audio_channels":2,"ext":"flac"}));
         let flac44 = format_class(&json!({"format_id":"x","acodec":"flac","asr":44100,"audio_channels":2,"ext":"flac"}));
         let sc = format_class(&json!({"format_id":"download","ext":"wav","vcodec":"none","format_note":"Original"}));
         let ec3 = format_class(&json!({"format_id":"y","acodec":"ec-3","abr":640,"asr":48000,"audio_channels":6,"ext":"m4a"}));
-        let s51 = format_class(&json!({"format_id":"258","acodec":"mp4a.40.2","abr":384,"asr":48000,"audio_channels":6,"ext":"m4a"}));
+        let s51 =
+            format_class(&json!({"format_id":"258","acodec":"mp4a.40.2","abr":384,"asr":48000,"audio_channels":6,"ext":"m4a"}));
         let mp3 = format_class(&json!({"format_id":"m","acodec":"mp3","abr":320,"asr":44100,"audio_channels":2,"ext":"mp3"}));
         assert!(opus.quality == 2 && opus.spatial == 0 && opus.codec == "opus");
         assert!(m4a.quality == 2 && m4a.codec == "aac");
@@ -903,7 +952,15 @@ mod tests {
     fn version(title: &str, formats: Value, rel: f64) -> Version {
         let info = json!({"title": title, "uploader": "Artiste", "duration": 200, "formats": formats,
             "webpage_url": format!("https://exemple/{}", plain_key(title).replace(' ', "-")), "extractor_key": "Youtube"});
-        let cand = Candidate { url: "u".into(), title: title.into(), uploader: "Artiste".into(), duration: 200.0, source: "YouTube".into(), idx: 0, rel };
+        let cand = Candidate {
+            url: "u".into(),
+            title: title.into(),
+            uploader: "Artiste".into(),
+            duration: 200.0,
+            source: "YouTube".into(),
+            idx: 0,
+            rel,
+        };
         new_version(&info, Some(&cand)).unwrap()
     }
 
@@ -964,7 +1021,15 @@ mod tests {
 
     #[test]
     fn filters_candidates() {
-        let mk = |t: &str, u: &str, d: f64, i: usize| Candidate { url: format!("https://exemple/{i}"), title: t.into(), uploader: u.into(), duration: d, source: "YouTube".into(), idx: i, rel: 1.0 };
+        let mk = |t: &str, u: &str, d: f64, i: usize| Candidate {
+            url: format!("https://exemple/{i}"),
+            title: t.into(),
+            uploader: u.into(),
+            duration: d,
+            source: "YouTube".into(),
+            idx: i,
+            rel: 1.0,
+        };
         let cl = vec![
             mk("Daft Punk - Get Lucky (Official Audio)", "Daft Punk - Topic", 248.0, 0),
             mk("Daft Punk - Get Lucky (Live at Coachella)", "FestivalTV", 305.0, 1),
@@ -1000,11 +1065,18 @@ mod tests {
     fn true_format_from_probe() {
         let flac = true_format(&Probe { codec: "flac".into(), channels: 2, rate: 96_000, bits: 24, ..Default::default() });
         assert!(flac.label.contains("FLAC Hi-Res") && flac.quality == 4 && !flac.atmos);
-        let opus = true_format(&Probe { codec: "opus".into(), channels: 2, rate: 48_000, bit_rate: 130_000.0, ..Default::default() });
+        let opus =
+            true_format(&Probe { codec: "opus".into(), channels: 2, rate: 48_000, bit_rate: 130_000.0, ..Default::default() });
         assert!(opus.label.starts_with("Opus") && opus.quality == 2);
-        let mp3 = true_format(&Probe { codec: "mp3".into(), channels: 2, rate: 44_100, bit_rate: 320_000.0, ..Default::default() });
+        let mp3 =
+            true_format(&Probe { codec: "mp3".into(), channels: 2, rate: 44_100, bit_rate: 320_000.0, ..Default::default() });
         assert_eq!(mp3.quality, 1);
-        let atmos = true_format(&Probe { codec: "eac3".into(), profile: "Dolby Digital Plus + Dolby Atmos".into(), channels: 6, ..Default::default() });
+        let atmos = true_format(&Probe {
+            codec: "eac3".into(),
+            profile: "Dolby Digital Plus + Dolby Atmos".into(),
+            channels: 6,
+            ..Default::default()
+        });
         assert!(atmos.atmos && atmos.spatial == 9);
         let dd = true_format(&Probe { codec: "eac3".into(), profile: "".into(), channels: 6, ..Default::default() });
         assert!(!dd.atmos && dd.label.contains("pas d'Atmos"));

@@ -52,9 +52,7 @@ pub struct ScanProgress {
 }
 
 pub fn is_audio(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| AUDIO_EXT.contains(&e.to_ascii_lowercase().as_str()))
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| AUDIO_EXT.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// Lowercase, accents removed: what search matches against.
@@ -289,14 +287,18 @@ struct Known {
 }
 
 /// Adds or refreshes one file (used by the scanner and after a download).
-pub fn index_file(c: &Connection, covers: &Path, path: &Path, folder: Option<i64>, report: &mut ScanReport) -> Result<Option<i64>, String> {
+pub fn index_file(
+    c: &Connection,
+    covers: &Path,
+    path: &Path,
+    folder: Option<i64>,
+    report: &mut ScanReport,
+) -> Result<Option<i64>, String> {
     let (size, mtime) = stat(path).ok_or("fichier inaccessible")?;
     let known: Option<Known> = c
-        .query_row(
-            "SELECT id, size, mtime, edited, missing FROM tracks WHERE path=?1",
-            [path.display().to_string()],
-            |r| Ok(Known { id: r.get(0)?, size: r.get(1)?, mtime: r.get(2)?, edited: r.get(3)?, missing: r.get(4)? }),
-        )
+        .query_row("SELECT id, size, mtime, edited, missing FROM tracks WHERE path=?1", [path.display().to_string()], |r| {
+            Ok(Known { id: r.get(0)?, size: r.get(1)?, mtime: r.get(2)?, edited: r.get(3)?, missing: r.get(4)? })
+        })
         .optional()
         .map_err(|e| e.to_string())?;
     if let Some(k) = &known
@@ -429,8 +431,9 @@ mod tests {
 
         let r = scan(&mut c, &covers, &folders, &|_| {});
         assert_eq!((r.added, r.updated, r.missing), (2, 0, 0), "{r:?}");
-        let (title, artist): (String, String) =
-            c.query_row("SELECT title, artist FROM tracks WHERE path LIKE '%Titre.flac'", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        let (title, artist): (String, String) = c
+            .query_row("SELECT title, artist FROM tracks WHERE path LIKE '%Titre.flac'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
         assert_eq!((title.as_str(), artist.as_str()), ("Titre", "Artiste"));
         let id: i64 = c.query_row("SELECT id FROM tracks WHERE path LIKE '%Titre.flac'", [], |r| r.get(0)).unwrap();
 

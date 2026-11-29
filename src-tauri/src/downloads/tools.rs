@@ -243,7 +243,8 @@ pub fn update_ytdlp(ytdlp: &Path) -> Result<String, String> {
 
 pub fn probe(ffprobe: &Path, file: &Path) -> Option<super::classify::Probe> {
     let path = file.to_string_lossy();
-    let o = run(ffprobe, &["-v", "error", "-show_format", "-show_streams", "-of", "json", &path], Duration::from_secs(60), None).ok()?;
+    let o = run(ffprobe, &["-v", "error", "-show_format", "-show_streams", "-of", "json", &path], Duration::from_secs(60), None)
+        .ok()?;
     if o.code != 0 {
         return None;
     }
@@ -264,7 +265,20 @@ pub enum Integrity {
 pub fn check_integrity(ffmpeg: &Path, file: &Path, duration: f64) -> Integrity {
     let path = file.to_string_lossy();
     let timeout = Duration::from_secs_f64((duration * 1.5 + 60.0).clamp(60.0, 1800.0));
-    let args = ["-v", "error", "-xerror", "-nostdin", "-err_detect", "+crccheck+bitstream+buffer", "-i", &path, "-vn", "-f", "null", "-"];
+    let args = [
+        "-v",
+        "error",
+        "-xerror",
+        "-nostdin",
+        "-err_detect",
+        "+crccheck+bitstream+buffer",
+        "-i",
+        &path,
+        "-vn",
+        "-f",
+        "null",
+        "-",
+    ];
     match run(ffmpeg, &args, timeout, None) {
         Err(e) => Integrity::Corrupt(e.to_string()),
         Ok(o) if o.timed_out => Integrity::Unverified,
@@ -272,7 +286,10 @@ pub fn check_integrity(ffmpeg: &Path, file: &Path, duration: f64) -> Integrity {
             let err = o.err.trim();
             if o.code == 0 && err.is_empty() {
                 Integrity::Ok
-            } else if ["Decoder", "Unknown decoder", "No decoder", "Unsupported codec", "not supported"].iter().any(|p| err.contains(p)) {
+            } else if ["Decoder", "Unknown decoder", "No decoder", "Unsupported codec", "not supported"]
+                .iter()
+                .any(|p| err.contains(p))
+            {
                 Integrity::ContainerOnly
             } else {
                 Integrity::Corrupt(err.lines().last().unwrap_or("").chars().take(120).collect())
