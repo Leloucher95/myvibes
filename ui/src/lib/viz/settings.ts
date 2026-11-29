@@ -46,10 +46,12 @@ export interface VizSettings {
   colors: ColorMode;
   colorA: string;
   colorB: string;
+  /** Animate even though Windows asks for reduced motion (the user's explicit choice). */
+  force: boolean;
 }
 
 // The two colours are the user's own setting (mode « Deux couleurs »), not a component style.
-export const DEFAULT_VIZ: VizSettings = { style: "bars", intensity: 1, speed: 1, size: 1, reactivity: 0.6, detail: "medium", colors: "theme", colorA: "#8b6cff", colorB: "#3ddc97" };
+export const DEFAULT_VIZ: VizSettings = { style: "bars", intensity: 1, speed: 1, size: 1, reactivity: 0.6, detail: "medium", colors: "theme", colorA: "#8b6cff", colorB: "#3ddc97", force: false };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const oneOf = <T extends string>(v: unknown, list: readonly { id: T }[], d: T) => (list.some((x) => x.id === v) ? (v as T) : d);
@@ -75,16 +77,17 @@ export function parseViz(raw: string | null): VizSettings {
     colors: oneOf(v.colors, COLOR_MODES, d.colors),
     colorA: hex(v.colorA, d.colorA),
     colorB: hex(v.colorB, d.colorB),
+    force: v.force === true,
   };
 }
 
 /**
- * What is really drawn: reduced motion pauses; with animations off (Économie profile, automatic
+ * What is really drawn: reduced motion pauses (unless the user chose to animate anyway); with animations off (Économie profile, automatic
  * reduction, user toggle) only the light style remains, three times less often; the balanced
  * profile caps the level of detail.
  */
 export function effectiveViz(s: VizSettings, env: { profile: Profile; animate: boolean; reducedMotion: boolean }): { paused: boolean; style: VizStyle; detail: Detail; every: number } {
-  if (env.reducedMotion) return { paused: true, style: "minimal", detail: "low", every: 3 };
+  if (env.reducedMotion && !s.force) return { paused: true, style: "minimal", detail: "low", every: 3 };
   if (!env.animate) return { paused: false, style: "minimal", detail: "low", every: 3 };
   const detail = env.profile === "immersif" || s.detail === "low" ? s.detail : "medium";
   return { paused: false, style: s.style, detail, every: 1 };

@@ -22,8 +22,10 @@ describe("parseViz", () => {
 describe("effectiveViz", () => {
   const s = { ...DEFAULT_VIZ, style: "particles" as const, detail: "high" as const };
 
-  it("pauses under reduced motion", () => {
+  it("pauses under reduced motion, unless the user asked to animate anyway", () => {
     expect(effectiveViz(s, { profile: "immersif", animate: true, reducedMotion: true }).paused).toBe(true);
+    expect(effectiveViz({ ...s, force: true }, { profile: "immersif", animate: true, reducedMotion: true })).toEqual({ paused: false, style: "particles", detail: "high", every: 1 });
+    expect(parseViz('{"force":"yes"}').force).toBe(false);
   });
 
   it("is simplified when animations are off", () => {
