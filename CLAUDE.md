@@ -57,4 +57,9 @@ qui n'a pas été mesuré.
 
 ## Commandes
 
-À compléter lors du scaffolding (phase 1) : dev, build, tests, installateur.
+- Dev (UI + app, rechargement à chaud) : `pnpm tauri dev`
+- Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
+- Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
+- UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
+- Données de l'app : `%APPDATA%pp.myvibes.desktop` (ou `data\` à côté de l'exe si
+  `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%pp.myvibes.desktop\logs`.

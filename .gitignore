@@ -7,3 +7,4 @@ target/
 data/
 Telechargeur_Data/
 .claude/settings.local.json
+src-tauri/gen/

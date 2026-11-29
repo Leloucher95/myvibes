@@ -1,0 +1,12 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from "vite";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+
+export default defineConfig({
+  root: "ui",
+  plugins: [svelte()],
+  clearScreen: false,
+  server: { port: 5173, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
+  build: { outDir: "../dist", emptyOutDir: true, target: "es2022" },
+  test: { root: ".", include: ["ui/src/**/*.test.ts"] },
+});
