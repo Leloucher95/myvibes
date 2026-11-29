@@ -5,6 +5,7 @@
   import PlayerBar from "./lib/PlayerBar.svelte";
   import QueuePanel from "./lib/QueuePanel.svelte";
   import LyricsPanel from "./lib/LyricsPanel.svelte";
+  import PerfOverlay from "./lib/PerfOverlay.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
   import Library from "./lib/views/Library.svelte";
@@ -34,10 +35,16 @@
   import { initPlayer } from "./lib/player.svelte";
   import { handleShortcut } from "./lib/shortcuts";
   import { initUpdates } from "./lib/updates.svelte";
+  import { initScene } from "./lib/scene.svelte";
+  import { initCombos } from "./lib/combos.svelte";
+  import { initWindowState } from "./lib/windowState.svelte";
   import { appInfo } from "./lib/api";
 
   onMount(() => {
+    initWindowState();
     initAppearance();
+    initScene();
+    initCombos();
     initLayout();
     initPlayer();
     initLibrary();
@@ -72,6 +79,7 @@
   </div>
   <PlayerBar />
   <Toasts />
+  {#if ui.perfOpen}<PerfOverlay />{/if}
 </div>
 <CommandPalette bind:open={paletteOpen} />
 

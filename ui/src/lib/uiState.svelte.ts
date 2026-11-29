@@ -3,6 +3,7 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 export const ui = $state({
   queueOpen: false,
   lyricsOpen: false,
+  perfOpen: false,
   async openMini() {
     const existing = await WebviewWindow.getByLabel("mini");
     if (existing) {

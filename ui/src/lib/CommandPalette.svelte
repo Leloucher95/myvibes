@@ -10,6 +10,8 @@
   import { updateYtdlp } from "./downloads.svelte";
   import { checkUpdates } from "./updates.svelte";
   import { tick } from "svelte";
+  import { sceneState, setScene } from "./scene.svelte";
+  import { comboState, applyCombo } from "./combos.svelte";
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
@@ -18,6 +20,7 @@
   // Settings are searchable by what they do, not only by where they are.
   const settings: [string, string, string[]][] = [
     ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
+    ["background", "Réglages › Arrière-plan : scène, vidéo, préréglages", ["fond", "video", "scene", "wallpaper", "preset", "combinaison", "flou", "animation"]],
     ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
     ["folders", "Réglages › Dossiers de musique et doublons", ["dossier", "bibliotheque", "scan", "analyser", "doublons"]],
     ["downloads", "Réglages › Téléchargements : destination, seuil de qualité, yt-dlp", ["telechargement", "qualite", "seuil", "destination", "yt-dlp", "soundcloud", "8d"]],
@@ -46,6 +49,7 @@
     { id: "repeat", group: "Lecture", label: "Changer le mode de répétition", run: () => player({ type: "repeat", mode: ({ off: "all", all: "one", one: "off" } as const)[ps.repeat] }) },
     { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
     { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; } },
+    { id: "perf", group: "Réglages", label: "Afficher les mesures de performance (Ctrl+Maj+M)", keywords: ["fps", "cpu", "memoire", "ram", "processeur", "performance"], run: () => (ui.perfOpen = !ui.perfOpen) },
     { id: "lyrics", group: "Lecture", label: "Afficher les paroles", keywords: ["paroles", "lyrics", "karaoke", "lrc"], run: () => { ui.lyricsOpen = true; ui.queueOpen = false; } },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
     ...settings.map(([anchor, label, keywords]) => ({ id: `set-${anchor}`, group: "Réglages", label, keywords, run: () => openSetting(anchor) })),
@@ -58,6 +62,9 @@
     ...allLayouts().map((l) => ({ id: `layout-${l.name}`, group: "Disposition", label: `Disposition : ${l.name}`, run: () => { go("home"); selectLayout(l.name); } })),
     { id: "theme-default", group: "Thèmes", label: "Thème : Par défaut", run: () => setTheme("") },
     ...look.themes.map((t) => ({ id: `theme-${t.id}`, group: "Thèmes", label: `Thème : ${t.name}`, keywords: ["thème", "couleurs"], run: () => setTheme(t.id) })),
+    { id: "bg-theme", group: "Arrière-plan", label: "Arrière-plan : celui du thème", keywords: ["fond"], run: () => setScene({ kind: "theme" }) },
+    ...sceneState.scenes.map((s) => ({ id: `bg-${s.id}`, group: "Arrière-plan", label: `Arrière-plan : ${s.name}`, keywords: ["fond", "scene"], run: () => setScene({ kind: "file", sceneId: s.id }) })),
+    ...comboState.list.map((c) => ({ id: `combo-${c.name}`, group: "Arrière-plan", label: `Préréglage : ${c.name}`, keywords: ["combinaison", "preset"], run: () => applyCombo(c) })),
     ...PROFILES.map((p) => ({ id: `pf-${p.id}`, group: "Performance", label: `Profil : ${p.label}`, run: () => setProfile(p.id) })),
   ]);
 

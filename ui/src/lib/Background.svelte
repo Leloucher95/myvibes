@@ -1,17 +1,27 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { look, active, backgroundUrl, fallbackUrl, degradeOnce } from "./appearance.svelte";
+  import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
+  import { resolveScene, sceneState, pickLayer, isRealPlayError } from "./scene.svelte";
+  import { win } from "./windowState.svelte";
+  import { fileSrc } from "./api";
 
-  const theme = $derived(active());
-  const bg = $derived(theme?.background ?? { type: "generated" as const, src: "none", tint: null });
-  const still = $derived(look.profile === "eco" || look.degrade >= 4);
-  const videoOff = $derived(still || look.degrade >= 2);
-  const fps = $derived(look.profile === "immersif" && look.degrade === 0 ? 60 : 30);
+  // The background is its own layer: chosen independently of the theme (Réglages › Arrière-plan).
+  const resolved = $derived(resolveScene(sceneState.choice, active(), look.themes, sceneState.scenes));
+  const media = $derived(fileSrc(resolved.path));
+  const fallback = $derived(fileSrc(resolved.fallbackPath));
+  const fx = $derived(fxNow());
+  const still = $derived(!fx.animate);
+  const videoOff = $derived(!fx.video);
+  const fps = $derived(fx.fps);
 
   let canvas = $state<HTMLCanvasElement>();
   let video = $state<HTMLVideoElement>();
-  let hidden = $state(false);
+  const hidden = $derived(win.hidden);
   let videoFailed = $state(false);
+  $effect(() => {
+    void resolved.path;
+    videoFailed = false;
+  });
+  const bg = $derived(pickLayer(resolved, { videoOff, videoFailed }));
 
   function css(name: string) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
@@ -113,12 +123,6 @@
     },
   };
 
-  onMount(() => {
-    const onVis = () => (hidden = document.hidden);
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  });
-
   // Animation loop: capped fps, stops when hidden, measures frames to trigger degradation.
   $effect(() => {
     const c = canvas;
@@ -140,6 +144,7 @@
     const draw = (now: number) => scene(ctx, c.width, c.height, (now / 1000) * speed, tint.slice(0, 7), accent.slice(0, 7));
 
     if (still || hidden) {
+      look.bgFps = 0;
       draw(20_000);
       return () => removeEventListener("resize", resize);
     }
@@ -162,6 +167,7 @@
       // Measured on draw cost, not on frame rate: Chromium throttles frames of occluded or
       // background windows, which would look like a slow PC.
       if (now - windowStart > 3000) {
+        look.bgFps = Math.round((frames * 1000) / (now - windowStart));
         const slow = !document.hidden && frames > 0 && drawTime / frames > budget * 0.5;
         drawTime = 0;
         slowWindows = slow ? slowWindows + 1 : 0;
@@ -176,6 +182,7 @@
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      look.bgFps = 0;
       removeEventListener("resize", resize);
     };
   });
@@ -184,18 +191,21 @@
   $effect(() => {
     if (!video) return;
     if (hidden) video.pause();
-    else video.play().catch(() => (videoFailed = true));
+    else
+      video.play().catch((e) => {
+        if (isRealPlayError(e)) videoFailed = true;
+      });
   });
 </script>
 
 <div class="bg" aria-hidden="true">
-  {#if bg.type === "image" && theme?.backgroundPath}
-    <img src={backgroundUrl(theme)} alt="" />
-  {:else if bg.type === "video" && theme?.backgroundPath}
+  {#if bg.type === "image" && media}
+    <img src={media} alt="" />
+  {:else if bg.type === "video" && media}
     {#if videoOff || videoFailed}
-      {#if theme.fallbackPath}<img src={fallbackUrl(theme)} alt="" />{/if}
+      {#if fallback}<img src={fallback} alt="" />{/if}
     {:else}
-      <video bind:this={video} src={backgroundUrl(theme)} autoplay muted loop playsinline onerror={() => (videoFailed = true)}></video>
+      <video bind:this={video} src={media} autoplay muted loop playsinline onerror={() => (videoFailed = true)}></video>
     {/if}
   {:else if bg.type === "generated" && bg.src !== "none"}
     <canvas bind:this={canvas}></canvas>
