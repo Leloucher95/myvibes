@@ -52,6 +52,18 @@
     ],
     "resources": {
       "../themes/": "themes/"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI5OTA3RTREMEZGODNGMEIKUldRTFAvZ1BUWDZRS1ZTYWFMcnl4TWxTYTlvMno0a3dXYW5DWGFIaG9JMHlzRS9Ob0ZxM2VGdy8K",
+      "endpoints": [
+        "https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

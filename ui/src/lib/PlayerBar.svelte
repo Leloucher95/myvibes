@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2 } from "@lucide/svelte";
+  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Slider from "./ui/Slider.svelte";
   import Cover from "./Cover.svelte";
@@ -75,7 +75,8 @@
 
   <div class="right">
     {#if !ps.deviceOk}<span class="warn" role="status">Aucune sortie audio</span>{/if}
-    <IconButton label="File d'attente" active={ui.queueOpen} onclick={() => (ui.queueOpen = !ui.queueOpen)}><ListMusic size={18} /></IconButton>
+    <IconButton label="Paroles" active={ui.lyricsOpen && !ui.queueOpen} onclick={() => { ui.lyricsOpen = !(ui.lyricsOpen && !ui.queueOpen); ui.queueOpen = false; }}><MicVocal size={18} /></IconButton>
+    <IconButton label="File d'attente" active={ui.queueOpen} onclick={() => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; }}><ListMusic size={18} /></IconButton>
     <IconButton label="Mini-lecteur" onclick={() => ui.openMini()}><PictureInPicture2 size={18} /></IconButton>
     <IconButton label={ps.muted ? "Réactiver le son" : "Couper le son"} onclick={() => player({ type: "mute", muted: !ps.muted })}>
       {#if ps.muted || ps.volume === 0}<VolumeX size={18} />{:else if ps.volume < 0.5}<Volume1 size={18} />{:else}<Volume2 size={18} />{/if}

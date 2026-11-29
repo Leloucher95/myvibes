@@ -4,6 +4,7 @@
   import Sidebar from "./lib/Sidebar.svelte";
   import PlayerBar from "./lib/PlayerBar.svelte";
   import QueuePanel from "./lib/QueuePanel.svelte";
+  import LyricsPanel from "./lib/LyricsPanel.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
   import Library from "./lib/views/Library.svelte";
@@ -32,6 +33,8 @@
   import { ui } from "./lib/uiState.svelte";
   import { initPlayer } from "./lib/player.svelte";
   import { handleShortcut } from "./lib/shortcuts";
+  import { initUpdates } from "./lib/updates.svelte";
+  import { appInfo } from "./lib/api";
 
   onMount(() => {
     initAppearance();
@@ -39,6 +42,7 @@
     initPlayer();
     initLibrary();
     initDownloads();
+    appInfo().then((i) => initUpdates(i.portable));
   });
 </script>
 
@@ -64,7 +68,7 @@
         <Downloads />
       {/if}
     </main>
-    {#if ui.queueOpen}<QueuePanel />{/if}
+    {#if ui.queueOpen}<QueuePanel />{:else if ui.lyricsOpen}<LyricsPanel />{/if}
   </div>
   <PlayerBar />
   <Toasts />

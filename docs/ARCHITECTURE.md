@@ -19,7 +19,8 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Surveillance dossiers | (non retenu en v1 : scan incrémental au démarrage + bouton « Analyser ») | — |
 | Installation des outils | `ureq` + `sha2` + `zip` (yt-dlp/FFmpeg vérifiés par SHA-256) | 3.5 / 0.11 / 9.9 |
 | Touches multimédia / panneau média Windows | `souvlaki` | 0.9.3 |
-| Mises à jour signées | `tauri-plugin-updater` **branche 2.x** | — |
+| Mises à jour signées | `tauri-plugin-updater` (minisign, `scripts/release.ps1`) | 2.14.1 |
+| Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur, en cache | — |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
 

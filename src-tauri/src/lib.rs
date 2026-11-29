@@ -2,6 +2,7 @@ mod audio;
 mod db;
 mod downloads;
 mod library;
+mod lyrics;
 mod media_keys;
 mod paths;
 mod themes;
@@ -227,6 +228,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::new().level(log::LevelFilter::Info).max_file_size(2_000_000).build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             app_info,
@@ -261,6 +263,7 @@ pub fn run() {
             downloads::downloads_tools,
             downloads::downloads_install_tools,
             downloads::downloads_update_ytdlp,
+            lyrics::lyrics_get,
             themes::themes_list,
             themes::theme_save,
             themes::theme_add_asset,

@@ -1,0 +1,158 @@
+//! Synced lyrics: a `.lrc` file next to the track, then lyrics embedded in its tags, then
+//! (only when the user allows it) LRCLIB, a free public lyrics database. Online answers are cached.
+
+use crate::{AppState, CmdResult, err};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+use tauri::{AppHandle, Manager};
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Lyrics {
+    /// (seconds, line), sorted. Empty when only plain text is known.
+    pub synced: Vec<(f64, String)>,
+    pub plain: Option<String>,
+    /// "fichier .lrc", "tags du fichier" or "LRCLIB".
+    pub source: String,
+}
+
+/// Parses LRC text: `[mm:ss.xx]line`, several stamps per line allowed; metadata tags are skipped.
+pub fn parse_lrc(text: &str) -> Vec<(f64, String)> {
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        let mut rest = raw.trim();
+        let mut stamps = Vec::new();
+        while let Some(end) = rest.strip_prefix('[').and_then(|r| r.find(']')) {
+            let tag = &rest[1..=end];
+            let Some((m, s)) = tag.split_once(':') else { break };
+            match (m.trim().parse::<u32>(), s.trim().parse::<f64>()) {
+                (Ok(m), Ok(s)) => stamps.push(m as f64 * 60.0 + s),
+                _ => break, // [ar:...], [ti:...]: metadata, not a timestamp
+            }
+            rest = rest[end + 2..].trim_start();
+        }
+        for t in stamps {
+            out.push((t, rest.trim().to_string()));
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+fn from_text(text: &str, source: &str) -> Option<Lyrics> {
+    let synced = parse_lrc(text);
+    if !synced.is_empty() {
+        return Some(Lyrics { synced, plain: None, source: source.into() });
+    }
+    let plain = text.trim();
+    (!plain.is_empty()).then(|| Lyrics { synced: vec![], plain: Some(plain.into()), source: source.into() })
+}
+
+fn local(path: &Path) -> Option<Lyrics> {
+    if let Some(l) = std::fs::read_to_string(path.with_extension("lrc")).ok().and_then(|t| from_text(&t, "fichier .lrc")) {
+        return Some(l);
+    }
+    use lofty::prelude::*;
+    let tagged = lofty::read_from_path(path).ok()?;
+    let text = tagged.tags().iter().find_map(|t| t.get_string(ItemKey::Lyrics).map(str::to_string))?;
+    from_text(&text, "tags du fichier")
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LrcLib {
+    synced_lyrics: Option<String>,
+    plain_lyrics: Option<String>,
+    #[serde(default)]
+    instrumental: bool,
+}
+
+fn cache_file(app: &AppHandle, artist: &str, title: &str, duration: f64) -> PathBuf {
+    use sha2::{Digest, Sha256};
+    let key = format!("{}\u{1f}{}\u{1f}{}", artist.to_lowercase(), title.to_lowercase(), duration.round());
+    let hex: String = Sha256::digest(key.as_bytes()).iter().take(12).map(|b| format!("{b:02x}")).collect();
+    app.state::<AppState>().data_dir.join("lyrics").join(format!("{hex}.json"))
+}
+
+/// LRCLIB lookup. `Ok(None)` = not found (cached too, so it is not asked again).
+fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64) -> Result<Option<Lyrics>, String> {
+    let cache = cache_file(app, artist, title, duration);
+    if let Ok(t) = std::fs::read_to_string(&cache) {
+        return Ok(serde_json::from_str::<Option<Lyrics>>(&t).ok().flatten());
+    }
+    let agent: ureq::Agent =
+        ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).http_status_as_error(false).build().into();
+    let mut req = agent.get("https://lrclib.net/api/get").query("artist_name", artist).query("track_name", title);
+    if !album.is_empty() {
+        req = req.query("album_name", album);
+    }
+    if duration > 0.0 {
+        req = req.query("duration", format!("{}", duration.round() as i64));
+    }
+    // Generic client name: no user or app identity is sent, only the track being looked up.
+    let mut resp = req.header("User-Agent", "lrclib-client/1.0").call().map_err(|e| format!("LRCLIB : {e}"))?;
+    let found = match resp.status().as_u16() {
+        200 => {
+            let body = resp.body_mut().read_to_string().map_err(err)?;
+            let r: LrcLib = serde_json::from_str(&body).map_err(err)?;
+            if r.instrumental {
+                Some(Lyrics { synced: vec![], plain: Some("(instrumental)".into()), source: "LRCLIB".into() })
+            } else {
+                r.synced_lyrics
+                    .as_deref()
+                    .and_then(|s| from_text(s, "LRCLIB"))
+                    .or_else(|| r.plain_lyrics.as_deref().and_then(|p| from_text(p, "LRCLIB")))
+            }
+        }
+        404 => None,
+        s => return Err(format!("LRCLIB a répondu {s}")),
+    };
+    if let Some(dir) = cache.parent() {
+        let _ = std::fs::create_dir_all(dir);
+        let _ = std::fs::write(&cache, serde_json::to_string(&found).map_err(err)?);
+    }
+    Ok(found)
+}
+
+#[tauri::command]
+pub async fn lyrics_get(
+    path: String,
+    artist: String,
+    title: String,
+    album: String,
+    duration: f64,
+    online_ok: bool,
+    app: AppHandle,
+) -> CmdResult<Option<Lyrics>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(l) = local(Path::new(&path)) {
+            return Ok(Some(l));
+        }
+        if online_ok && !title.trim().is_empty() {
+            return online(&app, &artist, &title, &album, duration);
+        }
+        Ok(None)
+    })
+    .await
+    .map_err(err)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_lrc_with_metadata_and_repeated_stamps() {
+        let l = parse_lrc("[ar:Someone]\n[ti:Song]\n[00:12.50]First\n[01:02.00][00:05]Chorus\nnot a line\n[00:20.25] Last ");
+        assert_eq!(l, vec![(5.0, "Chorus".into()), (12.5, "First".into()), (20.25, "Last".into()), (62.0, "Chorus".into())]);
+    }
+
+    #[test]
+    fn plain_text_is_kept_when_not_synced() {
+        let l = from_text("Just words\nno stamps", "tags du fichier").unwrap();
+        assert!(l.synced.is_empty());
+        assert_eq!(l.plain.as_deref(), Some("Just words\nno stamps"));
+        assert!(from_text("  \n", "x").is_none());
+    }
+}

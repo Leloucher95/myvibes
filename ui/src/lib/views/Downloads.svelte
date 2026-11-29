@@ -169,6 +169,18 @@
               <span class="fmt">{f?.label}</span>
               {#if v.remark}<span class="dim small">{v.remark}</span>{/if}
               {#if v.excluded}<span class="excl small">{v.excluded}</span>{/if}
+              <details class="why small">
+                <summary>Pourquoi cette version ?</summary>
+                <dl>
+                  <dt>Annoncé par la source</dt>
+                  <dd>{[...v.claims, ...v.declared].join(" · ") || "rien de particulier"}{v.flags.length ? ` · repéré : ${v.flags.join(", ")}` : ""}</dd>
+                  <dt>Mesuré dans le flux</dt>
+                  <dd>{f ? `${f.label}${f.lossless ? " · sans perte" : ""}${f.original ? " · flux d'origine" : ""}` : "aucun format exploitable"}</dd>
+                  <dt>Verdict</dt>
+                  <dd>{v.excluded ?? (v.eligible ? (i === analysis.best ? "retenue (meilleur score parmi les versions admises)" : "admise, moins bien classée") : "non admise")}</dd>
+                </dl>
+                <p class="dim">Seul le flux lu par yt-dlp fait foi : un « Hi-Res », « 8D » ou « Atmos » dans un titre n'est jamais pris pour une preuve. Après téléchargement, FFprobe vérifie à nouveau le fichier.</p>
+              </details>
             </div>
             <Button variant={i === analysis.best ? "primary" : "default"} disabled={!v.eligible} onclick={() => enqueue(v)}><Download size={14} /> Télécharger</Button>
           </li>
@@ -269,6 +281,11 @@
   .vt { font-weight: 600; }
   .fmt { font-size: 12px; color: var(--c-accent); }
   .excl { color: var(--c-warning); }
+  .why summary { cursor: pointer; color: var(--c-accent); width: fit-content; }
+  .why dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; }
+  .why dt { color: var(--c-text-dim); }
+  .why dd { margin: 0; }
+  .why p { margin: 0; }
   .acts { display: flex; gap: 2px; }
   .bar { height: 4px; border-radius: 4px; background: var(--c-border); overflow: hidden; margin-top: var(--space-1); }
   .bar span { display: block; height: 100%; background: var(--c-accent); transition: width var(--dur-med) linear; }

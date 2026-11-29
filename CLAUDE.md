@@ -63,13 +63,30 @@ qui n'a pas été mesuré.
 - Dev (UI + app, rechargement à chaud) : `pnpm tauri dev`
 - Aperçu de l'interface seule dans un navigateur (données fictives, `ui/src/lib/devMock.ts`) :
   `pnpm dev` puis http://localhost:5173. Ajouter au mock toute nouvelle commande Tauri.
-- Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
+- Build installateur NSIS signé : `powershell -File scripts\release.ps1` → `src-tauri/target/release/bundle/nsis/`
 - Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
   Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored --test-threads=1`
   (un seul moteur audio à la fois : deux ouvertures simultanées de la carte son échouent)
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
 - Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si
   `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%\app.myvibes.desktop\logs`.
+
+## Mises à jour signées
+
+- `tauri-plugin-updater` 2.14 (reste compatible avec tauri 2.12). Clé publique dans
+  `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`) ; **clé privée hors du dépôt** :
+  `%USERPROFILE%\.tauri\myvibes.key`. Perdue = plus aucune mise à jour possible pour les
+  installations existantes : la sauvegarder. Ne jamais la commiter ni l'afficher.
+- Publier une version : monter `version` dans `src-tauri/tauri.conf.json`, puis
+  `powershell -File scripts\release.ps1 -Notes "…"` (installateur signé + `latest.json`),
+  `-Publish` pour créer la release GitHub `v<version>`.
+- L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json` :
+  **le dépôt étant privé, ce lien n'est pas accessible sans compte** ; il faut des releases
+  publiques (dépôt public, ou un dépôt public dédié aux releases et changer `endpoints`).
+- Contrôle automatique une fois par jour (jamais en édition portable), bouton dans
+  Réglages › À propos ; l'installation passe par l'installateur NSIS en mode passif.
+- `pnpm tauri build` seul exige `TAURI_SIGNING_PRIVATE_KEY` (artefacts de mise à jour
+  activés) : passer par `scripts\release.ps1`.
 
 ## Design de l'interface : skill « impeccable »
 
