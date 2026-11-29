@@ -33,7 +33,8 @@ $manifest = [ordered]@{
     "windows-x86_64" = [ordered]@{ signature = $sig.Trim(); url = "https://github.com/$repo/releases/download/v$version/$setup" }
   }
 }
-$manifest | ConvertTo-Json -Depth 5 | Set-Content "$nsis\latest.json" -Encoding utf8
+# No BOM: the updater parses this file as strict JSON.
+[IO.File]::WriteAllText((Join-Path $root "$nsis\latest.json"), ($manifest | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 Write-Host "Prêt : $nsis\$setup et $nsis\latest.json"
 
 if ($Publish) {
