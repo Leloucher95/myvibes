@@ -37,9 +37,11 @@
   import { initUpdates } from "./lib/updates.svelte";
   import { initScene } from "./lib/scene.svelte";
   import { initCombos } from "./lib/combos.svelte";
+  import { initWindowState } from "./lib/windowState.svelte";
   import { appInfo } from "./lib/api";
 
   onMount(() => {
+    initWindowState();
     initAppearance();
     initScene();
     initCombos();

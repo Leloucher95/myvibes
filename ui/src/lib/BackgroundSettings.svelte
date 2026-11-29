@@ -12,7 +12,9 @@
   const IMAGES = ["jpg", "jpeg", "png", "webp", "avif"];
   const VIDEOS = ["mp4", "webm"];
 
-  let tint = $state("#8b6cff");
+  // Starts from the saved tint, else the theme accent (read from the tokens, nothing hard-coded).
+  const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--c-accent").trim().slice(0, 7);
+  let tint = $state(sceneState.choice.kind === "generated" && sceneState.choice.tint ? sceneState.choice.tint : accent());
   let comboName = $state("");
 
   const same = (a: SceneChoice, b: SceneChoice) => JSON.stringify(a) === JSON.stringify(b);
@@ -90,8 +92,8 @@
       <input
         type="color"
         value={tint}
-        oninput={(e) => {
-          tint = e.currentTarget.value;
+        oninput={(e) => (tint = e.currentTarget.value)}
+        onchange={() => {
           if (sceneState.choice.kind === "generated" && sceneState.choice.preset !== "none") pick({ ...sceneState.choice, tint });
         }}
       />

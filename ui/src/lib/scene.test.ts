@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveScene, type Scene } from "./scene.svelte";
+import { resolveScene, pickLayer, isRealPlayError, type Scene, type ResolvedBg } from "./scene.svelte";
 import type { ThemeEntry } from "./appearance.svelte";
 
 const theme = (id: string, background: ThemeEntry["background"], backgroundPath: string | null = null): ThemeEntry => ({
@@ -41,5 +41,27 @@ describe("resolveScene", () => {
 
   it("shows nothing generated when no theme is active", () => {
     expect(resolveScene({ kind: "theme" }, null, themes, []).preset).toBe("none");
+  });
+});
+
+describe("pickLayer", () => {
+  const video: ResolvedBg = { type: "video", preset: null, tint: null, path: "C:/scenes/v.mp4", fallbackPath: null };
+  it("never leaves a video scene blank when video is off or failed and there is no still image", () => {
+    expect(pickLayer(video, { videoOff: true, videoFailed: false })).toEqual({ type: "generated", src: "aurora", tint: null });
+    expect(pickLayer(video, { videoOff: false, videoFailed: true })).toEqual({ type: "generated", src: "aurora", tint: null });
+  });
+  it("keeps the video layer when it can play or has a still image", () => {
+    expect(pickLayer(video, { videoOff: false, videoFailed: false }).type).toBe("video");
+    expect(pickLayer({ ...video, fallbackPath: "C:/scenes/f.jpg" }, { videoOff: true, videoFailed: false }).type).toBe("video");
+  });
+  it("passes generated scenes through", () => {
+    expect(pickLayer({ type: "generated", preset: "stars", tint: "#fff", path: null, fallbackPath: null }, { videoOff: true, videoFailed: false })).toEqual({ type: "generated", src: "stars", tint: "#fff" });
+  });
+});
+
+describe("isRealPlayError", () => {
+  it("ignores a play() interrupted by a new load or a pause", () => {
+    expect(isRealPlayError(new DOMException("interrupted", "AbortError"))).toBe(false);
+    expect(isRealPlayError(new DOMException("unsupported", "NotSupportedError"))).toBe(true);
   });
 });

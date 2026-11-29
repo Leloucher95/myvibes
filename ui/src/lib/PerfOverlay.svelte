@@ -4,24 +4,19 @@
   import IconButton from "./ui/IconButton.svelte";
   import { look, fxNow, PROFILES } from "./appearance.svelte";
   import { ui } from "./uiState.svelte";
+  import { win } from "./windowState.svelte";
 
   interface PerfSample { cpuPercent: number; memoryMb: number; processes: number }
 
   let sample = $state<PerfSample | null>(null);
   let error = $state("");
   let uiFps = $state(0);
-  let hidden = $state(document.hidden);
+  const hidden = $derived(win.hidden);
 
   const fx = $derived(fxNow());
   const fmt = (n: number, d = 1) => n.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
 
-  // Everything stops while the window is hidden: measuring must not cost anything then.
-  $effect(() => {
-    const onVis = () => (hidden = document.hidden);
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  });
-
+  // Everything below stops while the window is hidden or minimised: measuring must cost nothing then.
   $effect(() => {
     if (hidden) return;
     let alive = true;
@@ -75,7 +70,7 @@
     <p class="dim">Première mesure…</p>
   {/if}
   <p>Interface : {uiFps} images/s</p>
-  <p>Arrière-plan : {fx.animate ? `${look.bgFps} images/s (cible ${fx.fps})` : "fixe"}</p>
+  <p>Arrière-plan animé : {look.bgFps > 0 ? `${look.bgFps} images/s (cible ${fx.fps})` : "aucun (fixe, image ou vidéo)"}</p>
   <p>Profil : {PROFILES.find((p) => p.id === look.profile)?.label} · effets réduits : {look.degrade}</p>
   <p class="dim small">La carte graphique n'est pas mesurée : aucune valeur fiable n'est disponible.</p>
 </div>

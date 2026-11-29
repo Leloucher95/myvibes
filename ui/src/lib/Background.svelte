@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
-  import { resolveScene, sceneState } from "./scene.svelte";
+  import { resolveScene, sceneState, pickLayer, isRealPlayError } from "./scene.svelte";
+  import { win } from "./windowState.svelte";
   import { fileSrc } from "./api";
 
   // The background is its own layer: chosen independently of the theme (Réglages › Arrière-plan).
@@ -15,18 +15,13 @@
 
   let canvas = $state<HTMLCanvasElement>();
   let video = $state<HTMLVideoElement>();
-  let hidden = $state(false);
+  const hidden = $derived(win.hidden);
   let videoFailed = $state(false);
   $effect(() => {
     void resolved.path;
     videoFailed = false;
   });
-  // A video that cannot play and has no still image falls back to a generated scene, never a blank screen.
-  const bg = $derived(
-    resolved.type === "video" && videoFailed && !fallback
-      ? { type: "generated" as const, src: "aurora", tint: null as string | null }
-      : { type: resolved.type, src: resolved.preset ?? "none", tint: resolved.tint },
-  );
+  const bg = $derived(pickLayer(resolved, { videoOff, videoFailed }));
 
   function css(name: string) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
@@ -128,12 +123,6 @@
     },
   };
 
-  onMount(() => {
-    const onVis = () => (hidden = document.hidden);
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  });
-
   // Animation loop: capped fps, stops when hidden, measures frames to trigger degradation.
   $effect(() => {
     const c = canvas;
@@ -193,6 +182,7 @@
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      look.bgFps = 0;
       removeEventListener("resize", resize);
     };
   });
@@ -201,7 +191,10 @@
   $effect(() => {
     if (!video) return;
     if (hidden) video.pause();
-    else video.play().catch(() => (videoFailed = true));
+    else
+      video.play().catch((e) => {
+        if (isRealPlayError(e)) videoFailed = true;
+      });
   });
 </script>
 

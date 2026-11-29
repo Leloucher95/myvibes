@@ -51,6 +51,18 @@ export function resolveScene(choice: SceneChoice, activeTheme: ThemeEntry | null
   }
 }
 
+/**
+ * What the layer actually draws. A video that cannot play (video off, profile, decode error)
+ * shows its still image; without one, a generated scene: never a blank background.
+ */
+export function pickLayer(r: ResolvedBg, o: { videoOff: boolean; videoFailed: boolean }): { type: ResolvedBg["type"]; src: string; tint: string | null } {
+  if (r.type === "video" && (o.videoOff || o.videoFailed) && !r.fallbackPath) return { type: "generated", src: "aurora", tint: null };
+  return { type: r.type, src: r.preset ?? "none", tint: r.tint };
+}
+
+/** `play()` rejects with AbortError when a new load or a pause interrupts it: not a broken file. */
+export const isRealPlayError = (e: unknown) => !(e instanceof DOMException && e.name === "AbortError");
+
 export const sceneState = $state({ choice: { kind: "theme" } as SceneChoice, scenes: [] as Scene[] });
 
 export async function setScene(c: SceneChoice) {
