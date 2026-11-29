@@ -40,6 +40,7 @@
   import { initScene } from "./lib/scene.svelte";
   import { initCombos } from "./lib/combos.svelte";
   import { initViz } from "./lib/viz/store.svelte";
+  import { initHelp } from "./lib/help/store.svelte";
   import { initWindowState } from "./lib/windowState.svelte";
   import { appInfo } from "./lib/api";
 
@@ -49,6 +50,7 @@
     initScene();
     initCombos();
     initViz();
+    initHelp();
     initImmersive();
     initLayout();
     initPlayer();
