@@ -10,6 +10,8 @@ téléchargement depuis des sources autorisées, thèmes entièrement personnali
 - `legacy/` : le téléchargeur d'origine (`telechargeur-complet.bat`, `Immersion.ps1`,
   `Sources_Etendues.ps1`). Référence de la phase 0/4 : **ne pas modifier**, ne pas
   supprimer. Ses auto-tests : `powershell -File legacy\Immersion.ps1 -SelfTest`.
+- `docs/AUDIT_PHASE0.md` : spécification du moteur à porter, défauts à ne pas reprendre,
+  décision juridique sur les sources.
 
 ## Langue
 
