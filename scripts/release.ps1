@@ -1,4 +1,4 @@
-# Builds a signed Myvibes installer and the latest.json the in-app updater reads.
+﻿# Builds a signed Myvibes installer and the latest.json the in-app updater reads.
 #   powershell -File scripts\release.ps1                 # build + latest.json only
 #   powershell -File scripts\release.ps1 -Publish        # also creates the GitHub release v<version>
 # The private key never enters the repo: it is read from $env:USERPROFILE\.tauri\myvibes.key
