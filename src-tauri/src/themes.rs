@@ -360,6 +360,6 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes");
         let mut out = Vec::new();
         scan_dir(&dir, true, &mut out);
-        assert_eq!(out.len(), 10, "the 10 starter themes must all load");
+        assert_eq!(out.len(), 11, "the 11 starter themes must all load");
     }
 }
