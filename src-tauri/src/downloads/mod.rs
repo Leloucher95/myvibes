@@ -68,6 +68,9 @@ pub struct Job {
     handle: Handle,
     #[serde(skip)]
     stop: Option<Status>,
+    /// A worker thread currently owns this job: the scheduler must never start a second one.
+    #[serde(skip)]
+    running: bool,
 }
 
 #[derive(Default)]
@@ -367,6 +370,7 @@ fn new_job(c: &Connection, input: &str, mode: Mode, version: Option<Version>, pr
         version,
         handle: Default::default(),
         stop: None,
+        running: false,
     };
     persist(c, &j);
     j.handle = Default::default();
@@ -406,6 +410,7 @@ pub fn load(c: &Connection) -> JobQueue {
                 version: version.and_then(|v| serde_json::from_str(&v).ok()),
                 handle: Default::default(),
                 stop: None,
+                running: false,
             })
         });
         if let Ok(rows) = rows {
@@ -443,13 +448,15 @@ pub fn start_scheduler(app: AppHandle) {
                     let mut m = dl.mgr.lock().unwrap();
                     let running = m.jobs.iter().filter(|j| j.status.active()).count();
                     let mut queued: Vec<(i64, i64)> =
-                        m.jobs.iter().filter(|j| j.status == Status::Queued).map(|j| (j.priority, j.id)).collect();
+                        m.jobs.iter().filter(|j| j.status == Status::Queued && !j.running).map(|j| (j.priority, j.id)).collect();
                     queued.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
                     let start: Vec<i64> = queued.iter().take(parallel.saturating_sub(running)).map(|q| q.1).collect();
                     for id in &start {
                         if let Some(j) = m.jobs.iter_mut().find(|j| j.id == *id) {
                             j.status = if j.version.is_some() { Status::Downloading } else { Status::Analyzing };
                             j.error = None;
+                            j.stop = None;
+                            j.running = true;
                             m.dirty = true;
                         }
                     }
@@ -477,6 +484,10 @@ fn with_job<R>(app: &AppHandle, id: i64, f: impl FnOnce(&mut Job) -> R) -> Optio
 
 fn finish(app: &AppHandle, id: i64, status: Status, error: Option<String>) {
     let job = with_job(app, id, |j| {
+        // A cancel that arrived meanwhile wins, unless the file really was filed.
+        if j.status == Status::Canceled && status != Status::Done {
+            return j.clone();
+        }
         j.status = status;
         j.error = error;
         j.speed = 0.0;
@@ -502,6 +513,10 @@ fn run_job(app: &AppHandle, id: i64) {
         }
         finish(app, id, status, msg);
     }
+    with_job(app, id, |j| {
+        j.running = false;
+        j.stop = None;
+    });
 }
 
 type Stop = (Status, Option<String>);
@@ -529,7 +544,9 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
         Some(v) => v,
         None => {
             let a = analyse(app, &t, &input, mode, &s).map_err(fail)?;
-            let Some(best) = a.best else { return Err((Status::Skipped, Some(a.reason))) };
+            let Some(best) = a.best else {
+                return Err((Status::Skipped, Some(a.reason)));
+            };
             let v = a.versions[best].clone();
             if let (Some((ls, lq)), Some(f)) = (v.in_library, v.chosen())
                 && ls >= f.spatial
@@ -651,11 +668,16 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
         notes.push("la mention « Dolby Atmos » du titre n'est PAS confirmée : ce fichier n'est pas de l'Atmos".into());
     }
 
+    // Canceled during verification: nothing is filed.
+    if with_job(app, id, |j| j.stop == Some(Status::Canceled) || j.status == Status::Canceled) == Some(true) {
+        return Err((Status::Canceled, None));
+    }
+
     // 7. Filing: Artist/Album/NN - Title.ext in the chosen folder, then indexed in the library.
     let tag = tf.label.split(" · ").next().unwrap_or("").to_string();
     let final_path = file_into(&s.dest, &media, &version.meta, &tag).map_err(|e| fail(format!("Rangement impossible : {e}")))?;
     let _ = std::fs::remove_dir_all(&stage);
-    let folder = library_folder(&c, &s.dest);
+    let folder = crate::library::register_folder(&c, &s.dest).ok();
     let covers = app.state::<AppState>().data_dir.join("covers");
     let mut report = scan::ScanReport::default();
     if let Err(e) = scan::index_file(&c, &covers, &final_path, folder, &mut report) {
@@ -679,7 +701,8 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
 fn file_into(dest: &Path, src: &Path, meta: &classify::Meta, tag: &str) -> std::io::Result<PathBuf> {
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("audio");
     let artist = meta.artist.split([' ']).collect::<Vec<_>>().join(" ");
-    let lower = artist.to_lowercase();
+    // ASCII lowercase keeps byte offsets identical, so slicing `artist` below stays valid.
+    let lower = artist.to_ascii_lowercase();
     let cut = [" feat. ", " feat ", " ft. ", " ft ", " featuring "].iter().filter_map(|k| lower.find(k)).min();
     let artist = cut.map_or(artist.as_str(), |i| &artist[..i]);
     let dir = dest.join(classify::safe_name(artist, 60)).join(classify::safe_name(&meta.album, 60));
@@ -687,49 +710,50 @@ fn file_into(dest: &Path, src: &Path, meta: &classify::Meta, tag: &str) -> std::
     let prefix = if meta.track_no > 0 { format!("{:02} - ", meta.track_no) } else { String::new() };
     let tag = classify::safe_name(tag, 30);
     let mut max = 100;
-    let mut target;
-    loop {
-        let base = classify::safe_name(&format!("{prefix}{}", meta.title), max);
-        target = dir.join(format!("{base}.{ext}"));
-        if target.exists() {
-            target = dir.join(format!("{base} [{tag}].{ext}"));
-        }
-        let mut i = 2;
-        while target.exists() {
-            target = dir.join(format!("{base} [{tag}] ({i}).{ext}"));
-            i += 1;
-        }
-        if target.display().to_string().len() <= 240 || max <= 20 {
-            break;
-        }
+    let mut base = classify::safe_name(&format!("{prefix}{}", meta.title), max);
+    while dir.join(format!("{base} [{tag}] (99).{ext}")).display().to_string().len() > 240 && max > 20 {
         max = (max - 30).max(20);
+        base = classify::safe_name(&format!("{prefix}{}", meta.title), max);
     }
-    // rename fails across drives: fall back to copy + delete.
-    if std::fs::rename(src, &target).is_err() {
-        std::fs::copy(src, &target)?;
-        std::fs::remove_file(src)?;
+    let names = std::iter::once(format!("{base}.{ext}"))
+        .chain(std::iter::once(format!("{base} [{tag}].{ext}")))
+        .chain((2..100).map(|i| format!("{base} [{tag}] ({i}).{ext}")));
+    for name in names {
+        let target = dir.join(name);
+        if place_new(src, &target)? {
+            return Ok(target);
+        }
     }
-    Ok(target)
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "trop de fichiers du même nom"))
 }
 
-/// The library folder containing `dest`, registering `dest` as a new one if needed.
-fn library_folder(c: &Connection, dest: &Path) -> Option<i64> {
-    let d = dest.display().to_string().to_lowercase();
-    let mut st = c.prepare("SELECT id, path FROM folders").ok()?;
-    let found = st
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .ok()?
-        .flatten()
-        // Same folder or a subfolder of it ("C:\Music" must not match "C:\Music2").
-        .find(|(_, p)| {
-            let p = p.to_lowercase().trim_end_matches(['\\', '/']).to_string();
-            d == p || d.starts_with(&format!("{p}\\")) || d.starts_with(&format!("{p}/"))
-        })
-        .map(|(id, _)| id);
-    found.or_else(|| {
-        c.execute("INSERT INTO folders(path, added_at) VALUES (?1, ?2)", params![dest.display().to_string(), db::now()]).ok()?;
-        Some(c.last_insert_rowid())
-    })
+/// Moves `src` to `target` only if `target` does not exist, atomically: two parallel jobs
+/// can never overwrite each other. Returns false if the name is taken.
+fn place_new(src: &Path, target: &Path) -> std::io::Result<bool> {
+    use std::io::ErrorKind::AlreadyExists;
+    match std::fs::hard_link(src, target) {
+        Ok(()) => {
+            std::fs::remove_file(src)?;
+            Ok(true)
+        }
+        Err(e) if e.kind() == AlreadyExists => Ok(false),
+        // Other volume (or no hard links): exclusive create, copy, and never leave a partial file.
+        Err(_) => {
+            let mut out = match std::fs::OpenOptions::new().write(true).create_new(true).open(target) {
+                Ok(f) => f,
+                Err(e) if e.kind() == AlreadyExists => return Ok(false),
+                Err(e) => return Err(e),
+            };
+            let copied = std::fs::File::open(src).and_then(|mut i| std::io::copy(&mut i, &mut out)).and_then(|_| out.sync_all());
+            if let Err(e) = copied {
+                drop(out);
+                let _ = std::fs::remove_file(target);
+                return Err(e);
+            }
+            std::fs::remove_file(src)?;
+            Ok(true)
+        }
+    }
 }
 
 // ---------------------------------------------------------------- commands
@@ -883,8 +907,13 @@ pub async fn downloads_action(id: i64, action: String, app: AppHandle) -> CmdRes
                 }
                 j.status = Status::Paused;
             }
-            "resume" if j.status == Status::Paused => j.status = Status::Queued,
+            "resume" if j.status == Status::Paused => {
+                // If the old worker is still finishing its analysis it simply carries on.
+                j.stop = None;
+                j.status = Status::Queued;
+            }
             "retry" if matches!(j.status, Status::Failed | Status::Canceled | Status::Skipped) => {
+                j.stop = None;
                 j.status = Status::Queued;
                 j.error = None;
                 j.finished_at = None;
@@ -955,6 +984,12 @@ mod tests {
         assert!(d1.exists() && d2.exists() && d1 != d2, "collision must not overwrite");
         assert!(d1.parent().unwrap().ends_with(Path::new("Artiste").join("Singles")), "{}", d1.display());
         assert!(d2.file_name().unwrap().to_string_lossy().contains("[FLAC]"));
+        // Non-ASCII artist names must not break the "feat." cut (byte offsets).
+        let c = root.join("c.flac");
+        std::fs::copy(&fixture, &c).unwrap();
+        let m3 = classify::Meta { artist: "İbrahim KẞK feat. X".into(), ..meta.clone() };
+        let d3 = file_into(&root.join("Musique"), &c, &m3, "FLAC").unwrap();
+        assert!(d3.parent().unwrap().parent().unwrap().ends_with("İbrahim KẞK"), "{}", d3.display());
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -963,10 +998,21 @@ mod tests {
         let mut c = Connection::open_in_memory().unwrap();
         db::migrate(&mut c).unwrap();
         c.execute("INSERT INTO folders(id, path, added_at) VALUES (1, 'C:\\Music', 0)", []).unwrap();
-        assert_eq!(library_folder(&c, Path::new("C:\\Music")), Some(1));
-        assert_eq!(library_folder(&c, Path::new("C:\\music\\Downloads")), Some(1));
-        let other = library_folder(&c, Path::new("C:\\Music2")).unwrap();
+        let reg = |p: &str| crate::library::register_folder(&c, Path::new(p)).unwrap();
+        assert_eq!(reg("C:\\Music"), 1);
+        assert_eq!(reg("C:\\music\\Downloads"), 1);
+        let other = reg("C:\\Music2");
         assert_ne!(other, 1, "a sibling folder with a common prefix is a different folder");
+        // A parent folder absorbs the ones inside it, with their tracks.
+        c.execute(
+            "INSERT INTO tracks(path, folder_id, size, mtime, title, artist, album, added_at) VALUES ('C:\\Music2\\a.flac', ?1, 1, 1, 'a', '', '', 0)",
+            [other],
+        )
+        .unwrap();
+        let parent = reg("C:\\");
+        let folders: i64 = c.query_row("SELECT count(*) FROM folders", [], |r| r.get(0)).unwrap();
+        let moved: i64 = c.query_row("SELECT folder_id FROM tracks", [], |r| r.get(0)).unwrap();
+        assert_eq!((folders, moved), (1, parent));
     }
 
     #[test]

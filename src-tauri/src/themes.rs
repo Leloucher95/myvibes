@@ -191,7 +191,9 @@ fn read_theme(folder: &Path, builtin: bool) -> Result<ThemeEntry, String> {
 }
 
 fn scan_dir(dir: &Path, builtin: bool, out: &mut Vec<ThemeEntry>) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
     for e in rd.flatten() {
         if e.path().is_dir() {
             match read_theme(&e.path(), builtin) {
@@ -223,12 +225,15 @@ pub async fn theme_save(theme: Theme, copy_assets_from: Option<String>, app: App
     let dir = user_dir(&app).join(&theme.id);
     std::fs::create_dir_all(&dir).map_err(err)?;
     // When duplicating, bring the source theme's background files along (only the declared ones).
-    if let Some(src) = copy_assets_from.as_deref().map(PathBuf::from)
+    if let Some(src) = copy_assets_from.as_deref().and_then(|s| PathBuf::from(s).canonicalize().ok())
         && src.is_dir()
     {
         for name in [Some(theme.background.src.as_str()), theme.background.fallback.as_deref()].into_iter().flatten() {
-            let from = src.join(name);
-            if from.is_file() && safe_file(name, &[IMAGE_EXT, VIDEO_EXT].concat()) {
+            // Resolved like read_theme does: a link pointing outside the source folder is not followed.
+            let Ok(from) = src.join(name).canonicalize() else {
+                continue;
+            };
+            if from.starts_with(&src) && from.is_file() && safe_file(name, &[IMAGE_EXT, VIDEO_EXT].concat()) {
                 std::fs::copy(&from, dir.join(name)).map_err(err)?;
             }
         }

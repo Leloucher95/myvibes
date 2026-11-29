@@ -95,39 +95,67 @@ struct SavedQueue {
 /// Bridges engine events to the UI, the database (history, resume point) and media keys.
 type Keys = Arc<Mutex<Option<media_keys::MediaKeys>>>;
 
+/// Work the audio thread hands off: anything that can block (SQLite under a scan's write lock,
+/// Windows media-control calls) runs on this side thread, never on the audio thread.
+enum Side {
+    State(audio::PlayerState),
+    Queue(String),
+    Played { track_id: i64, listened: f64 },
+}
+
+fn side_thread(app: AppHandle, db_path: PathBuf, keys: Keys) -> std::sync::mpsc::Sender<Side> {
+    let (tx, rx) = std::sync::mpsc::channel::<Side>();
+    std::thread::Builder::new()
+        .name("player-side".into())
+        .spawn(move || {
+            let conn = db::open(&db_path).expect("open events db");
+            let mut last_save = Instant::now();
+            for job in rx {
+                match job {
+                    Side::State(s) => {
+                        if let Some(k) = keys.lock().unwrap().as_mut() {
+                            k.update(&s);
+                        }
+                        if s.status != Status::Playing || last_save.elapsed().as_secs() >= 5 {
+                            last_save = Instant::now();
+                            let resume = serde_json::json!({ "index": s.index, "position": s.position });
+                            let _ = db::set_setting(&conn, "player.resume", &resume.to_string());
+                        }
+                    }
+                    Side::Queue(json) => {
+                        let _ = db::set_setting(&conn, "player.queue", &json);
+                    }
+                    Side::Played { track_id, listened } => {
+                        let _ = conn.execute(
+                            "INSERT INTO plays(track_id, played_at, listened) VALUES (?1, ?2, ?3)",
+                            rusqlite::params![track_id, db::now(), listened],
+                        );
+                        let _ = app.emit("library://played", track_id);
+                    }
+                }
+            }
+        })
+        .expect("spawn player side thread");
+    tx
+}
+
+/// Bridges engine events to the UI (immediately) and to the side thread (DB, media keys).
 fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
-    let conn = Mutex::new(db::open(&db_path).expect("open events db"));
-    let last_save = Mutex::new(Instant::now());
+    let side = side_thread(app.clone(), db_path, keys);
     Arc::new(move |ev| match ev {
         Event::State(s) => {
             let _ = app.emit("player://state", &s);
-            if let Some(k) = keys.lock().unwrap().as_mut() {
-                k.update(&s);
-            }
-            let mut last = last_save.lock().unwrap();
-            if s.status != Status::Playing || last.elapsed().as_secs() >= 5 {
-                *last = Instant::now();
-                let resume = serde_json::json!({ "index": s.index, "position": s.position });
-                if let Ok(c) = conn.lock() {
-                    let _ = db::set_setting(&c, "player.resume", &resume.to_string());
-                }
-            }
+            let _ = side.send(Side::State(s));
         }
         Event::Queue { items, index } => {
             let saved = SavedQueue { items, index };
-            if let (Ok(c), Ok(json)) = (conn.lock(), serde_json::to_string(&saved)) {
-                let _ = db::set_setting(&c, "player.queue", &json);
-            }
             let _ = app.emit("player://queue", &saved);
+            if let Ok(json) = serde_json::to_string(&saved) {
+                let _ = side.send(Side::Queue(json));
+            }
         }
         Event::Played { track_id, listened } => {
-            if let Ok(c) = conn.lock() {
-                let _ = c.execute(
-                    "INSERT INTO plays(track_id, played_at, listened) VALUES (?1, ?2, ?3)",
-                    rusqlite::params![track_id, db::now(), listened],
-                );
-            }
-            let _ = app.emit("library://played", track_id);
+            let _ = side.send(Side::Played { track_id, listened });
         }
         Event::Spectrum(bands) => {
             let _ = app.emit("player://spectrum", bands);

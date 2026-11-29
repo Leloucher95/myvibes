@@ -5,7 +5,7 @@ pub mod smart;
 use crate::{AppState, CmdResult, db, err};
 use rusqlite::{Connection, Row, params};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -313,10 +313,36 @@ pub async fn library_add_folder(path: String, app: AppHandle, state: State<'_, A
     }
     {
         let c = state.db.lock().map_err(err)?;
-        c.execute("INSERT OR IGNORE INTO folders(path, added_at) VALUES (?1, ?2)", params![path, db::now()]).map_err(err)?;
+        register_folder(&c, &p).map_err(err)?;
     }
     start_scan(app);
     Ok(())
+}
+
+/// Registers a library folder without overlaps, so no file is ever indexed twice: a folder inside
+/// an existing one reuses it; a folder containing existing ones absorbs them (their tracks move
+/// to it in the database, nothing changes on disk).
+pub fn register_folder(c: &Connection, path: &Path) -> rusqlite::Result<i64> {
+    let norm = |p: &str| p.replace('/', "\\").to_lowercase().trim_end_matches('\\').to_string();
+    // "C:\Music" contains "C:\Music\Rock" but not "C:\Music2".
+    let inside = |child: &str, parent: &str| child == parent || child.starts_with(&format!("{parent}\\"));
+    let new = norm(&path.display().to_string());
+    let tx = c.unchecked_transaction()?;
+    let folders: Vec<(i64, String)> = tx
+        .prepare("SELECT id, path FROM folders")?
+        .query_map([], |r| Ok((r.get(0)?, r.get::<_, String>(1)?)))?
+        .collect::<Result<_, _>>()?;
+    if let Some((id, _)) = folders.iter().find(|(_, p)| inside(&new, &norm(p))) {
+        return Ok(*id);
+    }
+    tx.execute("INSERT INTO folders(path, added_at) VALUES (?1, ?2)", params![path.display().to_string(), db::now()])?;
+    let id = tx.last_insert_rowid();
+    for (child, _) in folders.iter().filter(|(_, p)| inside(&norm(p), &new)) {
+        tx.execute("UPDATE tracks SET folder_id = ?1 WHERE folder_id = ?2", params![id, child])?;
+        tx.execute("DELETE FROM folders WHERE id = ?1", [child])?;
+    }
+    tx.commit()?;
+    Ok(id)
 }
 
 /// Forgets a folder: its tracks leave the library. Files on disk are not touched.

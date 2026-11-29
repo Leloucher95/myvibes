@@ -204,10 +204,18 @@ struct Worker {
     listened: f64,
     last_tick: Instant,
     last_emit: Instant,
-    failed_in_row: usize,
     /// Set by the current source if it stopped on a decoding error.
     source_failed: Arc<AtomicBool>,
+    /// While no output device is available: where to resume, and when to try again.
+    resume_at: f64,
+    resume_playing: bool,
+    retry_at: Instant,
+    retry_delay: Duration,
+    device_error_shown: bool,
 }
+
+/// Unreadable files skipped in a row before playback stops (a whole missing drive, for instance).
+const MAX_SKIPS: usize = 5;
 
 impl Worker {
     fn new(emit: Emit, volume: f32, tap: Arc<Tap>, playing: Arc<AtomicBool>) -> Self {
@@ -229,8 +237,12 @@ impl Worker {
             listened: 0.0,
             last_tick: Instant::now(),
             last_emit: Instant::now(),
-            failed_in_row: 0,
             source_failed: Default::default(),
+            resume_at: 0.0,
+            resume_playing: false,
+            retry_at: Instant::now(),
+            retry_delay: Duration::from_secs(1),
+            device_error_shown: false,
         };
         w.open_device();
         w
@@ -262,11 +274,20 @@ impl Worker {
                 s.log_on_drop(false);
                 self.device_lost.store(false, Ordering::SeqCst);
                 self.sink = Some(s);
+                self.device_error_shown = false;
+                self.retry_delay = Duration::from_secs(1);
             }
             Err(e) => {
-                log::error!("no audio output: {e}");
                 self.sink = None;
-                (self.emit)(Event::Error(format!("Aucune sortie audio disponible : {e}")));
+                // Retried with a growing delay; the user is told once, not on every attempt.
+                if !self.device_error_shown {
+                    log::error!("no audio output: {e}");
+                    (self.emit)(Event::Error(format!("Aucune sortie audio disponible : {e}")));
+                    self.device_error_shown = true;
+                }
+                self.device_lost.store(true, Ordering::SeqCst);
+                self.retry_at = Instant::now() + self.retry_delay;
+                self.retry_delay = (self.retry_delay * 2).min(Duration::from_secs(30));
             }
         }
     }
@@ -290,14 +311,22 @@ impl Worker {
         }
         self.last_tick = now;
 
-        if self.device_lost.load(Ordering::SeqCst) {
+        if self.device_lost.load(Ordering::SeqCst) && now >= self.retry_at {
             // Headphones unplugged, default device changed...: reopen and resume where we were.
-            let pos = self.position();
-            let was_playing = self.status == Status::Playing;
+            if self.player.is_some() {
+                self.resume_at = self.position();
+                self.resume_playing = self.status == Status::Playing;
+            }
             self.player = None;
             self.open_device();
-            if self.sink.is_some() && self.queue.current().is_some() {
-                self.load(pos, was_playing);
+            if self.queue.current().is_some() {
+                if self.sink.is_some() {
+                    let (at, playing) = (self.resume_at, self.resume_playing);
+                    self.load_keeping_listened(at, playing);
+                } else if self.status == Status::Playing {
+                    // Nothing can play: pause (no fake progress, no play counted) until a device returns.
+                    self.status = Status::Paused;
+                }
             }
             self.emit_state();
         }
@@ -329,7 +358,6 @@ impl Worker {
             Cmd::SetQueue { items, start, play, position } => {
                 self.finish_current();
                 self.queue.set(items, start);
-                self.failed_in_row = 0;
                 if self.queue.current().is_some() {
                     self.load(position, play);
                 } else {
@@ -370,7 +398,6 @@ impl Worker {
             Cmd::Jump { index: i } => {
                 self.finish_current();
                 if self.queue.jump(i) {
-                    self.failed_in_row = 0;
                     self.load(0.0, true);
                 }
                 self.emit_queue();
@@ -385,20 +412,21 @@ impl Worker {
                 }
             }
             Cmd::Next => {
-                self.finish_current();
-                if self.queue.advance(false) {
-                    self.failed_in_row = 0;
+                // The play is credited before moving, and only when we really move.
+                if self.queue.has_next() {
+                    self.finish_current();
+                    self.queue.advance(false);
                     self.load(0.0, self.status != Status::Paused);
                     self.emit_queue();
                 }
             }
             Cmd::Prev => {
                 // Like every player: "previous" first restarts the track if it's past 3 s.
-                if self.position() > 3.0 || !self.queue.back() {
+                if self.position() > 3.0 || !self.queue.has_prev() {
                     self.seek(0.0);
                 } else {
                     self.finish_current();
-                    self.failed_in_row = 0;
+                    self.queue.back();
                     self.load(0.0, self.status != Status::Paused);
                     self.emit_queue();
                 }
@@ -434,45 +462,65 @@ impl Worker {
         self.emit_state();
     }
 
+    /// Opens the current item (skipping unreadable files) and starts it at `start_at`.
     fn load(&mut self, start_at: f64, autoplay: bool) {
-        self.player = None;
         self.listened = 0.0;
-        let Some(item) = self.queue.current().cloned() else {
-            self.stop();
-            return;
-        };
-        let Some(sink) = &self.sink else {
-            self.status = Status::Stopped;
-            return;
-        };
-        match FileSource::open(Path::new(&item.path)) {
-            Ok(mut src) => {
-                self.failed_in_row = 0;
-                self.duration = src.total_duration().map_or(item.duration, |d| d.as_secs_f64());
-                self.offset = 0.0;
-                if start_at > 0.0 && src.try_seek(Duration::from_secs_f64(start_at)).is_ok() {
-                    self.offset = start_at;
+        self.load_keeping_listened(start_at, autoplay);
+    }
+
+    /// Same as `load`, for reloads of the same track (seek, device change): listening time is kept.
+    fn load_keeping_listened(&mut self, mut start_at: f64, autoplay: bool) {
+        self.player = None;
+        let asked = self.queue.current_index();
+        let mut skipped = 0;
+        loop {
+            let Some(item) = self.queue.current().cloned() else {
+                self.stop();
+                return;
+            };
+            let Some(sink) = &self.sink else {
+                // No output yet: remember what to play, it starts as soon as a device is back.
+                self.resume_at = start_at;
+                self.resume_playing = autoplay;
+                self.device_lost.store(true, Ordering::SeqCst);
+                self.status = if self.status == Status::Stopped { Status::Stopped } else { Status::Paused };
+                return;
+            };
+            match FileSource::open(Path::new(&item.path)) {
+                Ok(mut src) => {
+                    self.duration = src.total_duration().map_or(item.duration, |d| d.as_secs_f64());
+                    self.offset = 0.0;
+                    if start_at > 0.0 && src.try_seek(Duration::from_secs_f64(start_at)).is_ok() {
+                        self.offset = start_at;
+                    }
+                    self.source_failed = src.failed.clone();
+                    let player = Player::connect_new(sink.mixer());
+                    if !autoplay {
+                        player.pause();
+                    }
+                    // decoder -> equalizer -> analyzer tap -> player (volume) -> output
+                    player.append(Tapped::new(Equalizer::new(src, self.eq.clone()), self.tap.clone()));
+                    self.player = Some(player);
+                    self.apply_volume();
+                    self.status = if autoplay { Status::Playing } else { Status::Paused };
+                    return;
                 }
-                self.source_failed = src.failed.clone();
-                let player = Player::connect_new(sink.mixer());
-                if !autoplay {
-                    player.pause();
-                }
-                // decoder -> equalizer -> analyzer tap -> player (volume) -> output
-                player.append(Tapped::new(Equalizer::new(src, self.eq.clone()), self.tap.clone()));
-                self.player = Some(player);
-                self.apply_volume();
-                self.status = if autoplay { Status::Playing } else { Status::Paused };
-            }
-            Err(e) => {
-                log::warn!("cannot play {}: {e}", item.path);
-                (self.emit)(Event::Error(format!("{} — {} : {e}", item.artist, item.title)));
-                self.failed_in_row += 1;
-                // Skip unreadable files, but never loop forever over a queue of broken ones.
-                if self.failed_in_row < self.queue.items.len() && self.queue.advance(false) {
-                    self.load(0.0, autoplay);
-                } else {
-                    self.stop();
+                Err(e) => {
+                    log::warn!("cannot play {}: {e}", item.path);
+                    (self.emit)(Event::Error(format!("{} — {} : {e}", item.artist, item.title)));
+                    skipped += 1;
+                    start_at = 0.0;
+                    // Skip a few unreadable files, then stop on the track that was asked for.
+                    if skipped >= MAX_SKIPS.min(self.queue.items.len()) || !self.queue.advance(false) {
+                        if skipped >= MAX_SKIPS {
+                            (self.emit)(Event::Error(format!("{skipped} fichiers illisibles d'affilée : lecture arrêtée.")));
+                        }
+                        if let Some(i) = asked {
+                            self.queue.jump(i);
+                        }
+                        self.stop();
+                        return;
+                    }
                 }
             }
         }
@@ -503,21 +551,15 @@ impl Worker {
         self.duration = 0.0;
     }
 
+    /// Seeks by reopening the track at the target. `Player::try_seek` waits for the audio
+    /// callback, which never answers if the device just died: that would freeze this thread.
     fn seek(&mut self, secs: f64) {
-        let target = secs.clamp(0.0, self.duration.max(0.0));
-        if let Some(p) = &self.player {
-            match p.try_seek(Duration::from_secs_f64(target)) {
-                Ok(()) => self.offset = 0.0,
-                Err(e) => {
-                    log::warn!("seek failed: {e}");
-                    // The source may be broken after a failed seek: reload at the target.
-                    if !e.source_intact() {
-                        let playing = self.status == Status::Playing;
-                        self.load(target, playing);
-                    }
-                }
-            }
+        if self.player.is_none() {
+            return;
         }
+        let target = secs.clamp(0.0, (self.duration - 0.25).max(0.0));
+        let playing = self.status == Status::Playing;
+        self.load_keeping_listened(target, playing);
     }
 
     fn position(&self) -> f64 {
@@ -607,5 +649,39 @@ mod tests {
         assert_eq!(last.index, Some(1), "should have advanced to the second track");
         std::thread::sleep(Duration::from_millis(2500));
         assert_eq!(states.lock().unwrap().last().unwrap().status, Status::Stopped);
+    }
+
+    #[test]
+    #[ignore = "needs an audio output device"]
+    fn stops_after_a_few_unreadable_files() {
+        let errors: Arc<Mutex<Vec<String>>> = Default::default();
+        let last: Arc<Mutex<Option<PlayerState>>> = Default::default();
+        let (e2, l2) = (errors.clone(), last.clone());
+        let engine = Engine::spawn(
+            Arc::new(move |ev| match ev {
+                Event::Error(m) => e2.lock().unwrap().push(m),
+                Event::State(s) => *l2.lock().unwrap() = Some(s),
+                _ => {}
+            }),
+            0.0,
+        );
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
+        let item = |p: String| QueueItem {
+            track_id: None,
+            path: p,
+            title: String::new(),
+            artist: String::new(),
+            album: String::new(),
+            duration: 2.0,
+            cover: None,
+        };
+        // 7 missing files, then a readable one that must never be reached.
+        let mut items: Vec<QueueItem> = (0..7).map(|i| item(format!("Z:\\missing\\{i}.flac"))).collect();
+        items.push(item(fixture.display().to_string()));
+        engine.send(Cmd::SetQueue { items, start: 0, play: true, position: 0.0 });
+        std::thread::sleep(Duration::from_millis(800));
+        assert_eq!(errors.lock().unwrap().len(), MAX_SKIPS + 1, "one per file, then one summary");
+        let s = last.lock().unwrap().clone().unwrap();
+        assert_eq!((s.status, s.index), (Status::Stopped, Some(0)), "stops on the track that was asked for");
     }
 }

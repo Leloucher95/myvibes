@@ -75,6 +75,14 @@ impl Queue {
         }
     }
 
+    pub fn has_next(&self) -> bool {
+        !self.order.is_empty() && (self.pos + 1 < self.order.len() || self.repeat != Repeat::Off)
+    }
+
+    pub fn has_prev(&self) -> bool {
+        self.pos > 0 || (self.repeat == Repeat::All && !self.order.is_empty())
+    }
+
     pub fn back(&mut self) -> bool {
         if self.pos > 0 {
             self.pos -= 1;
@@ -95,6 +103,13 @@ impl Queue {
 
     /// Insert right after the current item ("play next").
     pub fn insert_next(&mut self, items: Vec<QueueItem>) {
+        // In order: inserted in the visible list too, so the queue panel shows them next.
+        if !self.shuffle && !self.order.is_empty() {
+            let at = self.current_index().map_or(0, |c| c + 1);
+            self.items.splice(at..at, items);
+            self.order = (0..self.items.len()).collect();
+            return;
+        }
         let start = self.items.len();
         let n = items.len();
         self.items.extend(items);
@@ -256,6 +271,8 @@ mod tests {
         assert_eq!(q.current().unwrap().title, "t2");
         assert_eq!(q.items[3].title, "t2");
         q.insert_next(items(1));
+        let cur = q.current_index().unwrap();
+        assert_eq!(q.items[cur + 1].title, "t0", "shown right after the current item");
         assert!(q.advance(false));
         assert_eq!(q.current().unwrap().title, "t0");
         // removing the last item while it plays keeps a valid position
