@@ -4,7 +4,7 @@ pub mod dsp;
 pub mod queue;
 pub mod source;
 
-use dsp::{Analyzer, EqSettings, Equalizer, SharedEq, Tap, Tapped};
+use dsp::{Analysis, Analyzer, EqSettings, Equalizer, SharedEq, Tap, Tapped};
 use queue::{Queue, QueueItem, Repeat};
 use rodio::cpal::traits::{DeviceTrait, HostTrait};
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
@@ -70,8 +70,8 @@ pub enum Cmd {
     Eq {
         settings: EqSettings,
     },
-    /// Start/stop computing the spectrum (only while a visualizer is visible).
-    Spectrum {
+    /// Start/stop analysing the signal (only while a visualizer is visible).
+    Analysis {
         on: bool,
     },
     /// Output device by name; None = system default (follows Windows changes).
@@ -118,8 +118,8 @@ pub enum Event {
         track_id: i64,
         listened: f64,
     },
-    /// Spectrum bands of the signal being played, 0..1 (about 30 per second while requested).
-    Spectrum(Vec<f32>),
+    /// Measures of the signal being played (about 30 per second while requested); None = nothing plays.
+    Analysis(Option<Analysis>),
     Error(String),
 }
 
@@ -141,9 +141,9 @@ impl Engine {
             .spawn(move || Worker::new(emit, volume, tap, playing).run(rx))
             .expect("spawn audio thread");
         std::thread::Builder::new()
-            .name("spectrum".into())
-            .spawn(move || spectrum_loop(tap2, playing2, emit2))
-            .expect("spawn spectrum thread");
+            .name("analysis".into())
+            .spawn(move || analysis_loop(tap2, playing2, emit2))
+            .expect("spawn analysis thread");
         Engine { tx }
     }
 
@@ -155,8 +155,8 @@ impl Engine {
     }
 }
 
-/// Computes spectrum bands from the tap and sends them; idle (no CPU) when nobody listens.
-fn spectrum_loop(tap: Arc<Tap>, playing: Arc<AtomicBool>, emit: Emit) {
+/// Analyses the tap and sends the result; idle (no CPU) when nobody listens.
+fn analysis_loop(tap: Arc<Tap>, playing: Arc<AtomicBool>, emit: Emit) {
     let mut analyzer = Analyzer::new(2048);
     let mut was_active = false;
     loop {
@@ -165,7 +165,7 @@ fn spectrum_loop(tap: Arc<Tap>, playing: Arc<AtomicBool>, emit: Emit) {
         if !active {
             if was_active {
                 tap.buf.lock().unwrap().clear();
-                emit(Event::Spectrum(Vec::new()));
+                emit(Event::Analysis(None));
             }
             was_active = false;
             continue;
@@ -173,7 +173,7 @@ fn spectrum_loop(tap: Arc<Tap>, playing: Arc<AtomicBool>, emit: Emit) {
         was_active = true;
         let samples: Vec<f32> = tap.buf.lock().unwrap().iter().copied().collect();
         let rate = tap.rate.load(Ordering::Relaxed) as f32;
-        emit(Event::Spectrum(analyzer.bands(&samples, rate, 48)));
+        emit(Event::Analysis(Some(analyzer.analyze(&samples, rate))));
     }
 }
 
@@ -447,7 +447,7 @@ impl Worker {
             }
             Cmd::Repeat { mode } => self.queue.repeat = mode,
             Cmd::Eq { settings } => self.eq.set(settings),
-            Cmd::Spectrum { on } => self.tap.on.store(on, Ordering::Relaxed),
+            Cmd::Analysis { on } => self.tap.on.store(on, Ordering::Relaxed),
             Cmd::Device { name } => {
                 self.device_name = name;
                 // Reopened on the next tick, resuming at the same position.

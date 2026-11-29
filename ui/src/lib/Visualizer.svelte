@@ -33,16 +33,16 @@
   }
 
   onMount(() => {
-    const un = on<number[]>("player://spectrum", (b) => {
-      bands = b;
+    const un = on<{ bands: number[] } | null>("player://analysis", (f) => {
+      const b = (bands = f?.bands ?? []);
       peaks = b.map((v, i) => Math.max(v, (peaks[i] ?? 0) - 0.015));
       requestAnimationFrame(draw);
     });
     // Ask Rust for the spectrum only while a visualizer is on screen.
-    player({ type: "spectrum", on: true });
+    player({ type: "analysis", on: true });
     return () => {
       un.then((f) => f());
-      player({ type: "spectrum", on: false });
+      player({ type: "analysis", on: false });
     };
   });
 
