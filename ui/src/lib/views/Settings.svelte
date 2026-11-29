@@ -6,6 +6,7 @@
   import Modal from "../ui/Modal.svelte";
   import DownloadSettings from "../DownloadSettings.svelte";
   import AppearanceSettings from "../AppearanceSettings.svelte";
+  import BackgroundSettings from "../BackgroundSettings.svelte";
   import AudioSettings from "../AudioSettings.svelte";
   import { lib, libState, type Folder, type Track } from "../library.svelte";
   import { appInfo, type AppInfo } from "../api";
@@ -54,6 +55,8 @@
   <h1>Réglages</h1>
 
   <div id="set-appearance" class="anchor"><AppearanceSettings /></div>
+
+  <div id="set-background" class="anchor"><BackgroundSettings /></div>
 
   <div id="set-audio" class="anchor"><AudioSettings /></div>
 

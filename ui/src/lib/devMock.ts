@@ -55,6 +55,10 @@ const settings = new Map<string, string>();
 const themeFiles = import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, object>;
 const themes = Object.values(themeFiles).map((t) => ({ ...t, builtin: true, backgroundPath: null, fallbackPath: null }));
 
+const mockScenes: { id: string; name: string; kind: string; path: string; fallbackPath: string | null }[] = [
+  { id: "foret-1a2b3c", name: "Forêt (exemple)", kind: "image", path: "", fallbackPath: null },
+];
+
 function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
   switch (cmd) {
     case "player": {
@@ -119,6 +123,18 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       ];
     case "audio_devices":
       return { devices: ["Haut-parleurs (Realtek)", "Casque Bluetooth"], default: "Haut-parleurs (Realtek)" };
+    case "scenes_list":
+      return mockScenes;
+    case "scene_add": {
+      const s = { id: `scene-${mockScenes.length + 1}`, name: String(args.path).split(/[\\/]/).pop() ?? "Scène", kind: /\.(mp4|webm)$/i.test(String(args.path)) ? "video" : "image", path: String(args.path), fallbackPath: null };
+      mockScenes.push(s);
+      return s;
+    }
+    case "scene_set_fallback":
+      return mockScenes.find((s) => s.id === args.id);
+    case "scene_delete":
+      mockScenes.splice(mockScenes.findIndex((s) => s.id === args.id), 1);
+      return null;
     case "themes_list":
       return themes;
     case "downloads_tools":
