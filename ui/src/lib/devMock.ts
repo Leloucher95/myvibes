@@ -145,8 +145,20 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return {
         synced: [[0, "Première ligne d'exemple"], [4, "Les paroles suivent la lecture"], [8, "Cliquez une ligne pour y aller"], [12, "♪"], [64, "Ligne à 1:04"], [66, "Ligne à 1:06"], [68, "Ligne à 1:08"], [70, "Ligne à 1:10"], [72, "Ligne à 1:12"]],
         plain: null,
-        source: "fichier .lrc",
+        source: "LRCLIB",
+        confidence: 0.92,
+        lrclibId: 1,
       };
+    case "lyrics_candidates":
+      return [
+        { id: 1, trackName: "Morceau 1", artistName: "Nova Lane", albumName: "Minuit", duration: 150, synced: true, score: 0.92 },
+        { id: 2, trackName: "Morceau 1 (Live)", artistName: "Nova Lane", albumName: "Live", duration: 171, synced: true, score: 0.58 },
+        { id: 3, trackName: "Morceau 1", artistName: "Autre artiste", albumName: "", duration: 150, synced: false, score: 0.54 },
+      ];
+    case "lyrics_choose":
+      return args.id == null
+        ? null
+        : { synced: [[0, "Paroles choisies à la main"], [5, "Deuxième ligne"], [64, "Ligne à 1:04"], [70, "Ligne à 1:10"]], plain: null, source: "LRCLIB", confidence: 1, lrclibId: args.id };
     case "plugin:updater|check":
       return null;
     case "downloads_update_ytdlp":

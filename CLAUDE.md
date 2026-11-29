@@ -68,6 +68,7 @@ qui n'a pas été mesuré.
   Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored --test-threads=1`
   (un seul moteur audio à la fois : deux ouvertures simultanées de la carte son échouent)
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
+- Mode immersif (3 zones, plein écran) : F11 ; il ne doit jamais envoyer de commande au lecteur.
 - Mesures dans l'app : Ctrl+Maj+M (processeur et mémoire de Myvibes et de ses processus
   WebView2, images/s de l'interface et de l'arrière-plan) : à relever sur la machine de référence.
 - Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si

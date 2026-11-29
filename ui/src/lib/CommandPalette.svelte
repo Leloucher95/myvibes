@@ -12,6 +12,7 @@
   import { tick } from "svelte";
   import { sceneState, setScene } from "./scene.svelte";
   import { comboState, applyCombo } from "./combos.svelte";
+  import { openImmersive } from "./immersive.svelte";
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
@@ -50,6 +51,7 @@
     { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
     { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; } },
     { id: "perf", group: "Réglages", label: "Afficher les mesures de performance (Ctrl+Maj+M)", keywords: ["fps", "cpu", "memoire", "ram", "processeur", "performance"], run: () => (ui.perfOpen = !ui.perfOpen) },
+    { id: "immersive", group: "Lecture", label: "Mode immersif (F11)", keywords: ["plein ecran", "cinema", "fullscreen", "immersion", "paroles"], run: () => openImmersive() },
     { id: "lyrics", group: "Lecture", label: "Afficher les paroles", keywords: ["paroles", "lyrics", "karaoke", "lrc"], run: () => { ui.lyricsOpen = true; ui.queueOpen = false; } },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
     ...settings.map(([anchor, label, keywords]) => ({ id: `set-${anchor}`, group: "Réglages", label, keywords, run: () => openSetting(anchor) })),

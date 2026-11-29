@@ -1,6 +1,7 @@
 import { player } from "./api";
 import { ps } from "./player.svelte";
 import { ui } from "./uiState.svelte";
+import { imm, openImmersive, closeImmersive } from "./immersive.svelte";
 
 function typing(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
@@ -11,6 +12,13 @@ function typing(e: KeyboardEvent) {
 export function handleShortcut(e: KeyboardEvent) {
   if (typing(e) || e.defaultPrevented) return;
   const ctrl = e.ctrlKey || e.metaKey;
+  if (e.key === "F11") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (imm.open) closeImmersive();
+    else openImmersive();
+    return;
+  }
   if (ctrl && e.shiftKey && e.key.toLowerCase() === "m") {
     e.preventDefault();
     ui.perfOpen = !ui.perfOpen;

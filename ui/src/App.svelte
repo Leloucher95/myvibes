@@ -6,6 +6,8 @@
   import QueuePanel from "./lib/QueuePanel.svelte";
   import LyricsPanel from "./lib/LyricsPanel.svelte";
   import PerfOverlay from "./lib/PerfOverlay.svelte";
+  import ImmersiveMode from "./lib/ImmersiveMode.svelte";
+  import { imm, initImmersive } from "./lib/immersive.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
   import Library from "./lib/views/Library.svelte";
@@ -45,6 +47,7 @@
     initAppearance();
     initScene();
     initCombos();
+    initImmersive();
     initLayout();
     initPlayer();
     initLibrary();
@@ -56,7 +59,7 @@
 <svelte:window onkeydown={onKey} />
 
 <Background />
-<div class="shell">
+<div class="shell" inert={imm.open}>
   <TitleBar />
   <div class="body">
     <Sidebar />
@@ -75,12 +78,15 @@
         <Downloads />
       {/if}
     </main>
-    {#if ui.queueOpen}<QueuePanel />{:else if ui.lyricsOpen}<LyricsPanel />{/if}
+    <!-- One lyrics view at a time: the immersive mode has its own (shared state stays in settings). -->
+    {#if ui.queueOpen}<QueuePanel />{:else if ui.lyricsOpen && !imm.open}<LyricsPanel />{/if}
   </div>
   <PlayerBar />
-  <Toasts />
-  {#if ui.perfOpen}<PerfOverlay />{/if}
 </div>
+<!-- Outside the shell: the shell is inert while the immersive mode is open. -->
+{#if imm.open}<ImmersiveMode />{/if}
+<Toasts />
+{#if ui.perfOpen}<PerfOverlay />{/if}
 <CommandPalette bind:open={paletteOpen} />
 
 <style>
