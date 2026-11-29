@@ -46,8 +46,8 @@ const TOKENS: &[(&str, Kind)] = &[
 ];
 
 const GENERATED: &[&str] = &["none", "aurora", "particles", "waves", "grid", "stars"];
-const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "avif"];
-const VIDEO_EXT: &[&str] = &["mp4", "webm"];
+pub(crate) const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "avif"];
+pub(crate) const VIDEO_EXT: &[&str] = &["mp4", "webm"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
