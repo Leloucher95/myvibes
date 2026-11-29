@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { untrack } from "svelte";
   import { X } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Button from "./ui/Button.svelte";
@@ -36,15 +37,17 @@
 
   // Reload when the track changes (path identifies it), never on position updates.
   const key = $derived(ps.current?.path ?? "");
+  // load() reads ps (re-emitted every 250 ms while playing): untracked, or the panel would
+  // reload and blink on every position update.
   $effect(() => {
     void key;
-    load(online);
+    void online;
+    untrack(() => load(online));
   });
 
   async function enableOnline() {
-    online = true;
     await setSetting("lyrics.online", "1");
-    load(true);
+    online = true;
   }
 
   // Lines light up slightly early so they read in time with the voice.
