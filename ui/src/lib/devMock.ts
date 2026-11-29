@@ -123,6 +123,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       ];
     case "audio_devices":
       return { devices: ["Haut-parleurs (Realtek)", "Casque Bluetooth"], default: "Haut-parleurs (Realtek)" };
+    case "perf_sample":
+      return { cpuPercent: 3.2, memoryMb: 210, processes: 6 };
     case "scenes_list":
       return mockScenes;
     case "scene_add": {

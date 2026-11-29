@@ -5,6 +5,7 @@ mod library;
 mod lyrics;
 mod media_keys;
 mod paths;
+mod perf;
 mod scenes;
 mod themes;
 
@@ -265,6 +266,7 @@ pub fn run() {
             downloads::downloads_install_tools,
             downloads::downloads_update_ytdlp,
             lyrics::lyrics_get,
+            perf::perf_sample,
             scenes::scenes_list,
             scenes::scene_add,
             scenes::scene_set_fallback,
