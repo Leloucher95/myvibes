@@ -421,10 +421,16 @@ pub fn start_scheduler(app: AppHandle) {
     std::thread::Builder::new()
         .name("downloads".into())
         .spawn(move || {
+            let mut parallel = 2;
+            let mut tick = 0u32;
             loop {
                 std::thread::sleep(Duration::from_millis(300));
                 let dl = app.state::<Downloads>();
-                let parallel = open_db(&app).map(|c| settings(&c, &app).parallel).unwrap_or(2);
+                // The parallel limit is a setting: re-read it every ~3 s, not on every tick.
+                if tick.is_multiple_of(10) {
+                    parallel = open_db(&app).map(|c| settings(&c, &app).parallel).unwrap_or(parallel);
+                }
+                tick = tick.wrapping_add(1);
                 let (to_start, jobs) = {
                     let mut m = dl.mgr.lock().unwrap();
                     let running = m.jobs.iter().filter(|j| j.status.active()).count();
@@ -697,7 +703,11 @@ fn library_folder(c: &Connection, dest: &Path) -> Option<i64> {
         .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
         .ok()?
         .flatten()
-        .find(|(_, p)| d.starts_with(&p.to_lowercase()))
+        // Same folder or a subfolder of it ("C:\Music" must not match "C:\Music2").
+        .find(|(_, p)| {
+            let p = p.to_lowercase().trim_end_matches(['\\', '/']).to_string();
+            d == p || d.starts_with(&format!("{p}\\")) || d.starts_with(&format!("{p}/"))
+        })
         .map(|(id, _)| id);
     found.or_else(|| {
         c.execute("INSERT INTO folders(path, added_at) VALUES (?1, ?2)", params![dest.display().to_string(), db::now()]).ok()?;
@@ -925,6 +935,17 @@ mod tests {
         assert!(d1.parent().unwrap().ends_with(Path::new("Artiste").join("Singles")), "{}", d1.display());
         assert!(d2.file_name().unwrap().to_string_lossy().contains("[FLAC]"));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn destination_reuses_parent_library_folder_only() {
+        let mut c = Connection::open_in_memory().unwrap();
+        db::migrate(&mut c).unwrap();
+        c.execute("INSERT INTO folders(id, path, added_at) VALUES (1, 'C:\\Music', 0)", []).unwrap();
+        assert_eq!(library_folder(&c, Path::new("C:\\Music")), Some(1));
+        assert_eq!(library_folder(&c, Path::new("C:\\music\\Downloads")), Some(1));
+        let other = library_folder(&c, Path::new("C:\\Music2")).unwrap();
+        assert_ne!(other, 1, "a sibling folder with a common prefix is a different folder");
     }
 
     #[test]

@@ -52,14 +52,20 @@ qui n'a pas été mesuré.
 - Composants UI : bits-ui (comportement) + style maison. Pas d'autre bibliothèque de
   composants ni de framework CSS.
 - Vérifier la version d'une dépendance (`cargo search`, `npm view`) avant de l'ajouter.
+- `@tauri-apps/api` et `@tauri-apps/cli` restent sur la même mineure que la crate `tauri`
+  (actuellement 2.12, voir docs/ARCHITECTURE.md).
+- Toute commande Tauri qui touche au disque, au réseau ou à la base est `async`.
 - Rust : `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`.
 - UI : `pnpm check` (svelte-check), `pnpm test`.
 
 ## Commandes
 
 - Dev (UI + app, rechargement à chaud) : `pnpm tauri dev`
+- Aperçu de l'interface seule dans un navigateur (données fictives, `ui/src/lib/devMock.ts`) :
+  `pnpm dev` puis http://localhost:5173. Ajouter au mock toute nouvelle commande Tauri.
 - Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
 - Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
+  Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored`
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
 - Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si
   `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%\app.myvibes.desktop\logs`.
