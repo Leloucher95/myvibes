@@ -15,6 +15,11 @@ pub struct Lyrics {
     pub plain: Option<String>,
     /// "fichier .lrc", "tags du fichier" or "LRCLIB".
     pub source: String,
+    /// Match score of an online result (0..1); None for the file's own lyrics.
+    #[serde(default)]
+    pub confidence: Option<f32>,
+    #[serde(default)]
+    pub lrclib_id: Option<i64>,
 }
 
 /// Parses LRC text: `[mm:ss.xx]line`, several stamps per line allowed; metadata tags are skipped.
@@ -43,10 +48,16 @@ pub fn parse_lrc(text: &str) -> Vec<(f64, String)> {
 fn from_text(text: &str, source: &str) -> Option<Lyrics> {
     let synced = parse_lrc(text);
     if !synced.is_empty() {
-        return Some(Lyrics { synced, plain: None, source: source.into() });
+        return Some(Lyrics { synced, plain: None, source: source.into(), confidence: None, lrclib_id: None });
     }
     let plain = text.trim();
-    (!plain.is_empty()).then(|| Lyrics { synced: vec![], plain: Some(plain.into()), source: source.into() })
+    (!plain.is_empty()).then(|| Lyrics {
+        synced: vec![],
+        plain: Some(plain.into()),
+        source: source.into(),
+        confidence: None,
+        lrclib_id: None,
+    })
 }
 
 fn local(path: &Path) -> Option<Lyrics> {
@@ -59,9 +70,17 @@ fn local(path: &Path) -> Option<Lyrics> {
     from_text(&text, "tags du fichier")
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct LrcLib {
+    #[serde(default)]
+    id: i64,
+    #[serde(default)]
+    track_name: String,
+    #[serde(default)]
+    artist_name: String,
+    #[serde(default)]
+    album_name: String,
     #[serde(default)]
     duration: f64,
     synced_lyrics: Option<String>,
@@ -70,83 +89,113 @@ struct LrcLib {
     instrumental: bool,
 }
 
-fn cache_file(app: &AppHandle, artist: &str, title: &str, duration: f64) -> PathBuf {
-    use sha2::{Digest, Sha256};
-    // "v2": answers cached before the fuzzy fallback existed are asked again.
-    let key = format!("v2\u{1f}{}\u{1f}{}\u{1f}{}", artist.to_lowercase(), title.to_lowercase(), duration.round());
-    let hex: String = Sha256::digest(key.as_bytes()).iter().take(12).map(|b| format!("{b:02x}")).collect();
-    app.state::<AppState>().data_dir.join("lyrics").join(format!("{hex}.json"))
+/// Identifies a track for the lyrics cache and the user's choices.
+fn track_key(artist: &str, title: &str, duration: f64) -> String {
+    format!("{}\u{1f}{}\u{1f}{}", artist.to_lowercase(), title.to_lowercase(), duration.round())
 }
 
-/// LRCLIB lookup. `Ok(None)` = not found (cached too, so it is not asked again).
+fn lyrics_dir(app: &AppHandle) -> PathBuf {
+    app.state::<AppState>().data_dir.join("lyrics")
+}
+
+fn cache_file(app: &AppHandle, artist: &str, title: &str, duration: f64) -> PathBuf {
+    use sha2::{Digest, Sha256};
+    // "v3": answers cached before scored matching existed are asked again.
+    let key = format!("v3\u{1f}{}", track_key(artist, title, duration));
+    let hex: String = Sha256::digest(key.as_bytes()).iter().take(12).map(|b| format!("{b:02x}")).collect();
+    lyrics_dir(app).join(format!("{hex}.json"))
+}
+
+// Generic client name: no user or app identity is sent, only the track being looked up.
+const UA: &str = "lrclib-client/1.0";
+
+fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).http_status_as_error(false).build().into()
+}
+
+fn get_json<T: serde::de::DeserializeOwned>(
+    req: ureq::RequestBuilder<ureq::typestate::WithoutBody>,
+) -> Result<Option<T>, String> {
+    let mut resp = req.header("User-Agent", UA).call().map_err(|e| format!("LRCLIB : {e}"))?;
+    match resp.status().as_u16() {
+        200 => Ok(Some(serde_json::from_str(&resp.body_mut().read_to_string().map_err(err)?).map_err(err)?)),
+        404 => Ok(None),
+        s => Err(format!("LRCLIB a répondu {s}")),
+    }
+}
+
+/// Search by cleaned artist + title; if nothing, by title alone. (LRCLIB cannot search lyrics text.)
+fn search(artist: &str, title: &str) -> Result<Vec<LrcLib>, String> {
+    let a = agent();
+    let (artist, title) = (clean_artist(artist), clean_title(title));
+    let list: Vec<LrcLib> =
+        get_json(a.get("https://lrclib.net/api/search").query("artist_name", &artist).query("track_name", &title))?
+            .unwrap_or_default();
+    if !list.is_empty() {
+        return Ok(list);
+    }
+    Ok(get_json(a.get("https://lrclib.net/api/search").query("track_name", &title))?.unwrap_or_default())
+}
+
+fn by_id(id: i64) -> Result<Option<LrcLib>, String> {
+    get_json(agent().get(format!("https://lrclib.net/api/get/{id}")))
+}
+
+fn to_lyrics(r: &LrcLib, confidence: f32) -> Option<Lyrics> {
+    let mut l = if r.instrumental {
+        Lyrics {
+            synced: vec![],
+            plain: Some("(instrumental)".into()),
+            source: "LRCLIB".into(),
+            confidence: None,
+            lrclib_id: None,
+        }
+    } else {
+        r.synced_lyrics
+            .as_deref()
+            .and_then(|s| from_text(s, "LRCLIB"))
+            .or_else(|| r.plain_lyrics.as_deref().and_then(|p| from_text(p, "LRCLIB")))?
+    };
+    l.confidence = Some(confidence);
+    l.lrclib_id = Some(r.id);
+    Some(l)
+}
+
+/// LRCLIB lookup, honouring the user's choice for this track. `Ok(None)` = nothing (cached too).
 fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64) -> Result<Option<Lyrics>, String> {
+    match load_choice_in(&lyrics_dir(app), &track_key(artist, title, duration)) {
+        Some(Choice::Rejected) => return Ok(None),
+        Some(Choice::Lrclib(id)) => return Ok(by_id(id)?.and_then(|r| to_lyrics(&r, 1.0))),
+        None => {}
+    }
     let cache = cache_file(app, artist, title, duration);
     if let Ok(t) = std::fs::read_to_string(&cache) {
         return Ok(serde_json::from_str::<Option<Lyrics>>(&t).ok().flatten());
     }
     // Looked up by the song's own title and main artist, not the video's packaging.
-    let (artist, title) = (clean_artist(artist), clean_title(title));
-    let (artist, title) = (artist.as_str(), title.as_str());
-    let agent: ureq::Agent =
-        ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).http_status_as_error(false).build().into();
-    let mut req = agent.get("https://lrclib.net/api/get").query("artist_name", artist).query("track_name", title);
+    let (ca, ct) = (clean_artist(artist), clean_title(title));
+    let mut req = agent().get("https://lrclib.net/api/get").query("artist_name", &ca).query("track_name", &ct);
     if !album.is_empty() {
         req = req.query("album_name", album);
     }
     if duration > 0.0 {
         req = req.query("duration", format!("{}", duration.round() as i64));
     }
-    // Generic client name: no user or app identity is sent, only the track being looked up.
-    const UA: &str = "lrclib-client/1.0";
-    let mut resp = req.header("User-Agent", UA).call().map_err(|e| format!("LRCLIB : {e}"))?;
-    let exact = match resp.status().as_u16() {
-        200 => Some(serde_json::from_str::<LrcLib>(&resp.body_mut().read_to_string().map_err(err)?).map_err(err)?),
-        404 => None,
-        s => return Err(format!("LRCLIB a répondu {s}")),
-    };
-    // The exact lookup also needs the album to match, which a downloaded file's album often won't:
-    // fall back to a search on artist + title and keep the closest duration (5 s at most).
-    let record = match exact {
-        Some(r) => Some(r),
-        None => {
-            let mut resp = agent
-                .get("https://lrclib.net/api/search")
-                .query("artist_name", artist)
-                .query("track_name", title)
-                .header("User-Agent", UA)
-                .call()
-                .map_err(|e| format!("LRCLIB : {e}"))?;
-            let list: Vec<LrcLib> = if resp.status().as_u16() == 200 {
-                serde_json::from_str(&resp.body_mut().read_to_string().map_err(err)?).unwrap_or_default()
-            } else {
-                vec![]
-            };
-            pick(list, duration)
+    let exact: Option<LrcLib> = get_json(req)?;
+    // The exact lookup also needs the album to match, which a downloaded file's album often won't.
+    let picked = match exact {
+        Some(r) => {
+            let c = score(&r.track_name, &r.artist_name, r.duration, r.synced_lyrics.is_some(), title, artist, duration);
+            Some((r, c))
         }
+        None => auto_pick(search(artist, title)?, title, artist, duration),
     };
-    let found = record.and_then(|r| {
-        if r.instrumental {
-            Some(Lyrics { synced: vec![], plain: Some("(instrumental)".into()), source: "LRCLIB".into() })
-        } else {
-            r.synced_lyrics
-                .as_deref()
-                .and_then(|s| from_text(s, "LRCLIB"))
-                .or_else(|| r.plain_lyrics.as_deref().and_then(|p| from_text(p, "LRCLIB")))
-        }
-    });
+    let found = picked.and_then(|(r, c)| to_lyrics(&r, c));
     if let Some(dir) = cache.parent() {
         let _ = std::fs::create_dir_all(dir);
         let _ = std::fs::write(&cache, serde_json::to_string(&found).map_err(err)?);
     }
     Ok(found)
-}
-
-/// Closest duration within 5 s (any when the duration is unknown), synced lyrics preferred.
-fn pick(list: Vec<LrcLib>, duration: f64) -> Option<LrcLib> {
-    list.into_iter()
-        .filter(|r| duration <= 0.0 || (r.duration - duration).abs() <= 5.0)
-        .filter(|r| r.instrumental || r.synced_lyrics.is_some() || r.plain_lyrics.is_some())
-        .min_by_key(|r| (r.synced_lyrics.is_none(), ((r.duration - duration).abs() * 10.0) as i64))
 }
 
 #[tauri::command]
@@ -251,7 +300,6 @@ pub fn clean_artist(s: &str) -> String {
 }
 
 /// Dice coefficient on folded word sets (accents and case ignored), 0..1.
-#[allow(dead_code)] // shortcut: used by rank() from the next commit (Task 3), remove then.
 fn similarity(a: &str, b: &str) -> f32 {
     use std::collections::HashSet;
     let words = |s: &str| -> HashSet<String> {
@@ -273,7 +321,6 @@ const VARIANTS: &[&str] =
     &["live", "remix", "acoustic", "acoustique", "instrumental", "karaoke", "cover", "sped", "slowed", "nightcore", "version"];
 
 /// How well an LRCLIB record matches the track, 0..1 (shown to the user as "correspondance").
-#[allow(dead_code)] // shortcut: used by rank() from the next commit (Task 3), remove then.
 pub fn score(
     cand_title: &str,
     cand_artist: &str,
@@ -294,14 +341,171 @@ pub fn score(
     // Synced lyrics break ties without lifting a poor match.
     let mut s = base * 0.95 + if synced { 0.05 } else { 0.0 };
     if has_word(&ct, VARIANTS) != has_word(&t, VARIANTS) {
-        s *= 0.6;
+        // A remix keeps the song's words: below the original, above another artist's song.
+        s *= 0.7;
     }
     s.min(1.0)
+}
+
+/// What the user decided for a track: a given LRCLIB record, or "none of them is right".
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(tag = "kind", content = "id")]
+enum Choice {
+    Lrclib(i64),
+    Rejected,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Candidate {
+    id: i64,
+    track_name: String,
+    artist_name: String,
+    album_name: String,
+    duration: f64,
+    synced: bool,
+    score: f32,
+}
+
+type Choices = std::collections::BTreeMap<String, Choice>;
+
+fn read_choices(dir: &Path) -> Choices {
+    std::fs::read_to_string(dir.join("choices.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+fn load_choice_in(dir: &Path, key: &str) -> Option<Choice> {
+    read_choices(dir).remove(key)
+}
+
+/// `None` forgets the choice (automatic matching again).
+fn save_choice_in(dir: &Path, key: &str, c: Option<Choice>) -> Result<(), String> {
+    let mut all = read_choices(dir);
+    match c {
+        Some(c) => all.insert(key.to_string(), c),
+        None => all.remove(key),
+    };
+    std::fs::create_dir_all(dir).map_err(err)?;
+    std::fs::write(dir.join("choices.json"), serde_json::to_string_pretty(&all).map_err(err)?).map_err(err)
+}
+
+const MAX_CANDIDATES: usize = 15;
+
+fn rank(list: Vec<LrcLib>, title: &str, artist: &str, duration: f64) -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = list
+        .into_iter()
+        .filter(|r| r.instrumental || r.synced_lyrics.is_some() || r.plain_lyrics.is_some())
+        .map(|r| Candidate {
+            score: score(&r.track_name, &r.artist_name, r.duration, r.synced_lyrics.is_some(), title, artist, duration),
+            synced: r.synced_lyrics.is_some(),
+            id: r.id,
+            track_name: r.track_name,
+            artist_name: r.artist_name,
+            album_name: r.album_name,
+            duration: r.duration,
+        })
+        .collect();
+    out.sort_by(|a, b| b.score.total_cmp(&a.score));
+    out.truncate(MAX_CANDIDATES);
+    out
+}
+
+/// Taken without asking only when it clearly matches: score 0.70 or more and, when both are
+/// known, a duration within 5 s (otherwise it is probably another version).
+fn auto_pick(list: Vec<LrcLib>, title: &str, artist: &str, duration: f64) -> Option<(LrcLib, f32)> {
+    let best = rank(list.clone(), title, artist, duration)
+        .into_iter()
+        .find(|c| c.score >= 0.70 && (duration <= 0.0 || c.duration <= 0.0 || (c.duration - duration).abs() <= 5.0))?;
+    list.into_iter().find(|r| r.id == best.id).map(|r| (r, best.score))
+}
+
+#[tauri::command]
+pub async fn lyrics_candidates(artist: String, title: String, duration: f64) -> CmdResult<Vec<Candidate>> {
+    tauri::async_runtime::spawn_blocking(move || Ok(rank(search(&artist, &title)?, &title, &artist, duration)))
+        .await
+        .map_err(err)?
+}
+
+/// The user's pick for this track: an LRCLIB record (`Some(id)`) or "none is right" (`None`).
+#[tauri::command]
+pub async fn lyrics_choose(
+    artist: String,
+    title: String,
+    duration: f64,
+    id: Option<i64>,
+    app: AppHandle,
+) -> CmdResult<Option<Lyrics>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let key = track_key(&artist, &title, duration);
+        let dir = lyrics_dir(&app);
+        match id {
+            Some(id) => {
+                save_choice_in(&dir, &key, Some(Choice::Lrclib(id)))?;
+                Ok(by_id(id)?.and_then(|r| to_lyrics(&r, 1.0)))
+            }
+            None => {
+                save_choice_in(&dir, &key, Some(Choice::Rejected))?;
+                Ok(None)
+            }
+        }
+    })
+    .await
+    .map_err(err)?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rec(id: i64, title: &str, artist: &str, d: f64, synced: bool) -> LrcLib {
+        LrcLib {
+            id,
+            track_name: title.into(),
+            artist_name: artist.into(),
+            album_name: String::new(),
+            duration: d,
+            synced_lyrics: synced.then(|| "[00:01.00]x".into()),
+            plain_lyrics: Some("x".into()),
+            instrumental: false,
+        }
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("myvibes-lyrics-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn choices_round_trip() {
+        let dir = temp_dir("choices");
+        save_choice_in(&dir, "a|b|200", Some(Choice::Lrclib(42))).unwrap();
+        assert_eq!(load_choice_in(&dir, "a|b|200"), Some(Choice::Lrclib(42)));
+        save_choice_in(&dir, "a|b|200", None).unwrap();
+        assert_eq!(load_choice_in(&dir, "a|b|200"), None);
+        assert_eq!(load_choice_in(&temp_dir("missing"), "x"), None);
+    }
+
+    #[test]
+    fn rejected_choice_is_kept() {
+        let dir = temp_dir("rejected");
+        save_choice_in(&dir, "k", Some(Choice::Rejected)).unwrap();
+        save_choice_in(&dir, "other", Some(Choice::Lrclib(1))).unwrap();
+        assert_eq!(load_choice_in(&dir, "k"), Some(Choice::Rejected));
+    }
+
+    #[test]
+    fn candidates_are_ranked() {
+        let list = vec![
+            rec(1, "Get Lucky (Remix)", "Daft Punk", 248.0, true),
+            rec(2, "Get Lucky", "Daft Punk", 248.0, true),
+            rec(3, "Get Lucky", "Someone", 248.0, false),
+        ];
+        let r = rank(list, "Get Lucky", "Daft Punk", 248.0);
+        assert_eq!(r.iter().map(|c| c.id).collect::<Vec<_>>(), vec![2, 1, 3]);
+        assert!(r[0].score > r[1].score && r[0].synced);
+        let many: Vec<LrcLib> = (0..30).map(|i| rec(i, "X", "Y", 1.0, false)).collect();
+        assert_eq!(rank(many, "X", "Y", 1.0).len(), 15);
+    }
 
     #[test]
     fn scores_candidates() {
@@ -340,16 +544,24 @@ mod tests {
     }
 
     #[test]
-    fn search_fallback_picks_synced_lyrics_at_the_right_duration() {
-        let r = |d: f64, synced: bool| LrcLib {
-            duration: d,
-            synced_lyrics: synced.then(|| "[00:01.00]x".into()),
-            plain_lyrics: Some("x".into()),
-            instrumental: false,
-        };
-        let best = pick(vec![r(200.0, true), r(181.0, false), r(183.0, true), r(240.0, true)], 180.0).unwrap();
-        assert_eq!(best.duration, 183.0);
-        assert!(pick(vec![r(200.0, true)], 180.0).is_none(), "another version (20 s longer) is not taken");
+    fn auto_pick_takes_a_close_synced_match_only() {
+        let list = vec![
+            rec(1, "S", "A", 200.0, true),
+            rec(2, "S", "A", 181.0, false),
+            rec(3, "S", "A", 183.0, true),
+            rec(4, "S", "A", 240.0, true),
+        ];
+        let (best, conf) = auto_pick(list, "S", "A", 180.0).unwrap();
+        assert_eq!(best.id, 3);
+        assert!(conf >= 0.7);
+        assert!(
+            auto_pick(vec![rec(1, "S", "A", 200.0, true)], "S", "A", 180.0).is_none(),
+            "another version (20 s longer) is not taken"
+        );
+        assert!(
+            auto_pick(vec![rec(1, "Other song", "Someone", 180.0, true)], "S", "A", 180.0).is_none(),
+            "a poor match is not taken"
+        );
     }
 
     #[test]

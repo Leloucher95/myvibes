@@ -266,6 +266,8 @@ pub fn run() {
             downloads::downloads_install_tools,
             downloads::downloads_update_ytdlp,
             lyrics::lyrics_get,
+            lyrics::lyrics_candidates,
+            lyrics::lyrics_choose,
             perf::perf_sample,
             scenes::scenes_list,
             scenes::scene_add,
