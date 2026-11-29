@@ -84,6 +84,9 @@ fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64
     if let Ok(t) = std::fs::read_to_string(&cache) {
         return Ok(serde_json::from_str::<Option<Lyrics>>(&t).ok().flatten());
     }
+    // Looked up by the song's own title and main artist, not the video's packaging.
+    let (artist, title) = (clean_artist(artist), clean_title(title));
+    let (artist, title) = (artist.as_str(), title.as_str());
     let agent: ureq::Agent =
         ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).http_status_as_error(false).build().into();
     let mut req = agent.get("https://lrclib.net/api/get").query("artist_name", artist).query("track_name", title);
@@ -169,9 +172,105 @@ pub async fn lyrics_get(
     .map_err(err)?
 }
 
+/// Words that mark a bracketed or trailing part of a title as packaging, not as the song.
+const NOISE: &[&str] = &[
+    "official",
+    "officiel",
+    "officielle",
+    "video",
+    "vidéo",
+    "audio",
+    "lyrics",
+    "lyric",
+    "paroles",
+    "clip",
+    "visualizer",
+    "visualiser",
+    "hd",
+    "hq",
+    "4k",
+    "explicit",
+    "remaster",
+    "remastered",
+    "feat",
+    "ft",
+];
+
+fn has_word(text: &str, words: &[&str]) -> bool {
+    let t = text.to_lowercase();
+    t.split(|c: char| !c.is_alphanumeric()).any(|w| words.contains(&w))
+}
+
+/// Cuts `s` at the first of `markers` (ASCII-lowercase search keeps byte offsets valid).
+fn cut_at<'a>(s: &'a str, markers: &[&str]) -> &'a str {
+    let lower = s.to_ascii_lowercase();
+    markers.iter().filter_map(|m| lower.find(m)).min().map_or(s, |i| &s[..i])
+}
+
+fn tidy(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ").trim_end_matches([' ', '-']).trim().to_string()
+}
+
+/// Title as a video platform writes it, reduced to the song's title (versions such as live or remix are kept).
+pub fn clean_title(s: &str) -> String {
+    // 1. Bracketed packaging: "(Official Video)", "[Lyrics]", "(feat. X)"…
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(open) = rest.find(['(', '[']) {
+        let close_char = if rest[open..].starts_with('(') { ')' } else { ']' };
+        let Some(len) = rest[open..].find(close_char) else { break };
+        let inner = &rest[open + 1..open + len];
+        out.push_str(&rest[..open]);
+        if !has_word(inner, NOISE) {
+            out.push_str(&rest[open..=open + len]);
+        }
+        rest = &rest[open + len + 1..];
+    }
+    out.push_str(rest);
+    // 2. Featured artists outside brackets.
+    let t = cut_at(&out, &[" feat. ", " feat ", " ft. ", " ft ", " featuring "]).to_string();
+    // 3. A trailing " - Remastered 2011" / " - Official Video".
+    let t = match t.rfind(" - ") {
+        Some(i) if has_word(&t[i..], &["remaster", "remastered", "official", "officiel", "version"]) => t[..i].to_string(),
+        _ => t,
+    };
+    tidy(&t)
+}
+
+/// Main artist only: no " - Topic" channel suffix, no VEVO, no featured artists.
+/// "&" and " x " are kept: they are part of many duo and band names.
+pub fn clean_artist(s: &str) -> String {
+    let mut a = cut_at(s, &[" feat. ", " feat ", " ft. ", " ft ", " featuring ", ", "]).trim().to_string();
+    if a.to_ascii_lowercase().ends_with(" - topic") {
+        a.truncate(a.len() - " - topic".len());
+    }
+    if a.len() > 4 && a.to_ascii_lowercase().ends_with("vevo") {
+        a.truncate(a.len() - 4);
+    }
+    tidy(&a)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleans_titles() {
+        assert_eq!(clean_title("Get Lucky (Official Audio) ft. Pharrell Williams"), "Get Lucky");
+        assert_eq!(clean_title("Bohemian Rhapsody - Remastered 2011"), "Bohemian Rhapsody");
+        assert_eq!(clean_title("Song [Lyrics]"), "Song");
+        assert_eq!(clean_title("Title (feat. X) [Official Video]"), "Title");
+        assert_eq!(clean_title("Hello (Clip officiel)"), "Hello");
+        assert_eq!(clean_title("Song (Live at Wembley)"), "Song (Live at Wembley)");
+        assert_eq!(clean_title("Song (Remix)"), "Song (Remix)");
+    }
+
+    #[test]
+    fn cleans_artists() {
+        assert_eq!(clean_artist("Daft Punk - Topic"), "Daft Punk");
+        assert_eq!(clean_artist("Daft Punk feat. Pharrell"), "Daft Punk");
+        assert_eq!(clean_artist("AdeleVEVO"), "Adele");
+    }
 
     #[test]
     fn parses_lrc_with_metadata_and_repeated_stamps() {
