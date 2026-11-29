@@ -62,6 +62,8 @@ fn local(path: &Path) -> Option<Lyrics> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LrcLib {
+    #[serde(default)]
+    duration: f64,
     synced_lyrics: Option<String>,
     plain_lyrics: Option<String>,
     #[serde(default)]
@@ -70,7 +72,8 @@ struct LrcLib {
 
 fn cache_file(app: &AppHandle, artist: &str, title: &str, duration: f64) -> PathBuf {
     use sha2::{Digest, Sha256};
-    let key = format!("{}\u{1f}{}\u{1f}{}", artist.to_lowercase(), title.to_lowercase(), duration.round());
+    // "v2": answers cached before the fuzzy fallback existed are asked again.
+    let key = format!("v2\u{1f}{}\u{1f}{}\u{1f}{}", artist.to_lowercase(), title.to_lowercase(), duration.round());
     let hex: String = Sha256::digest(key.as_bytes()).iter().take(12).map(|b| format!("{b:02x}")).collect();
     app.state::<AppState>().data_dir.join("lyrics").join(format!("{hex}.json"))
 }
@@ -91,28 +94,56 @@ fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64
         req = req.query("duration", format!("{}", duration.round() as i64));
     }
     // Generic client name: no user or app identity is sent, only the track being looked up.
-    let mut resp = req.header("User-Agent", "lrclib-client/1.0").call().map_err(|e| format!("LRCLIB : {e}"))?;
-    let found = match resp.status().as_u16() {
-        200 => {
-            let body = resp.body_mut().read_to_string().map_err(err)?;
-            let r: LrcLib = serde_json::from_str(&body).map_err(err)?;
-            if r.instrumental {
-                Some(Lyrics { synced: vec![], plain: Some("(instrumental)".into()), source: "LRCLIB".into() })
-            } else {
-                r.synced_lyrics
-                    .as_deref()
-                    .and_then(|s| from_text(s, "LRCLIB"))
-                    .or_else(|| r.plain_lyrics.as_deref().and_then(|p| from_text(p, "LRCLIB")))
-            }
-        }
+    const UA: &str = "lrclib-client/1.0";
+    let mut resp = req.header("User-Agent", UA).call().map_err(|e| format!("LRCLIB : {e}"))?;
+    let exact = match resp.status().as_u16() {
+        200 => Some(serde_json::from_str::<LrcLib>(&resp.body_mut().read_to_string().map_err(err)?).map_err(err)?),
         404 => None,
         s => return Err(format!("LRCLIB a répondu {s}")),
     };
+    // The exact lookup also needs the album to match, which a downloaded file's album often won't:
+    // fall back to a search on artist + title and keep the closest duration (5 s at most).
+    let record = match exact {
+        Some(r) => Some(r),
+        None => {
+            let mut resp = agent
+                .get("https://lrclib.net/api/search")
+                .query("artist_name", artist)
+                .query("track_name", title)
+                .header("User-Agent", UA)
+                .call()
+                .map_err(|e| format!("LRCLIB : {e}"))?;
+            let list: Vec<LrcLib> = if resp.status().as_u16() == 200 {
+                serde_json::from_str(&resp.body_mut().read_to_string().map_err(err)?).unwrap_or_default()
+            } else {
+                vec![]
+            };
+            pick(list, duration)
+        }
+    };
+    let found = record.and_then(|r| {
+        if r.instrumental {
+            Some(Lyrics { synced: vec![], plain: Some("(instrumental)".into()), source: "LRCLIB".into() })
+        } else {
+            r.synced_lyrics
+                .as_deref()
+                .and_then(|s| from_text(s, "LRCLIB"))
+                .or_else(|| r.plain_lyrics.as_deref().and_then(|p| from_text(p, "LRCLIB")))
+        }
+    });
     if let Some(dir) = cache.parent() {
         let _ = std::fs::create_dir_all(dir);
         let _ = std::fs::write(&cache, serde_json::to_string(&found).map_err(err)?);
     }
     Ok(found)
+}
+
+/// Closest duration within 5 s (any when the duration is unknown), synced lyrics preferred.
+fn pick(list: Vec<LrcLib>, duration: f64) -> Option<LrcLib> {
+    list.into_iter()
+        .filter(|r| duration <= 0.0 || (r.duration - duration).abs() <= 5.0)
+        .filter(|r| r.instrumental || r.synced_lyrics.is_some() || r.plain_lyrics.is_some())
+        .min_by_key(|r| (r.synced_lyrics.is_none(), ((r.duration - duration).abs() * 10.0) as i64))
 }
 
 #[tauri::command]
@@ -146,6 +177,19 @@ mod tests {
     fn parses_lrc_with_metadata_and_repeated_stamps() {
         let l = parse_lrc("[ar:Someone]\n[ti:Song]\n[00:12.50]First\n[01:02.00][00:05]Chorus\nnot a line\n[00:20.25] Last ");
         assert_eq!(l, vec![(5.0, "Chorus".into()), (12.5, "First".into()), (20.25, "Last".into()), (62.0, "Chorus".into())]);
+    }
+
+    #[test]
+    fn search_fallback_picks_synced_lyrics_at_the_right_duration() {
+        let r = |d: f64, synced: bool| LrcLib {
+            duration: d,
+            synced_lyrics: synced.then(|| "[00:01.00]x".into()),
+            plain_lyrics: Some("x".into()),
+            instrumental: false,
+        };
+        let best = pick(vec![r(200.0, true), r(181.0, false), r(183.0, true), r(240.0, true)], 180.0).unwrap();
+        assert_eq!(best.duration, 183.0);
+        assert!(pick(vec![r(200.0, true)], 180.0).is_none(), "another version (20 s longer) is not taken");
     }
 
     #[test]
