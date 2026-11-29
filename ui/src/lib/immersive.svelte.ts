@@ -51,12 +51,24 @@ export function parseLayout(raw: string | null): ZoneLayout {
   }
 }
 
+const SPLITTERS = 24; // two 12 px splitters
+const PADDING = 24; // the overlay's padding (2 × --space-3)
+
+/** Width shared by the side zones and the centre: the zones row minus the splitters. */
+export function availableWidth(windowWidth: number, zonesWidth: number | null): number {
+  return (zonesWidth ?? windowWidth - PADDING) - SPLITTERS;
+}
+
 /** `layout` is what the user set; `shown` is that layout fitted to the current window. */
 export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false });
 
 function fit() {
-  imm.shown = clampLayout(imm.layout, innerWidth);
+  const zones = document.querySelector<HTMLElement>(".imm .zones");
+  imm.shown = clampLayout(imm.layout, availableWidth(innerWidth, zones?.clientWidth ?? null));
 }
+
+let busy = false; // a fullscreen switch is in flight: ignore repeated F11 until it settles
+let returnFocus: HTMLElement | null = null;
 
 const save = () => setSetting("immersive.layout", JSON.stringify(imm.layout));
 
@@ -68,7 +80,9 @@ export async function initImmersive() {
 
 /** Entering and leaving never touches playback (the audio engine does not depend on the UI). */
 export async function openImmersive() {
-  if (imm.open) return;
+  if (imm.open || busy) return;
+  busy = true;
+  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   try {
     const w = getCurrentWindow();
     imm.wasFullscreen = await w.isFullscreen();
@@ -78,11 +92,13 @@ export async function openImmersive() {
     /* browser preview: no native window */
   }
   imm.open = true;
-  fit();
+  busy = false;
+  requestAnimationFrame(fit);
 }
 
 export async function closeImmersive() {
-  if (!imm.open) return;
+  if (!imm.open || busy) return;
+  busy = true;
   imm.open = false;
   try {
     await getCurrentWindow().setFullscreen(imm.wasFullscreen);
@@ -90,6 +106,9 @@ export async function closeImmersive() {
     /* browser preview */
   }
   imm.fullscreen = imm.wasFullscreen;
+  busy = false;
+  // Keyboard users land back where they were before entering.
+  requestAnimationFrame(() => returnFocus?.focus());
 }
 
 export async function toggleFullscreen() {

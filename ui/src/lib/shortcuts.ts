@@ -14,6 +14,7 @@ export function handleShortcut(e: KeyboardEvent) {
   const ctrl = e.ctrlKey || e.metaKey;
   if (e.key === "F11") {
     e.preventDefault();
+    if (e.repeat) return;
     if (imm.open) closeImmersive();
     else openImmersive();
     return;

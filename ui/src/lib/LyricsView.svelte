@@ -24,6 +24,7 @@
   let pickOpen = $state(false);
   let candidates = $state<Candidate[] | null>(null);
   let pickError = $state("");
+  let pickFor: ReturnType<typeof track> = null;
 
   getSetting("lyrics.online").then((v) => (online = v === "1"));
   getSetting("lyrics.size").then((v) => {
@@ -32,7 +33,9 @@
 
   const track = () => {
     const c = ps.current;
-    return c ? { artist: c.artist, title: c.title, album: c.album, path: c.path, duration: ps.duration || c.duration } : null;
+    // The queue item's duration (from the library), never the decoder's: it is 0 while stopped or
+    // without an output device, and the saved choice is keyed on it.
+    return c ? { artist: c.artist, title: c.title, album: c.album, path: c.path, duration: c.duration } : null;
   };
 
   async function load(allowOnline: boolean) {
@@ -82,6 +85,7 @@
   async function openPicker() {
     const t = track();
     if (!t) return;
+    pickFor = t;
     pickOpen = true;
     candidates = null;
     pickError = "";
@@ -92,11 +96,17 @@
     }
   }
 
+  /** Saved for the track the picker was opened for, even if another one plays by now. */
   async function choose(id: number | null) {
-    const t = track();
+    const t = pickFor;
     if (!t) return;
     pickOpen = false;
-    lyrics = await invoke<Lyrics | null>("lyrics_choose", { artist: t.artist, title: t.title, duration: t.duration, id });
+    try {
+      const l = await invoke<Lyrics | null>("lyrics_choose", { artist: t.artist, title: t.title, duration: t.duration, id });
+      if (ps.current?.path === t.path) lyrics = l;
+    } catch (e) {
+      error = String(e);
+    }
   }
 
   const times = $derived((lyrics?.synced ?? []).map(([t]) => t));

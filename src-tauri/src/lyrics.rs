@@ -70,7 +70,7 @@ fn local(path: &Path) -> Option<Lyrics> {
     from_text(&text, "tags du fichier")
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct LrcLib {
     #[serde(default)]
@@ -137,6 +137,20 @@ fn search(artist: &str, title: &str) -> Result<Vec<LrcLib>, String> {
     Ok(get_json(a.get("https://lrclib.net/api/search").query("track_name", &title))?.unwrap_or_default())
 }
 
+/// A record the user chose is kept on disk: it plays offline and is not asked again.
+fn cached_by_id(dir: &Path, id: i64, fetch: impl FnOnce() -> Result<Option<LrcLib>, String>) -> Result<Option<LrcLib>, String> {
+    let file = dir.join(format!("id-{id}.json"));
+    if let Some(r) = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<LrcLib>(&t).ok()) {
+        return Ok(Some(r));
+    }
+    let r = fetch()?;
+    if let Some(r) = &r {
+        let _ = std::fs::create_dir_all(dir);
+        let _ = std::fs::write(&file, serde_json::to_string(r).map_err(err)?);
+    }
+    Ok(r)
+}
+
 fn by_id(id: i64) -> Result<Option<LrcLib>, String> {
     get_json(agent().get(format!("https://lrclib.net/api/get/{id}")))
 }
@@ -165,7 +179,7 @@ fn to_lyrics(r: &LrcLib, confidence: f32) -> Option<Lyrics> {
 fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64) -> Result<Option<Lyrics>, String> {
     match load_choice_in(&lyrics_dir(app), &track_key(artist, title, duration)) {
         Some(Choice::Rejected) => return Ok(None),
-        Some(Choice::Lrclib(id)) => return Ok(by_id(id)?.and_then(|r| to_lyrics(&r, 1.0))),
+        Some(Choice::Lrclib(id)) => return Ok(cached_by_id(&lyrics_dir(app), id, || by_id(id))?.and_then(|r| to_lyrics(&r, 1.0))),
         None => {}
     }
     let cache = cache_file(app, artist, title, duration);
@@ -270,7 +284,12 @@ pub fn clean_title(s: &str) -> String {
         let Some(len) = rest[open..].find(close_char) else { break };
         let inner = &rest[open + 1..open + len];
         out.push_str(&rest[..open]);
-        if !has_word(inner, NOISE) {
+        if has_word(inner, VARIANTS) {
+            // "(Official Live Video)" -> "(Live)": the version matters, the packaging does not.
+            let kept: Vec<&str> = inner.split_whitespace().filter(|w| !has_word(w, NOISE)).collect();
+            let (o, c) = if close_char == ')' { ('(', ')') } else { ('[', ']') };
+            out.push_str(&format!("{o}{}{c}", kept.join(" ")));
+        } else if !has_word(inner, NOISE) {
             out.push_str(&rest[open..=open + len]);
         }
         rest = &rest[open + len + 1..];
@@ -280,7 +299,7 @@ pub fn clean_title(s: &str) -> String {
     let t = cut_at(&out, &[" feat. ", " feat ", " ft. ", " ft ", " featuring "]).to_string();
     // 3. A trailing " - Remastered 2011" / " - Official Video".
     let t = match t.rfind(" - ") {
-        Some(i) if has_word(&t[i..], &["remaster", "remastered", "official", "officiel", "version"]) => t[..i].to_string(),
+        Some(i) if has_word(&t[i..], &["remaster", "remastered", "official", "officiel"]) => t[..i].to_string(),
         _ => t,
     };
     tidy(&t)
@@ -440,7 +459,7 @@ pub async fn lyrics_choose(
         match id {
             Some(id) => {
                 save_choice_in(&dir, &key, Some(Choice::Lrclib(id)))?;
-                Ok(by_id(id)?.and_then(|r| to_lyrics(&r, 1.0)))
+                Ok(cached_by_id(&dir, id, || by_id(id))?.and_then(|r| to_lyrics(&r, 1.0)))
             }
             None => {
                 save_choice_in(&dir, &key, Some(Choice::Rejected))?;
@@ -528,6 +547,32 @@ mod tests {
         assert_eq!(clean_title("Hello (Clip officiel)"), "Hello");
         assert_eq!(clean_title("Song (Live at Wembley)"), "Song (Live at Wembley)");
         assert_eq!(clean_title("Song (Remix)"), "Song (Remix)");
+    }
+
+    #[test]
+    fn keeps_live_and_acoustic_tags_from_video_titles() {
+        assert_eq!(clean_title("Song (Official Live Video)"), "Song (Live)");
+        assert_eq!(clean_title("Song (Acoustic Audio)"), "Song (Acoustic)");
+        assert_eq!(clean_title("Song - Live Version"), "Song - Live Version");
+        let studio = score("Song", "A", 0.0, true, "Song (Official Live Video)", "A", 0.0);
+        let live = score("Song (Live)", "A", 0.0, true, "Song (Official Live Video)", "A", 0.0);
+        assert!(live > studio, "live {live} studio {studio}");
+    }
+
+    #[test]
+    fn chosen_record_is_served_from_cache() {
+        let dir = temp_dir("byid");
+        let mut calls = 0;
+        let first = cached_by_id(&dir, 7, || {
+            calls += 1;
+            Ok(Some(rec(7, "S", "A", 100.0, true)))
+        })
+        .unwrap();
+        assert_eq!(first.map(|r| r.id), Some(7));
+        let again =
+            cached_by_id(&dir, 7, || -> Result<Option<LrcLib>, String> { panic!("network used although cached") }).unwrap();
+        assert_eq!(again.map(|r| r.id), Some(7));
+        assert_eq!(calls, 1);
     }
 
     #[test]

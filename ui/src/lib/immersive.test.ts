@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampLayout, parseLayout, DEFAULT_LAYOUT, type ZoneLayout } from "./immersive.svelte";
+import { clampLayout, parseLayout, availableWidth, DEFAULT_LAYOUT, type ZoneLayout } from "./immersive.svelte";
 
 const center = (l: ZoneLayout, total: number) => total - (l.left.visible ? l.left.width : 0) - (l.right.visible ? l.right.width : 0);
 
@@ -40,5 +40,12 @@ describe("parseLayout", () => {
     expect(parseLayout("x")).toEqual(DEFAULT_LAYOUT);
     expect(parseLayout(null)).toEqual(DEFAULT_LAYOUT);
     expect(parseLayout('{"left":{"visible":false,"width":300},"right":{"visible":true,"width":400}}').left).toEqual({ visible: false, width: 300 });
+  });
+});
+
+describe("availableWidth", () => {
+  it("leaves out the two splitters and, before first render, the page padding", () => {
+    expect(availableWidth(1024, 1000)).toBe(976);
+    expect(availableWidth(1024, null)).toBe(976);
   });
 });

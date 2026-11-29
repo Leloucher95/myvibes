@@ -19,6 +19,12 @@
   let tracks = $state<Track[]>([]);
   let idle = $state(false);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let topbar: HTMLDivElement | undefined = $state();
+
+  // Focus moves into the overlay (the app behind it is inert while it is open).
+  $effect(() => {
+    topbar?.querySelector<HTMLElement>("button")?.focus();
+  });
 
   // Library search, debounced.
   $effect(() => {
@@ -72,7 +78,7 @@
 <svelte:window onkeydown={onKey} onpointermove={wake} />
 
 <div class="imm" role="region" aria-label="Mode immersif">
-  <div class="topbar" class:idle onfocusin={wake}>
+  <div class="topbar" class:idle onfocusin={wake} bind:this={topbar}>
     <div class="group" role="group" aria-label="Zones">
       <IconButton label="Bibliothèque et file" active={imm.shown.left.visible} onclick={() => toggleZone("left")}><PanelLeft size={18} /></IconButton>
       <IconButton label="Paroles" active={imm.shown.right.visible} onclick={() => toggleZone("right")}><PanelRight size={18} /></IconButton>
