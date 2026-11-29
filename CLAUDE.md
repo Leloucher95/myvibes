@@ -1,0 +1,56 @@
+# Myvibes
+
+Lecteur musical Windows (Tauri 2 + Svelte 5 + Rust) : lecteur local, bibliothèque,
+téléchargement depuis des sources autorisées, thèmes entièrement personnalisables.
+
+- Vision et exigences : `docs/CAHIER_DES_CHARGES.txt` (la section 21 « C#/WPF » est
+  remplacée par `docs/ARCHITECTURE.md`).
+- Architecture, stack, plan UI et ordre des phases : `docs/ARCHITECTURE.md`. À lire
+  avant tout changement de structure ; le mettre à jour si une décision change.
+- `legacy/` : le téléchargeur d'origine (`telechargeur-complet.bat`, `Immersion.ps1`,
+  `Sources_Etendues.ps1`). Référence de la phase 0/4 : **ne pas modifier**, ne pas
+  supprimer. Ses auto-tests : `powershell -File legacy\Immersion.ps1 -SelfTest`.
+
+## Langue
+
+L'utilisateur parle français : réponses, docs et textes de l'interface en français.
+Code, noms d'identifiants et messages de commit en anglais.
+
+## Machine de référence
+
+HP 250 G7 — i3-8130U, Intel UHD 620, 12 Go RAM, Windows 11. Toute fonctionnalité
+visuelle doit rester fluide dessus. Ne jamais annoncer un chiffre de performance
+qui n'a pas été mesuré.
+
+## Règles non négociables
+
+1. **L'audio ne dépend pas de l'UI.** Le moteur audio vit dans un thread Rust qui ne
+   reçoit que des messages. Recharger la WebView ne doit jamais couper la musique.
+   Rust est la source de vérité de la lecture : l'UI n'invente aucune progression.
+2. **Aucune opération lourde sur le thread UI ni dans une commande Tauri synchrone**
+   (scan, téléchargement, I/O réseau → tâches async).
+3. **Les thèmes sont des données.** JSON validé côté Rust, clés de tokens connues
+   uniquement, pas de CSS libre, pas de script, assets confinés au dossier du thème.
+4. **Style uniquement via les design tokens** (`ui/src/lib/tokens`). Pas de couleur,
+   rayon ou durée en dur dans un composant.
+5. **Honnêteté audio** : jamais d'étiquette Dolby Atmos / Hi-Res / spatial sans preuve
+   lue dans le flux (ffprobe / symphonia). Un titre de vidéo n'est pas une preuve.
+6. **Légal** : aucun contournement de DRM, d'authentification, d'abonnement ou de
+   protection de plateforme.
+7. **Données utilisateur** : migrations SQLite versionnées et testées ; ne jamais
+   déplacer, renommer ou supprimer un fichier audio de l'utilisateur sans accord.
+8. **Accessibilité** : tout est utilisable au clavier, focus visible, contraste AA.
+
+## Conventions
+
+- Un seul crate Rust (`src-tauri`) découpé en modules ; pas de nouveau crate ni de
+  couche d'abstraction sans besoin démontré.
+- Composants UI : bits-ui (comportement) + style maison. Pas d'autre bibliothèque de
+  composants ni de framework CSS.
+- Vérifier la version d'une dépendance (`cargo search`, `npm view`) avant de l'ajouter.
+- Rust : `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`.
+- UI : `pnpm check` (svelte-check), `pnpm test`.
+
+## Commandes
+
+À compléter lors du scaffolding (phase 1) : dev, build, tests, installateur.

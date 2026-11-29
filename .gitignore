@@ -1,0 +1,9 @@
+node_modules/
+dist/
+target/
+.svelte-kit/
+*.log
+.env*
+data/
+Telechargeur_Data/
+.claude/settings.local.json

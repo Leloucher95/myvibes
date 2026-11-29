@@ -1,0 +1,95 @@
+RAPPORT DE VÉRIFICATION - extension "Sources étendues"
+======================================================
+Date : 2026-11-28
+Environnement de test : PowerShell 7.7 sous Linux, yt-dlp 2026.11.23, FFmpeg 6.1,
+pseudo-terminal pour l'interface. Windows n'était pas disponible.
+
+0. BASE DE COMPARAISON
+----------------------
+"Existant" = dernière paire livrée : telechargeur-complet.bat (694 lignes) et
+Immersion.ps1 (1718 lignes). Le fichier que vous aviez renvoyé (644 lignes) correspond
+à une version antérieure ; il est conservé dans Sauvegarde_Originaux.
+
+1. COMPARAISON ORIGINAL / MODIFIÉ
+---------------------------------
+[OK] Immersion.ps1 : identique octet pour octet à la sauvegarde (SHA256 vérifié).
+[OK] telechargeur-complet.bat : 0 ligne supprimée ou modifiée, 20 lignes ajoutées
+     (diff complet dans MODIFICATIONS.txt).
+[OK] Sauvegardes : les 3 empreintes SHA256 sont valides.
+[OK] 0 collision de noms de fonctions entre le module (41) et le moteur (75) : le
+     module ne peut redéfinir aucune fonction existante.
+[OK] Dossiers, chemins, noms de fichiers : aucun changement.
+
+2. NON-RÉGRESSION : TOUTES LES FONCTIONS HISTORIQUES (rejouées sur les fichiers livrés)
+---------------------------------------------------------------------------------------
+[OK] Auto-test du moteur existant : 50 réussis, 0 échec.
+[OK] Téléchargement existant, de bout en bout (vrai yt-dlp + vrai FFmpeg, source locale) :
+     analyse, téléchargement, vérification d'intégrité, rangement, historique : statut ok.
+[OK] Détection de doublon au second passage : statut skip.
+[OK] Dossier Temp vidé après téléchargement : 0 résidu.
+[OK] Lot mixte existant : "2 réussi(s), 1 ignoré(s), 2 en erreur sur 5" (un fichier
+     corrompu est refusé et n'entre pas dans la bibliothèque).
+[OK] Interface existante (pseudo-terminal) : menu, réglages enregistrés, passage en mode
+     classique (code 10), historique, analyse locale du format réel.
+[OK] Téléchargement interactif existant : proposition, confirmation, barre de progression,
+     résumé avec format réel (FFprobe), intégrité, métadonnées.
+[OK] Sortie par Échap du moteur existant : code 0.
+     Note : un ancien test (1c) affiche TIMEOUT. C'est un défaut de ce pilote de test,
+     pas du script : le test dédié ci-dessus, qui attend la stabilisation de l'écran,
+     donne le code 0.
+
+3. NOUVELLES FONCTIONS
+----------------------
+[OK] Auto-test du module : 40 réussis, 0 échec, dont :
+     - les 12 liens demandés figurent dans la configuration ;
+     - le moteur existant est une source activée par défaut ;
+     - variantes 8D / Atmos / Spatial / FLAC / Hi-Res / Full Album, avec portée artiste ;
+     - fusion : seuls les doublons exacts sont réduits, les versions différentes
+       (8D, autre durée) sont conservées ;
+     - une source en panne est signalée et n'empêche pas les autres de répondre ;
+     - un résultat de streaming n'a jamais d'action de téléchargement ;
+     - Bandcamp : écoute seule = pas de téléchargement ; formats offerts = téléchargement ;
+     - une mention "8D" ou "Atmos" dans un titre est marquée "non vérifiée".
+[OK] Bout en bout du module : moteur existant + nouvelles sources fusionnés dans un seul
+     espace de résultats ; chaîne YouTube en panne signalée sans bloquer le reste ; analyse
+     réelle des flux (FLAC lu par yt-dlp) ; passage au téléchargement du moteur existant,
+     fichier rangé dans la bibliothèque.
+[OK] Interface du module (pseudo-terminal) : menu, liens de référence, activation des
+     sources (enregistrée dans la configuration séparée), recherche, panneau de détail avec
+     lien direct, analyse (A), navigation, filtre (F), état des sources (S), retour propre.
+[OK] Fichiers créés par le module : uniquement les 3 fichiers séparés de Config.
+
+4. CE QUI N'A PAS PU ÊTRE VÉRIFIÉ (à tester de votre côté)
+-----------------------------------------------------------
+[NON TESTÉ] Les deux fichiers .bat n'ont jamais été exécutés (Wine plante dans mon
+            environnement). Contrôles statiques seulement : étiquettes, cibles de goto,
+            encodage, caractères spéciaux, chutes entre sous-programmes.
+[NON TESTÉ] Windows PowerShell 5.1 : tout a été testé sous PowerShell 7.7. Le code évite
+            les constructions propres à PowerShell 7, et un défaut propre à Windows
+            (Dictionary.Contains) a été trouvé et couvert par un test.
+[NON TESTÉ EN RÉEL] Aucun accès réseau vers ces sources depuis mon environnement :
+            - Apple Music (API iTunes Search) : l'analyse des réponses est testée sur un
+              exemple que j'ai écrit d'après les champs documentés, pas sur une vraie réponse ;
+            - recherches YouTube (variantes, page de résultats, chaîne 8D Tunes) et pistes
+              des deux albums Bandcamp via yt-dlp : appels simulés ;
+            - l'URL de recherche web limitée au site (TIDAL, Amazon, Qobuz) est construite
+              avec l'opérateur standard site: ; non ouverte.
+[NON TESTÉ] Notifications Windows et ouverture du navigateur (Start-Process).
+[NON FAIT, VOLONTAIREMENT]
+            - Bandcamp : le site refuse l'accès automatisé à sa page de recherche (constaté
+              avec mon outil de lecture). Aucun code ne la lit : lien ouvert dans VOTRE
+              navigateur.
+            - TIDAL, Amazon Music, Qobuz : pas de recherche publique sans compte (TIDAL :
+              OAuth ; Amazon Music Web API : autorisation obligatoire) : liens seulement.
+            - Aucun contournement de DRM, d'authentification, d'abonnement ou de limite.
+
+5. POINTS D'ATTENTION
+---------------------
+- Menu classique : l'invite affiche toujours "[1-5]" alors que l'option 6 existe (changer
+  ce texte aurait modifié une ligne existante).
+- Le menu principal de l'interface immersive n'a pas d'entrée pour la recherche étendue :
+  l'ajouter aurait exigé de modifier ou de renuméroter ses options. Accès par
+  Recherche_etendue.bat ou par le mode classique, option 6.
+- Les deux albums Bandcamp et la page TIDAL Atmos ne contiennent pas ce que le nom
+  laisse supposer : albums originaux vendus par un label (licence "all rights reserved"),
+  et page d'information sur un abonnement de streaming.

@@ -1,0 +1,719 @@
+MYVIBES
+CAHIER DES CHARGES GENERAL ET SPECIFICATION TECHNIQUE
+Version 1.0 - 28 novembre 2026
+
+======================================================================
+1. VISION DU PROJET
+======================================================================
+
+Myvibes est une application musicale Windows personnalisable, conçue pour
+rassembler dans un même environnement :
+- un lecteur musical local complet ;
+- une bibliothèque musicale intelligente ;
+- un moteur de recherche et de téléchargement utilisant des sources autorisées ;
+- des outils audio et visuels avancés ;
+- un système de thèmes et de personnalisation poussée ;
+- un assistant musical ;
+- un compte facultatif et une synchronisation entre appareils ;
+- un système de mises à jour centralisé et modulaire ;
+- un outil externe de développement de mises à jour ;
+- un espace communautaire de suggestions et de signalement.
+
+Objectif central : offrir une expérience riche et immersive tout en protégeant
+la continuité de lecture, les données de l'utilisateur et les performances du PC.
+
+Plateforme initiale : Windows 10/11 64 bits, avec priorité de validation sur
+un HP 250 G7 équipé d'un Intel Core i3-8130U, Intel UHD 620 et 12 Go de RAM.
+
+Myvibes ne doit pas prétendre offrir une technologie audio qu'il ne prend pas
+réellement en charge. Dolby Atmos, audio spatial, Hi-Res et effets 8D sont
+des notions différentes et doivent être identifiées correctement.
+
+======================================================================
+2. PRINCIPES NON NEGOCIABLES
+======================================================================
+
+2.1 Continuité audio
+- La lecture musicale ne doit pas être interrompue lors d'un changement de thème.
+- Le moteur audio doit être indépendant de l'interface graphique.
+- Les opérations lourdes (scan de bibliothèque, téléchargement, synchronisation,
+  chargement de thèmes) doivent être asynchrones.
+- Une surcharge graphique ne doit pas arrêter la musique.
+
+2.2 Adaptation matérielle
+- Au premier démarrage, détecter le processeur, la mémoire, le GPU et les capacités
+  graphiques pertinentes.
+- Choisir automatiquement des réglages adaptés.
+- Surveiller la charge et réduire progressivement les effets coûteux si nécessaire.
+- Préserver les fonctions essentielles et la lecture audio.
+- L'utilisateur doit pouvoir consulter les réglages et choisir un profil.
+
+2.3 Contrôle utilisateur
+- Les réglages automatiques doivent rester explicables et modifiables.
+- Les mises à jour doivent demander confirmation avant installation.
+- Les fonctionnalités en ligne et la synchronisation doivent être désactivables.
+- L'application doit rester utile sans compte et sans connexion Internet.
+
+2.4 Sécurité
+- Ne jamais exécuter du code arbitraire provenant d'un thème ou d'un paquet.
+- Vérifier la signature ou l'intégrité des mises à jour.
+- Isoler les extensions et limiter leurs permissions.
+- Ne jamais stocker de mots de passe en clair.
+- Ne pas contourner DRM, paywalls, restrictions d'accès ou protections de plateformes.
+- N'utiliser que des sources de téléchargement autorisées et compatibles avec
+  leurs conditions d'utilisation.
+
+======================================================================
+3. FONCTIONNALITES DU LECTEUR MUSICAL
+======================================================================
+
+Formats à prendre en charge selon les capacités des bibliothèques utilisées :
+MP3, FLAC, WAV, AAC, OGG, Opus et M4A.
+
+Fonctions :
+- lecture, pause, reprise, piste précédente et suivante ;
+- barre de progression et déplacement dans la piste ;
+- volume, muet, répétition et lecture aléatoire ;
+- gestion de la file de lecture ;
+- ajout et suppression de morceaux de la file ;
+- favoris ;
+- historique d'écoute ;
+- playlists manuelles ;
+- reprise de lecture lorsque cela est pertinent ;
+- lecture en arrière-plan ;
+- prise en charge des touches multimédias Windows ;
+- mini-lecteur flottant ;
+- commandes depuis la barre des tâches et notifications Windows ;
+- prise en charge des commandes de casques compatibles.
+
+Les erreurs de décodage doivent être signalées clairement. L'application ne doit
+pas simuler une lecture ou une progression qui n'a pas réellement lieu.
+
+======================================================================
+4. BIBLIOTHEQUE MUSICALE INTELLIGENTE
+======================================================================
+
+- Ajouter un ou plusieurs dossiers.
+- Scanner les dossiers de manière asynchrone.
+- Effectuer des scans incrémentaux pour éviter de tout rescanner.
+- Lire les métadonnées : titre, artiste, album, genre, année, numéro de piste,
+  pochette et durée lorsque disponibles.
+- Classer automatiquement par artiste, album, genre et année.
+- Autoriser la correction manuelle des métadonnées.
+- Détecter les doublons avec une méthode documentée.
+- Rechercher dans les titres, artistes, albums et genres.
+- Créer des playlists intelligentes à partir de règles.
+- Laisser l'utilisateur modifier les classements et suggestions.
+- Préserver les chemins des fichiers et détecter les fichiers déplacés.
+
+La bibliothèque doit fonctionner hors connexion.
+
+======================================================================
+5. RECHERCHE ET TELECHARGEMENT MUSICAL
+======================================================================
+
+Le moteur de recherche et de téléchargement existant dans le fichier BAT de
+l'utilisateur doit être étudié puis intégré. Il ne faut pas réécrire ou supprimer
+ses fonctions avant d'avoir analysé son code, ses dépendances et ses sources.
+
+Comportement attendu :
+1. L'utilisateur saisit le titre, l'artiste ou un lien compatible.
+2. Au début de la recherche, il choisit un profil ou une préférence de qualité.
+3. Myvibes recherche d'abord la qualité demandée.
+4. Si elle n'est pas disponible, il essaie automatiquement les alternatives
+   autorisées selon une hiérarchie définie.
+5. Le système respecte un seuil minimal de qualité défini par l'utilisateur.
+6. Si aucune version n'atteint ce seuil, aucun fichier inférieur n'est téléchargé.
+7. Si un résultat admissible est trouvé, le téléchargement démarre automatiquement.
+8. Myvibes affiche la qualité et le format réellement obtenus.
+
+Important :
+- Dolby Atmos, audio spatial, 8D, FLAC et Hi-Res ne sont pas interchangeables.
+- Un fichier ne doit jamais être étiqueté Dolby Atmos ou Hi-Res sans preuve fiable.
+- Un effet 8D ne transforme pas un fichier stéréo en mixage Dolby Atmos.
+- Les métadonnées de qualité doivent être vérifiées lorsque cela est possible.
+- Aucun contournement de DRM ou de restriction d'accès.
+- Les sources doivent autoriser le téléchargement.
+
+Centre de téléchargement :
+- file d'attente ;
+- téléchargements simultanés avec limite configurable ;
+- priorité des tâches ;
+- pause, reprise et annulation ;
+- reprise après interruption si la source le permet ;
+- progression réelle ;
+- vitesse et taille lorsque disponibles ;
+- historique ;
+- destination choisie par l'utilisateur ;
+- notification de la qualité réellement téléchargée.
+
+Les fichiers peuvent être enregistrés directement dans le dossier musical choisi.
+Toutefois, le fichier ne doit être ajouté à la bibliothèque qu'après la fin du
+téléchargement et une vérification minimale de lisibilité et d'intégrité.
+
+======================================================================
+6. MOTEUR AUDIO
+======================================================================
+
+- Moteur audio intégré.
+- Egaliseur paramétrique ou graphique avec plusieurs configurations de bandes.
+- Préamplification, basses et aigus si le moteur le permet.
+- Presets personnalisables.
+- Visualiseur alimenté par le signal audio réel.
+- Effets spatiaux clairement identifiés.
+- Gestion des périphériques de sortie compatibles.
+- Architecture permettant d'ajouter des traitements audio.
+- Détection des capacités réellement disponibles.
+
+Les plugins audio ne doivent pas être autorisés à compromettre la stabilité du
+lecteur. Les traitements doivent pouvoir être désactivés en cas de problème.
+
+======================================================================
+7. THEMES, INTERFACE ET EDITEUR VISUEL
+======================================================================
+
+Thèmes de départ :
+Gaming, Anime, AMOLED, Minimaliste, Cyberpunk, Live Wallpaper, Futuriste,
+Nature, Glassmorphism et Rétro.
+
+Types d'arrière-plans :
+- images ;
+- vidéos ;
+- animations générées par l'application.
+
+Editeur visuel :
+- déplacer et redimensionner les widgets ;
+- afficher ou masquer les panneaux ;
+- modifier couleurs, polices, espacements et transparences ;
+- régler les animations ;
+- prévisualiser avant application ;
+- enregistrer plusieurs dispositions ;
+- dupliquer et modifier un thème ;
+- importer et exporter des thèmes ;
+- revenir à la disposition par défaut.
+
+Les thèmes doivent utiliser un format de données déclaratif validé. Ils ne doivent
+pas embarquer de scripts arbitraires exécutés avec les droits de l'application.
+
+Performance :
+- pause ou réduction des vidéos lorsque l'application est minimisée ;
+- fallback vers une image si le décodage vidéo est trop coûteux ;
+- limitation des animations selon le profil matériel ;
+- ne jamais bloquer le thread de l'interface.
+
+======================================================================
+8. PROFILS DE PERFORMANCE
+======================================================================
+
+Trois profils :
+- Economie : consommation minimale.
+- Equilibré : compromis entre fluidité et apparence.
+- Immersif : priorité à la richesse visuelle.
+
+Le profil Immersif peut conserver davantage d'effets, mais Myvibes doit protéger
+la stabilité. Si la charge devient excessive :
+1. réduire la fréquence des animations ;
+2. réduire la qualité des arrière-plans vidéo ;
+3. simplifier les effets visuels ;
+4. suspendre les effets secondaires les plus coûteux ;
+5. avertir l'utilisateur.
+
+La lecture audio reste prioritaire.
+
+======================================================================
+9. TABLEAU DE BORD ET NAVIGATION
+======================================================================
+
+Accueil personnalisable avec widgets :
+- lecteur ;
+- musiques récentes ;
+- playlists ;
+- favoris ;
+- artistes et albums ;
+- recommandations ;
+- statistiques ;
+- visualiseur ;
+- raccourcis.
+
+L'utilisateur peut déplacer, redimensionner, masquer et réorganiser les widgets.
+Des dispositions prédéfinies doivent être disponibles pour éviter une configuration
+obligatoire et complexe.
+
+======================================================================
+10. PAROLES ET INFORMATIONS MUSICALES
+======================================================================
+
+Espace musical associé à la piste :
+- paroles synchronisées lorsque disponibles ;
+- traduction lorsque disponible et autorisée ;
+- informations sur l'artiste ;
+- album et pochette ;
+- genre, année et métadonnées ;
+- personnalisation de l'affichage.
+
+Les paroles et traductions doivent provenir de sources autorisées. En l'absence
+de données, l'application doit l'indiquer plutôt que fabriquer des paroles.
+
+======================================================================
+11. ASSISTANT MUSICAL
+======================================================================
+
+Assistant capable de :
+- organiser la bibliothèque ;
+- aider à créer des playlists ;
+- recommander des artistes et morceaux ;
+- comprendre des demandes en langage naturel ;
+- aider à rechercher des morceaux ;
+- exploiter les préférences et habitudes d'écoute.
+
+Prévoir une approche hybride :
+- fonctions locales pour les tâches simples ;
+- fonctions en ligne facultatives pour les recommandations avancées.
+
+L'assistant doit distinguer les données confirmées des recommandations et ne pas
+inventer de disponibilité ou de caractéristiques audio.
+
+======================================================================
+12. COMPTE ET SYNCHRONISATION
+======================================================================
+
+Compte facultatif :
+- inscription par e-mail ;
+- connexion via fournisseurs d'identité compatibles ;
+- récupération de compte ;
+- gestion des appareils connectés ;
+- synchronisation cloud.
+
+Données candidates à synchroniser :
+- playlists ;
+- favoris ;
+- historique et statistiques ;
+- paramètres ;
+- thèmes et dispositions ;
+- métadonnées de bibliothèque ;
+- fichiers musicaux uniquement si leur partage et leur stockage sont autorisés.
+
+La synchronisation de fichiers audio ne doit pas enfreindre les droits d'auteur,
+les licences ou les restrictions des fournisseurs. Une synchronisation des chemins
+et métadonnées peut être utilisée lorsque le transfert du fichier n'est pas permis.
+
+Prévoir :
+- chiffrement en transit et au repos ;
+- authentification sécurisée ;
+- révocation des appareils ;
+- gestion des conflits ;
+- choix des données synchronisées ;
+- export et suppression des données du compte ;
+- politique de confidentialité claire.
+
+Le fait que l'utilisateur ait choisi des recommandations cloud ne justifie pas une
+collecte illimitée. Collecter uniquement les données nécessaires, expliquer leur
+usage et offrir un contrôle de confidentialité.
+
+======================================================================
+13. MODE HORS CONNEXION
+======================================================================
+
+Sans Internet :
+- lecture locale ;
+- bibliothèque ;
+- playlists ;
+- favoris ;
+- historique local ;
+- thèmes déjà installés ;
+- paramètres ;
+- statistiques locales.
+
+Les opérations en ligne sont mises en attente ou désactivées :
+- recherche distante ;
+- téléchargement ;
+- synchronisation cloud ;
+- annonces et mises à jour.
+
+Au retour d'Internet, la synchronisation reprend avec gestion des conflits.
+
+======================================================================
+14. MISES A JOUR MODULAIRES
+======================================================================
+
+Les nouvelles fonctionnalités doivent pouvoir être développées séparément puis
+distribuées sous forme de paquets de mise à jour compatibles.
+
+Exemples :
+- ajout d'un visualiseur ;
+- nouveau moteur de paroles ;
+- nouveaux effets audio ;
+- nouveaux thèmes ;
+- amélioration de l'assistant.
+
+Chaque paquet doit déclarer :
+- identifiant ;
+- nom ;
+- version ;
+- version minimale et maximale compatible de Myvibes ;
+- dépendances ;
+- fichiers ajoutés ou remplacés ;
+- permissions requises ;
+- empreinte cryptographique ;
+- signature de l'éditeur ;
+- instructions de migration de données, si nécessaires.
+
+Installation :
+1. téléchargement du paquet ;
+2. vérification de la signature et de l'intégrité ;
+3. validation de compatibilité ;
+4. sauvegarde des données nécessaires ;
+5. installation dans une zone inactive ;
+6. activation après validation ;
+7. retour à la version précédente en cas d'échec.
+
+Les mises à jour sont détectées automatiquement, mais leur installation demande
+l'autorisation de l'utilisateur.
+
+Ne jamais écraser les bibliothèques ou paramètres personnels pendant une mise
+à jour.
+
+======================================================================
+15. MYVIBES DEVELOPER
+======================================================================
+
+Outil externe destiné au développeur de Myvibes.
+
+Fonctions :
+- créer un module ;
+- choisir son identifiant et sa version ;
+- définir les dépendances ;
+- utiliser l'API officielle ;
+- lancer des tests ;
+- vérifier les permissions ;
+- empaqueter le module ;
+- générer un manifeste ;
+- signer le paquet ;
+- vérifier sa compatibilité ;
+- produire un paquet prêt à publier.
+
+L'outil doit fournir des modèles de projets, une documentation API et des exemples.
+Les modules doivent être isolés. Les langages supplémentaires ne seront acceptés
+que si un modèle d'exécution sécurisé et maintenable est défini.
+
+======================================================================
+16. ADMINISTRATION ET PUBLICATION
+======================================================================
+
+Prévoir un tableau de bord administrateur sécurisé permettant :
+- gérer les versions ;
+- publier les annonces ;
+- gérer les canaux stable et bêta ;
+- déployer progressivement une mise à jour ;
+- consulter les erreurs et statistiques agrégées ;
+- suspendre une publication ;
+- publier un correctif ;
+- déclencher un retour arrière ;
+- suivre les retours des utilisateurs.
+
+Les mises à jour doivent pouvoir être annoncées à tous les utilisateurs concernés,
+qu'ils utilisent la version installable ou portable.
+
+Les statistiques doivent être agrégées et limitées au nécessaire. L'accès
+administrateur doit être protégé par authentification forte et journalisation.
+
+======================================================================
+17. ESPACE COMMUNAUTAIRE
+======================================================================
+
+Espace accessible depuis Myvibes :
+- suggestions de fonctionnalités ;
+- signalements de bugs ;
+- commentaires ;
+- votes ;
+- réponses et annonces officielles ;
+- suivi du statut des propositions.
+
+Statuts possibles :
+Reçue, En étude, Acceptée, Planifiée, En développement, Publiée, Refusée.
+
+Prévoir modération, anti-spam, signalement d'abus et règles communautaires.
+Ne pas exposer publiquement les informations personnelles ou les journaux privés.
+
+======================================================================
+18. STATISTIQUES
+======================================================================
+
+Statistiques simples et lisibles :
+- nombre d'écoutes ;
+- durée d'écoute ;
+- morceaux les plus écoutés ;
+- artistes préférés ;
+- tendances quotidiennes, hebdomadaires, mensuelles et annuelles.
+
+Prévoir un tableau de bord avancé facultatif, avec graphiques, classements et
+export. Les statistiques ne doivent pas gêner la lecture ou surcharger l'interface.
+
+======================================================================
+19. ASSISTANT DE PREMIERE CONFIGURATION
+======================================================================
+
+Au premier lancement :
+1. détection matérielle ;
+2. choix du dossier musical ;
+3. détection des périphériques audio ;
+4. choix du profil de performance ;
+5. choix du thème ;
+6. choix de l'arrière-plan ;
+7. préférences de compte et de synchronisation ;
+8. présentation des commandes essentielles.
+
+Chaque étape peut être ignorée. Tous les choix restent modifiables dans les
+paramètres.
+
+======================================================================
+20. INSTALLATION ET VERSION PORTABLE
+======================================================================
+
+Livrer :
+- installateur Windows ;
+- archive ou dossier portable.
+
+Les deux éditions doivent utiliser le même système de versions et de mises à jour.
+Elles doivent préserver leurs données et ne pas se supprimer ou se remplacer
+accidentellement.
+
+Prévoir une migration contrôlée entre portable et installée :
+- détecter les données existantes ;
+- proposer une sauvegarde ;
+- demander confirmation ;
+- conserver les bibliothèques et paramètres ;
+- ne pas déplacer les musiques sans accord explicite.
+
+======================================================================
+21. ARCHITECTURE TECHNIQUE PROPOSEE
+======================================================================
+
+Socle conseillé :
+- C# ;
+- .NET 10 LTS ;
+- WPF/XAML pour l'interface Windows ;
+- architecture MVVM ;
+- CommunityToolkit.Mvvm ;
+- NAudio pour les fonctions audio adaptées ;
+- LibVLCSharp si la lecture vidéo d'arrière-plan est retenue ;
+- TagLibSharp pour les métadonnées ;
+- SQLite pour les données locales ;
+- journalisation structurée ;
+- Inno Setup pour l'installateur.
+
+La version exacte des bibliothèques doit être vérifiée au début du développement.
+Ne pas figer une dépendance obsolète sans test.
+
+Découpage de solution proposé :
+- Myvibes.App : démarrage, fenêtres et navigation ;
+- Myvibes.Core : modèles et interfaces ;
+- Myvibes.Audio : lecture, égaliseur et visualiseur ;
+- Myvibes.Library : scan et métadonnées ;
+- Myvibes.Downloads : recherche, file et téléchargements ;
+- Myvibes.Themes : thèmes et éditeur ;
+- Myvibes.Visuals : arrière-plans et animations ;
+- Myvibes.Sync : compte et synchronisation ;
+- Myvibes.Assistant : fonctions intelligentes ;
+- Myvibes.Updates : installation et mises à jour ;
+- Myvibes.PluginSdk : API et contrats de modules ;
+- Myvibes.Infrastructure : stockage, configuration et services ;
+- Myvibes.Tests : tests unitaires et d'intégration ;
+- Myvibes.Developer : outil externe de création de paquets.
+
+La séparation en projets doit rester proportionnée. Ne pas créer des couches
+inutiles avant que leur besoin soit démontré.
+
+======================================================================
+22. STRUCTURE DE DONNEES
+======================================================================
+
+SQLite local pour :
+- pistes et métadonnées ;
+- artistes, albums et genres ;
+- dossiers surveillés ;
+- playlists ;
+- favoris ;
+- historique ;
+- statistiques ;
+- thèmes et dispositions ;
+- tâches de téléchargement ;
+- paramètres ;
+- versions des modules installés.
+
+Les fichiers audio restent dans les dossiers choisis par l'utilisateur. La base
+locale conserve leurs chemins et métadonnées, pas nécessairement une copie.
+
+Prévoir migrations de base de données versionnées et testées.
+
+======================================================================
+23. TESTS ET QUALITE
+======================================================================
+
+Tests indispensables :
+- lecture de chaque format pris en charge ;
+- changement de thème pendant la lecture ;
+- ajout d'un grand dossier musical ;
+- fichiers aux métadonnées incorrectes ;
+- téléchargement interrompu ;
+- absence d'Internet ;
+- reprise de synchronisation ;
+- paquet de mise à jour invalide ;
+- retour arrière après échec ;
+- migration portable/installée ;
+- consommation mémoire et CPU ;
+- fermeture et redémarrage ;
+- sauvegarde et restauration.
+
+Tests de performance sur la machine de référence :
+HP 250 G7, i3-8130U, Intel UHD 620, 12 Go RAM.
+
+Mesurer les temps de démarrage, l'utilisation mémoire, la charge CPU et la
+fluidité. Ne pas annoncer de chiffres de performance avant de les avoir mesurés.
+
+======================================================================
+24. PLAN DE DEVELOPPEMENT PAR PHASES
+======================================================================
+
+PHASE 0 - AUDIT
+- récupérer le fichier BAT original ;
+- analyser le moteur de recherche et de téléchargement ;
+- inventorier commandes, dépendances, sources et formats ;
+- repérer les limites et les risques ;
+- établir les tests de non-régression.
+
+PHASE 1 - SOCLE
+- solution .NET ;
+- architecture MVVM ;
+- configuration ;
+- journalisation ;
+- base SQLite ;
+- installateur minimal.
+
+PHASE 2 - LECTEUR
+- lecture locale ;
+- file de lecture ;
+- commandes ;
+- métadonnées ;
+- continuité audio.
+
+PHASE 3 - BIBLIOTHEQUE
+- scan des dossiers ;
+- recherche locale ;
+- playlists ;
+- favoris ;
+- historique.
+
+PHASE 4 - MOTEUR DE TELECHARGEMENT
+- intégration autorisée du moteur BAT ;
+- recherche ;
+- profils de qualité ;
+- seuil minimal ;
+- file d'attente ;
+- reprise et historique.
+
+PHASE 5 - THEMES ET VISUELS
+- moteur de thèmes ;
+- thèmes de base ;
+- éditeur visuel ;
+- arrière-plans images et vidéos ;
+- adaptation de performance.
+
+PHASE 6 - AUDIO AVANCE
+- égaliseur ;
+- visualiseur ;
+- effets ;
+- périphériques audio.
+
+PHASE 7 - COMPTES ET CLOUD
+- authentification ;
+- synchronisation ;
+- gestion des conflits ;
+- confidentialité.
+
+PHASE 8 - ASSISTANT ET PAROLES
+- assistant musical ;
+- recommandations ;
+- paroles et informations musicales via sources autorisées.
+
+PHASE 9 - MISES A JOUR ET DEVELOPPEUR
+- format de paquet ;
+- API des modules ;
+- Myvibes Developer ;
+- Update Manager ;
+- signature et retour arrière.
+
+PHASE 10 - ADMINISTRATION ET COMMUNAUTE
+- tableau de bord ;
+- publication progressive ;
+- suggestions ;
+- votes et signalements.
+
+PHASE 11 - FINALISATION
+- tests complets ;
+- optimisation ;
+- documentation ;
+- installateur ;
+- portable ;
+- procédure de sauvegarde et de migration.
+
+======================================================================
+25. DEFINITION DE LA PREMIERE VERSION PUBLIABLE
+======================================================================
+
+La première version ne doit pas essayer de livrer simultanément toute la vision.
+
+Version 1.0 recommandée :
+- lecteur local stable ;
+- bibliothèque ;
+- playlists et favoris ;
+- recherche intégrée au lecteur ;
+- moteur BAT intégré après audit ;
+- centre de téléchargement fonctionnel et légal ;
+- thèmes prédéfinis ;
+- réglages de performance ;
+- installateur et portable ;
+- sauvegarde locale ;
+- journalisation et mises à jour sûres.
+
+Les fonctions cloud, l'assistant avancé, l'éditeur de thèmes complet, les modules
+externes et la communauté peuvent arriver ensuite par mises à jour.
+
+Critère de sortie : aucune perte de données connue, lecture stable, comportement
+correct hors connexion, et tests réussis sur la machine de référence.
+
+======================================================================
+26. ELEMENTS A FOURNIR POUR COMMENCER LE DEVELOPPEMENT REEL
+======================================================================
+
+L'élément indispensable manquant est le fichier BAT original.
+
+Il faut également préciser :
+- les outils disponibles : Visual Studio ou VS Code ;
+- si le moteur BAT utilise yt-dlp, ffmpeg ou d'autres exécutables ;
+- les sources que le moteur utilise et les autorisations associées ;
+- les formats de sortie actuellement pris en charge ;
+- les erreurs connues et les exemples de commandes.
+
+Ne pas inventer le fonctionnement du BAT. Son intégration doit être basée sur
+son vrai contenu et sur des tests.
+
+======================================================================
+27. CRITERES GENERAUX DE REUSSITE
+======================================================================
+
+Myvibes sera considéré comme réussi si :
+- la lecture continue pendant les changements d'interface ;
+- la bibliothèque reste fiable et modifiable ;
+- les qualités audio annoncées sont vérifiables ;
+- le téléchargement respecte les sources et le seuil minimal choisi ;
+- l'application adapte ses effets à la machine ;
+- le mode hors connexion fonctionne ;
+- les données survivent aux mises à jour ;
+- les éditions installable et portable sont maintenues ;
+- les modules ajoutés sont vérifiés et compatibles ;
+- l'utilisateur garde le contrôle de ses données ;
+- les suggestions communautaires peuvent être suivies ;
+- les fonctions avancées ne rendent pas la version de base instable.
+
+FIN DU CAHIER DES CHARGES

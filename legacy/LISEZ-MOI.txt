@@ -1,0 +1,139 @@
+============================================================
+  TÉLÉCHARGEUR MUSICAL - IMMERSION AUDIO
+  Mode d'emploi et fonctionnement
+============================================================
+
+1. CONTENU DE L'ARCHIVE
+-----------------------
+telechargeur-complet.bat      Lanceur principal (point d'entrée de tout le système)
+Immersion.ps1                 Moteur : recherche, analyse des formats, téléchargement,
+                              vérification, rangement, historique, interface
+Sources_Etendues.ps1          Extension : sources de recherche supplémentaires
+Recherche_etendue.bat         Lanceur direct de l'extension
+LISEZ-MOI.txt                 Ce fichier
+README_Sources_Etendues.txt   Détail de l'extension (sources, limites, configuration)
+MODIFICATIONS.txt             Liste exacte de ce qui a été ajouté au .bat d'origine
+RAPPORT_VERIFICATION.txt      Ce qui a été testé, simulé, ou non vérifiable
+Sauvegarde_Originaux\         Fichiers d'origine + SHA256SUMS.txt (retour arrière)
+
+2. INSTALLATION
+---------------
+1. Extrayez TOUT le contenu dans un dossier où vous avez le droit d'écrire
+   (par exemple Documents\Telechargeur). Évitez Program Files.
+2. Gardez les 4 fichiers .bat et .ps1 dans le même dossier.
+3. Double-cliquez sur telechargeur-complet.bat.
+Au premier lancement (connexion Internet nécessaire), il installe yt-dlp et FFmpeg
+dans Telechargeur_Data\bin, puis crée toute l'organisation ci-dessous. Aux lancements
+suivants le démarrage est silencieux ; yt-dlp est mis à jour à chaque lancement.
+Prérequis : Windows 10 ou 11 (Windows PowerShell 5.1, présent par défaut).
+
+3. COMMENT ÇA FONCTIONNE : LES 3 COUCHES
+----------------------------------------
+  telechargeur-complet.bat
+    |-- prépare l'environnement (dossier unique, yt-dlp, FFmpeg, Deno si présent)
+    |-- lance le moteur Immersion.ps1  ......  interface principale
+    |       |-- "Mode classique"  ->  retour à l'ancien menu du .bat
+    |-- MODE CLASSIQUE (ancien menu, conservé) : Audio / Vidéo MP4 / Lot
+            |-- option 6  ->  Recherche étendue (Sources_Etendues.ps1)
+
+Si Immersion.ps1 est absent ou s'arrête de façon inattendue, le .bat bascule
+automatiquement sur le mode classique : vous pouvez toujours télécharger.
+
+4. LE MOTEUR : DE LA RECHERCHE AU FICHIER RANGÉ
+-----------------------------------------------
+Pour chaque morceau, le moteur enchaîne :
+ 1. RECHERCHE   Plusieurs versions du morceau sont cherchées (YouTube, SoundCloud),
+                avec des variantes 8D / Dolby Atmos / spatial en mode Immersion.
+                Les lives, covers, hors-sujet et doublons sont écartés.
+ 2. ANALYSE     Pour chaque version, les flux audio RÉELS sont lus (codec, canaux,
+                fréquence, débit) : jamais d'après le titre.
+ 3. SÉLECTION   Selon le mode choisi (voir 5). Le format retenu et la RAISON du choix
+                sont affichés. Vous confirmez avant le téléchargement.
+ 4. TÉLÉCHARGEMENT  Flux conservé tel quel (sans réencodage), barre de progression,
+                pochette et métadonnées intégrées, console épurée.
+ 5. VÉRIFICATION  Le fichier est décodé en entier avec contrôle des CRC : un fichier
+                corrompu est refusé et n'entre pas dans la bibliothèque. Le format
+                affiché est celui lu par FFprobe (source de vérité).
+ 6. RANGEMENT   Musique\Artiste\Album (ou Singles)\NN - Titre.ext
+                Un titre déjà présent dans un format équivalent ou meilleur n'est pas
+                retéléchargé. Collision de nom : le format est ajouté entre crochets.
+ 7. HISTORIQUE  Journal des téléchargements, notification Windows discrète (optionnelle).
+
+5. LES QUATRE MODES DE QUALITÉ
+------------------------------
+Immersion maximale  Flux réellement spatiaux d'abord (multicanal 5.1/7.1, et Dolby
+                    Atmos, 360 Reality Audio, DTS:X s'ils sont réellement présents),
+                    puis les versions 8D/binaural DÉCLARÉES (désactivables), puis le
+                    sans perte, puis la meilleure version stéréo.
+Lossless            Sans perte d'abord (FLAC, ALAC, WAV). Jamais de conversion factice.
+Haute qualité       Meilleur flux natif, sans réencodage, stéréo de préférence.
+Manuel              Vous choisissez parmi toutes les versions trouvées.
+Le script ne réduit jamais la qualité pour gagner de la place. Si aucune version
+spatiale n'existe, il propose la meilleure version réellement disponible.
+
+6. HONNÊTETÉ SUR LES FORMATS
+----------------------------
+Les sources accessibles sans contourner de protection (YouTube, SoundCloud) ne
+proposent pas de Dolby Atmos, de Sony 360 Reality Audio ni de DTS:X. Ces formats se
+trouvent surtout sur des services protégés par DRM, que ce système ne contourne pas.
+Ce qui est réellement détecté : flux multicanal, codecs E-AC-3 / TrueHD / DTS / MPEG-H
+s'ils existent, fichiers sans perte fournis par l'artiste sur SoundCloud, et la
+meilleure version stéréo disponible (souvent de l'ordre de 130 à 160 kbps sur YouTube).
+Une mention "Dolby Atmos" ou "8D" dans un titre n'est jamais prise pour une preuve.
+Les versions "8D" sont des effets ajoutés par des tiers sur du stéréo.
+Pour du vrai sans perte ou de l'Atmos : achats de fichiers sans DRM, ou applications
+des services (sans fichier exportable). L'option "Analyser le format réel d'un fichier"
+du menu vous dit ce que contient un fichier que vous possédez.
+
+7. LA RECHERCHE ÉTENDUE (EXTENSION)
+-----------------------------------
+Lancement : Recherche_etendue.bat, ou mode classique > option 6.
+Elle interroge le moteur existant, puis des sources supplémentaires, et rassemble tout
+dans un seul écran (plateforme, type, vérification, action, lien direct) :
+ - Apple Music (API publique officielle) ;
+ - YouTube : variantes 8D / Atmos / Hi-Res, votre page "8D Audio Full Album", chaîne 8D Tunes ;
+ - Bandcamp : pistes de deux albums ; recherche en lien (le site refuse l'accès automatisé) ;
+ - TIDAL, Amazon Music, Qobuz, Spotify : liens (pas de recherche publique sans compte).
+Entrée : télécharge via le moteur existant si c'est autorisé, sinon ouvre la page
+officielle. Streaming ou achat : jamais de fausse option de téléchargement.
+Détails et limites : README_Sources_Etendues.txt.
+
+8. ORGANISATION DES DOSSIERS (créée automatiquement)
+----------------------------------------------------
+Telechargeur_Data\
+  bin\        yt-dlp.exe, ffmpeg.exe, ffprobe.exe
+  Musique\    bibliothèque rangée par Artiste et Album
+  Videos\     vidéos du mode classique
+  Config\     reglages.json, historique.jsonl, et les 3 fichiers de l'extension
+  Logs\       journaux détaillés (erreurs complètes)
+  Temp\       zone de travail, vidée automatiquement
+  liens_a_telecharger.txt   lot : une URL ou un titre par ligne, # pour commenter
+  README.txt                aide générée par le .bat
+Les anciens dossiers (Musique_ytdlp, Videos_ytdlp) sont migrés automatiquement.
+
+9. UTILISATION RAPIDE
+---------------------
+ - Interface principale : flèches + Entrée, chiffres 1 à 9, Échap pour revenir.
+ - Rechercher un morceau : saisissez "Artiste - Titre", choisissez le mode, vérifiez la
+   proposition (format retenu + raison), Entrée pour télécharger.
+ - Lot : éditez liens_a_telecharger.txt puis "Télécharger le lot".
+ - Auto-test du moteur : powershell -File Immersion.ps1 -SelfTest
+ - Auto-test de l'extension : powershell -File Sources_Etendues.ps1 -SelfTest
+
+10. LIMITES À CONNAÎTRE
+-----------------------
+ - Les .bat n'ont pas pu être exécutés sur Windows lors de la conception, et les tests
+   PowerShell ont été faits sous PowerShell 7 : testez quelques téléchargements d'abord.
+ - Les connecteurs réseau de l'extension n'ont pas été testés en conditions réelles.
+ - Le WAV brut n'a pas de somme de contrôle : seule sa structure est vérifiée.
+ - Détail complet : RAPPORT_VERIFICATION.txt.
+
+11. RETOUR ARRIÈRE
+------------------
+Les originaux sont dans Sauvegarde_Originaux (empreintes dans SHA256SUMS.txt).
+
+12. DROITS D'AUTEUR
+-------------------
+Ne téléchargez que des contenus que vous avez le droit de copier, ou dont le
+téléchargement est autorisé par leur titulaire et par les conditions du service.
+Aucun DRM, abonnement, authentification ou limitation n'est contourné.

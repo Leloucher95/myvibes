@@ -1,0 +1,81 @@
+LISTE DES MODIFICATIONS
+=======================
+Date : 2026-11-28
+
+1. FICHIERS INCHANGÉS (octet pour octet)
+----------------------------------------
+Immersion.ps1
+  SHA256 : ade9b161d393716afa47e40228972beff9d144347068d205501e6c1baff870d5
+  Identique à Sauvegarde_Originaux\Immersion.ps1.ORIGINAL : OUI
+
+2. FICHIER MODIFIÉ PAR INSERTION UNIQUEMENT : telechargeur-complet.bat
+-----------------------------------------------------------------------
+  Avant (original sauvegardé) : 694 lignes
+  Après                       : 714 lignes
+  Lignes supprimées ou modifiées : 0
+  Lignes ajoutées                : 20
+
+  Les lignes ajoutées, et uniquement elles :
+
+  --- Extrait de diff (contexte d'une ligne) ---
+  @@ -179,2 +179,3 @@
+   echo    [5] Retour à l'interface immersive
+  +echo    [6] Recherche étendue  [nouvelles sources]
+   echo.
+  @@ -187,2 +188,3 @@
+   if "%REP%"=="5" goto retour_moteur
+  +if "%REP%"=="6" goto ext_sources
+   goto menu_principal
+  @@ -695 +697,19 @@
+   
+  +rem ============================================================================
+  +rem  RECHERCHE ETENDUE [ajout] : module independant Sources_Etendues.ps1
+  +rem  Insertion additive : aucune ligne preexistante n'a ete modifiee.
+  +rem ============================================================================
+  +:ext_sources
+  +if not exist "%SCRIPT_DIR%\Sources_Etendues.ps1" goto ext_absent
+  +set "DENOARG="
+  +if defined JSRT set "DENOARG=-Deno"
+  +powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\Sources_Etendues.ps1" -DataDir "%DATA_DIR%" -YtDlp "%YTDLP%" -FfDir "%FFDIR%" %DENOARG%
+  +goto menu_principal
+  +
+  +:ext_absent
+  +echo.
+  +echo  [!] Module introuvable : "%SCRIPT_DIR%\Sources_Etendues.ps1"
+  +echo      Placez Sources_Etendues.ps1 à côté de ce script.
+  +timeout /t 3 /nobreak >nul
+  +goto menu_principal
+  +
+
+  Détail :
+  a) Menu classique : 1 ligne affichant l'option "[6] Recherche étendue".
+  b) Dispatch du menu : 1 ligne  if "%REP%"=="6" goto ext_sources
+  c) Fin du fichier : un bloc (étiquettes :ext_sources et :ext_absent) qui lance le
+     module Sources_Etendues.ps1 puis revient au menu classique.
+  Les options 1 à 5 ne sont ni renumérotées, ni déplacées, ni modifiées. Le texte
+  d'invite "Votre choix [1-5]" est volontairement laissé tel quel.
+
+3. NOUVEAUX FICHIERS
+--------------------
+Sources_Etendues.ps1     1021 lignes  Module indépendant (connecteurs, fusion, interface)
+Recherche_etendue.bat    83 lignes  Lanceur direct du module
+README_Sources_Etendues.txt, MODIFICATIONS.txt, RAPPORT_VERIFICATION.txt
+Sauvegarde_Originaux\   Copie des originaux + SHA256SUMS.txt
+À l'exécution (Telechargeur_Data\Config) : sources_etendues.json,
+cache_sources_etendues.json, historique_recherches_etendues.jsonl
+
+4. CE QUI N'A PAS ÉTÉ TOUCHÉ
+----------------------------
+Commandes yt-dlp et FFmpeg, paramètres et qualités de téléchargement, dossiers
+(Telechargeur_Data, Musique, Videos, bin, Config, Logs, Temp), noms de fichiers,
+menus et options historiques, recherche par titre ou URL, modes Immersion / Lossless /
+Haute qualité / Manuel, lot, playlists, historique, réglages, vérification d'intégrité.
+Le module appelle les fonctions du moteur existant en lecture seule (chargement avec
+-NoMain) ; aucune fonction du moteur n'est redéfinie (0 collision de noms vérifiée).
+
+5. SAUVEGARDES
+--------------
+Sauvegarde_Originaux\telechargeur-complet.bat.ORIGINAL           276bd0fe92a20b9bd5cb52c18b33dd70c8a21d3b0d964f7126a1f55a1f300fc1
+Sauvegarde_Originaux\Immersion.ps1.ORIGINAL                      ade9b161d393716afa47e40228972beff9d144347068d205501e6c1baff870d5
+Sauvegarde_Originaux\telechargeur-complet.v1-644lignes.bat.ORIGINAL  7273f23c9ffd62e8e8d86d8ec15f87eef8882966314ba9741331933332e82c40
+(Le dernier est la toute première version que vous aviez envoyée.)

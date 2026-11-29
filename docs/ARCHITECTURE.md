@@ -1,0 +1,204 @@
+# Myvibes — Architecture technique
+
+Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
+(C# / WPF) : la vision, les principes et le périmètre de la v1.0 restent ceux du cahier.
+
+## 1. Stack retenue
+
+| Couche | Choix | Version vérifiée le 29/11/2026 |
+|---|---|---|
+| Shell applicatif | **Tauri 2** (stable) | `@tauri-apps/api` 2.13 — Tauri 3 est en alpha : exclu |
+| Interface | **Svelte 5** (runes) + TypeScript + Vite, en SPA (pas de SvelteKit) | svelte 5.59, vite 8.4 |
+| Composants accessibles | **bits-ui** (headless : comportement + accessibilité, zéro style imposé) | 2.22 |
+| Icônes | `@lucide/svelte` | 1.84 |
+| Décodage audio | `symphonia` (MP3, FLAC, WAV, AAC/M4A, OGG Vorbis) + `opus` (libopus) | 0.6.1 / 0.4.0 |
+| Sortie audio | `cpal` (WASAPI) | 0.18.2 |
+| Spectre / visualiseur | `rustfft` | 6.4.1 |
+| Base locale | SQLite via `rusqlite` (feature `bundled`) | 0.43 |
+| Tags | `lofty` | 0.25.5 |
+| Surveillance dossiers | `notify` | 9.0 |
+| Touches multimédia / panneau média Windows | `souvlaki` | 0.9.3 |
+| Mises à jour signées | `tauri-plugin-updater` **branche 2.x** | — |
+| Modules isolés (phase 9) | `wasmtime` | 51 |
+| Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
+
+Les versions sont relues au moment du `cargo add` / `pnpm add` ; rien n'est figé sans test.
+
+## 2. Découpage
+
+```
+myvibes/
+  src-tauri/            binaire Tauri : fenêtres, commandes IPC, événements
+    src/audio/          moteur audio (thread dédié), EQ, FFT
+    src/library/        scan, tags, SQLite, migrations
+    src/downloads/      pilotage yt-dlp / ffmpeg   (phase 4)
+  ui/
+    src/lib/tokens/     design tokens + thèmes
+    src/lib/ui/         composants maison (sur bits-ui)
+    src/lib/widgets/    widgets du tableau de bord
+    src/lib/layout/     grille + mode édition
+    src/routes/         écrans
+  themes/               10 thèmes de départ (JSON + assets)
+  docs/
+```
+
+Un seul crate Rust en v1.0, découpé en modules. On passe en workspace multi-crates
+seulement quand un module doit être réutilisé ailleurs (Myvibes Developer, phase 9).
+
+## 3. Règle d'or : l'audio ne dépend jamais de l'interface
+
+```
+ UI (WebView2)                      Rust (processus principal)
+ ┌──────────────┐  invoke("play")   ┌────────────────────────────┐
+ │ Svelte       │ ────────────────▶ │ commandes Tauri            │
+ │              │                   │    │ canal (crossbeam)      │
+ │              │ ◀──── événements  │    ▼                       │
+ │              │  état ~10 Hz      │ thread audio : symphonia → │
+ │              │  FFT ~30 Hz       │   EQ → cpal (WASAPI)       │
+ └──────────────┘  (Channel)        └────────────────────────────┘
+```
+
+- Le thread audio possède le décodeur et le flux de sortie ; il ne reçoit que des
+  messages (`Play`, `Pause`, `Seek`, `SetEq`…). Il ne bloque jamais sur l'UI.
+- La source de vérité de la lecture est Rust. L'UI affiche ce qu'elle reçoit :
+  aucune progression simulée (exigence du cahier, §3).
+- Conséquence : on peut **recharger toute la WebView** (changement de thème lourd,
+  plantage JS) sans couper la musique. C'est le test n°1 de chaque phase.
+- Scan, téléchargements et synchro tournent sur des tâches `tokio` séparées.
+
+## 4. Interface : comment garder le contrôle total
+
+« Contrôle entier » vaut à deux niveaux : **nous** contrôlons chaque pixel (pas de
+framework visuel imposé), et **l'utilisateur** contrôle l'apparence et la disposition.
+
+### 4.1 Design tokens — une seule source pour tout le style
+
+Tout le CSS de l'app lit des variables ; aucune couleur ni taille en dur dans un composant.
+
+```css
+:root {
+  --c-bg; --c-surface; --c-surface-2; --c-text; --c-text-dim;
+  --c-accent; --c-accent-text; --c-danger; --c-focus;
+  --radius-s; --radius-m; --radius-l;
+  --space-1 … --space-6;
+  --font-ui; --font-display; --font-size-base;
+  --blur;                 /* 0 désactive le glassmorphism */
+  --surface-opacity;
+  --motion-speed;         /* multiplicateur ; 0 = aucune animation */
+  --shadow;
+}
+```
+
+Un thème n'est **que des données** : il fixe ces variables, un arrière-plan et une
+disposition par défaut. Le chargeur valide le JSON puis écrit les variables sur `:root`.
+Changer de thème = remplacer des variables : instantané, sans rechargement.
+
+### 4.2 Format de thème (déclaratif, aucun script)
+
+```json
+{
+  "id": "cyberpunk", "name": "Cyberpunk", "version": 1,
+  "tokens": { "c-bg": "#0b0614", "c-accent": "#ff2a6d", "blur": "12px" },
+  "background": { "type": "video", "src": "bg.webm", "fallback": "bg.webp" },
+  "layout": "default"
+}
+```
+
+Validation côté Rust avant application :
+- uniquement des clés de tokens connues, valeurs filtrées par type (couleur, longueur,
+  nombre) — **pas de CSS libre**, donc pas d'injection ni d'`url()` vers l'extérieur ;
+- assets uniquement depuis le dossier du thème (chemins canonisés, `..` refusé) ;
+- contraste texte/fond calculé : avertissement sous 4.5:1 (WCAG AA).
+
+La CSP Tauri interdit tout script et toute ressource distante.
+
+### 4.3 Composants maison sur bits-ui
+
+bits-ui fournit le comportement (clavier, focus, ARIA) de Menu, Dialog, Slider,
+Tooltip, Tabs, Select, ContextMenu ; nous écrivons 100 % du style avec les tokens.
+Liste des composants v1 : `Button`, `IconButton`, `Slider` (volume, seek, EQ),
+`Menu`, `ContextMenu`, `Dialog`, `Tooltip`, `Tabs`, `Select`, `Toggle`, `Toast`,
+`VirtualList` (maison : bibliothèque de 50 000 titres à 60 fps).
+
+Une page interne `/dev/galerie` affiche chaque composant dans chacun des 10 thèmes :
+c'est notre outil de contrôle visuel avant chaque livraison.
+
+### 4.4 Disposition : grille de widgets éditable
+
+- Accueil = grille CSS de 12 colonnes ; chaque widget a `{id, x, y, w, h, visible}`.
+- Bouton « Modifier la disposition » : poignées de déplacement/redimensionnement en
+  pointer events, aimantation à la grille, **et** au clavier (flèches = déplacer,
+  Maj+flèches = redimensionner) pour l'accessibilité.
+- Prévisualisation avant application, annuler/rétablir, plusieurs dispositions
+  enregistrées, « revenir au défaut ». Stockage en SQLite.
+- Widgets v1 : lecteur, file d'attente, récents, playlists, favoris, artistes/albums,
+  visualiseur, statistiques simples, raccourcis.
+
+### 4.5 Fenêtre
+
+- Fenêtre sans bordure (`decorations: false`) avec barre de titre maison : le look est
+  entièrement à nous.
+  Limite connue : le survol du bouton « agrandir » n'ouvre pas les Snap Layouts de
+  Windows 11 ; Win+flèches et le glisser vers les bords fonctionnent.
+- Mini-lecteur = seconde fenêtre Tauri, toujours au premier plan, même moteur audio.
+- Zone de notification + panneau média Windows (souvlaki) + touches multimédia.
+
+### 4.6 Contrôle par l'utilisateur
+
+- Palette de commandes (Ctrl+K) : toute action de l'app y est accessible.
+- Raccourcis clavier tous réassignables.
+- Réglages : thème, tokens individuels (éditeur de thème = formulaire sur les tokens
+  avec aperçu en direct), disposition, profil de performance.
+
+### 4.7 Performance sur la machine de référence (i3-8130U, UHD 620)
+
+- Classe sur `<html>` : `perf-eco` / `perf-equilibre` / `perf-immersif`.
+  - Éco : `--blur: 0`, `--motion-speed: 0`, fond image fixe, visualiseur 15 fps.
+  - Équilibré : flou léger, fond vidéo en 720p, visualiseur 30 fps.
+  - Immersif : tout activé.
+- Rétrogradation automatique : mesure du temps de frame (`requestAnimationFrame`) ;
+  au-delà de 25 ms en moyenne sur 3 s, on descend d'un cran dans l'ordre du cahier
+  (§8 : animations → vidéo → effets → suspension → avertissement).
+- Fenêtre réduite ou cachée : vidéo en pause, visualiseur arrêté, flux FFT coupé.
+- `prefers-reduced-motion` respecté.
+- Budget à mesurer en phase 1 (pas de chiffre annoncé avant) : démarrage, RAM
+  WebView2 avec fond vidéo, CPU au repos pendant la lecture.
+
+### 4.8 Accessibilité
+
+Navigation complète au clavier, focus toujours visible (`--c-focus`), contrastes
+vérifiés à la validation des thèmes, libellés ARIA sur tous les boutons icônes,
+tailles de cible ≥ 32 px.
+
+## 5. Données
+
+SQLite unique dans le dossier de données (`%APPDATA%\Myvibes` en installé,
+`.\data` à côté de l'exe en portable — détecté par la présence d'un fichier
+`portable.flag`). Migrations versionnées et testées dès la phase 1.
+Les fichiers audio ne sont jamais déplacés ni copiés sans accord explicite.
+
+## 6. Moteur de téléchargement existant
+
+Phase 0 : lecture complète de `Immersion.ps1`, `Sources_Etendues.ps1` et du `.bat`,
+inventaire des appels yt-dlp/ffmpeg, et exécution de leurs auto-tests
+(`-SelfTest`) sous Windows PowerShell 5.1.
+Phase 4 : port en Rust de la logique (recherche, analyse des flux réels, sélection
+par profil et seuil, vérification ffprobe, rangement, historique). Les 50 + 40
+auto-tests existants deviennent nos tests de non-régression.
+Règle conservée : jamais d'étiquette « Atmos » / « Hi-Res » sans preuve lue dans
+le flux ; aucun contournement de DRM, d'authentification ou d'abonnement.
+
+## 7. Ordre de travail v1.0
+
+| Phase | Livrable vérifiable |
+|---|---|
+| 0 Audit | Rapport sur les scripts + auto-tests exécutés sous Windows |
+| 1 Socle | App Tauri vide, tokens, 1 thème, fenêtre maison, SQLite + migrations, logs, mesure RAM/CPU |
+| 2 Lecteur | Lecture des 7 formats, file, seek, volume, touches multimédia ; test « recharger la WebView sans coupure » |
+| 3 Bibliothèque | Scan incrémental, VirtualList, recherche, playlists, favoris, historique |
+| 4 Téléchargements | Port du moteur, file d'attente, profils de qualité, seuil minimal |
+| 5 Thèmes et visuels | 10 thèmes, galerie, grille de widgets éditable, profils de perf |
+| 6 Audio avancé | EQ, visualiseur réel, choix du périphérique |
+| 11 Finalisation | Installateur NSIS, portable, mises à jour signées, sauvegarde |
+
+Phases 7 à 10 (cloud, assistant, modules WASM, admin, communauté) : après la v1.0.
