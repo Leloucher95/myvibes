@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
+import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
 
 export interface Background { type: "generated" | "image" | "video"; src: string; fallback?: string | null; tint?: string | null }
 export interface Theme { id: string; name: string; version: number; tokens: Record<string, string>; background: Background }
@@ -47,7 +48,12 @@ export const look = $state({
   /** 0 = nothing reduced; n = first n DEGRADE_STEPS applied. */
   degrade: 0,
   previewing: false,
+  /** Effects the user allows (capped by the profile, see effectiveFx). */
+  fx: { ...DEFAULT_FX } as FxToggles,
 });
+
+/** Effects applied right now. */
+export const fxNow = () => effectiveFx(look.profile, look.degrade, look.fx);
 
 export const active = () => look.themes.find((t) => t.id === look.activeId) ?? null;
 
@@ -62,7 +68,7 @@ function applyProfile() {
   const html = document.documentElement;
   html.classList.remove("perf-eco", "perf-equilibre", "perf-immersif");
   html.classList.add(`perf-${look.profile}`);
-  html.classList.toggle("no-blur", look.profile === "eco" || look.degrade >= 3);
+  html.classList.toggle("no-blur", !fxNow().blur);
 }
 
 export async function setTheme(id: string, persist = true) {
@@ -78,6 +84,21 @@ export async function setProfile(choice: Profile | "auto") {
   look.degrade = 0;
   applyProfile();
   await setSetting("perf.profile", choice);
+}
+
+export async function setFx(t: FxToggles) {
+  look.fx = { ...t };
+  applyProfile();
+  await setSetting("fx.toggles", JSON.stringify(t));
+}
+
+function parseFx(raw: string | null): FxToggles {
+  try {
+    const v = JSON.parse(raw ?? "");
+    return { video: v.video !== false, animations: v.animations !== false, blur: v.blur !== false };
+  } catch {
+    return { ...DEFAULT_FX };
+  }
 }
 
 export function resetDegrade() {
@@ -121,6 +142,7 @@ export async function initAppearance() {
   const choice = ((await getSetting("perf.profile")) ?? "auto") as Profile | "auto";
   look.profileChoice = choice;
   look.profile = choice === "auto" ? detectProfile() : choice;
+  look.fx = parseFx(await getSetting("fx.toggles"));
   applyProfile();
   const id = (await getSetting("theme.active")) ?? "live-wallpaper";
   await setTheme(look.themes.some((t) => t.id === id) ? id : "", false);

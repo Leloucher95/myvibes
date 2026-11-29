@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { look, active, backgroundUrl, fallbackUrl, degradeOnce } from "./appearance.svelte";
+  import { look, active, backgroundUrl, fallbackUrl, degradeOnce, fxNow } from "./appearance.svelte";
 
   const theme = $derived(active());
   const bg = $derived(theme?.background ?? { type: "generated" as const, src: "none", tint: null });
-  const still = $derived(look.profile === "eco" || look.degrade >= 4);
-  const videoOff = $derived(still || look.degrade >= 2);
-  const fps = $derived(look.profile === "immersif" && look.degrade === 0 ? 60 : 30);
+  const fx = $derived(fxNow());
+  const still = $derived(!fx.animate);
+  const videoOff = $derived(!fx.video);
+  const fps = $derived(fx.fps);
 
   let canvas = $state<HTMLCanvasElement>();
   let video = $state<HTMLVideoElement>();
