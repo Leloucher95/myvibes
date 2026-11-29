@@ -61,5 +61,5 @@ qui n'a pas été mesuré.
 - Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
 - Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
-- Données de l'app : `%APPDATA%pp.myvibes.desktop` (ou `data\` à côté de l'exe si
-  `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%pp.myvibes.desktop\logs`.
+- Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si
+  `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%\app.myvibes.desktop\logs`.
