@@ -1,5 +1,6 @@
 import { player } from "./api";
 import { ps } from "./player.svelte";
+import { ui } from "./uiState.svelte";
 
 function typing(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
@@ -10,6 +11,11 @@ function typing(e: KeyboardEvent) {
 export function handleShortcut(e: KeyboardEvent) {
   if (typing(e) || e.defaultPrevented) return;
   const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.shiftKey && e.key.toLowerCase() === "m") {
+    e.preventDefault();
+    ui.perfOpen = !ui.perfOpen;
+    return;
+  }
   if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
     e.preventDefault();
     player({ type: "toggle" });

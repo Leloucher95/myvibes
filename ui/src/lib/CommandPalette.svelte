@@ -49,6 +49,7 @@
     { id: "repeat", group: "Lecture", label: "Changer le mode de répétition", run: () => player({ type: "repeat", mode: ({ off: "all", all: "one", one: "off" } as const)[ps.repeat] }) },
     { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
     { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; } },
+    { id: "perf", group: "Réglages", label: "Afficher les mesures de performance (Ctrl+Maj+M)", keywords: ["fps", "cpu", "memoire", "ram", "processeur", "performance"], run: () => (ui.perfOpen = !ui.perfOpen) },
     { id: "lyrics", group: "Lecture", label: "Afficher les paroles", keywords: ["paroles", "lyrics", "karaoke", "lrc"], run: () => { ui.lyricsOpen = true; ui.queueOpen = false; } },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
     ...settings.map(([anchor, label, keywords]) => ({ id: `set-${anchor}`, group: "Réglages", label, keywords, run: () => openSetting(anchor) })),

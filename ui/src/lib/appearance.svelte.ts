@@ -50,6 +50,8 @@ export const look = $state({
   previewing: false,
   /** Effects the user allows (capped by the profile, see effectiveFx). */
   fx: { ...DEFAULT_FX } as FxToggles,
+  /** Frames per second the background actually drew in its last measured window (0 = still). */
+  bgFps: 0,
 });
 
 /** Effects applied right now. */

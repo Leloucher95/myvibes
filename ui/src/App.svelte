@@ -5,6 +5,7 @@
   import PlayerBar from "./lib/PlayerBar.svelte";
   import QueuePanel from "./lib/QueuePanel.svelte";
   import LyricsPanel from "./lib/LyricsPanel.svelte";
+  import PerfOverlay from "./lib/PerfOverlay.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
   import Library from "./lib/views/Library.svelte";
@@ -76,6 +77,7 @@
   </div>
   <PlayerBar />
   <Toasts />
+  {#if ui.perfOpen}<PerfOverlay />{/if}
 </div>
 <CommandPalette bind:open={paletteOpen} />
 

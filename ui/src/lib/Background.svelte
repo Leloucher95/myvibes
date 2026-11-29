@@ -155,6 +155,7 @@
     const draw = (now: number) => scene(ctx, c.width, c.height, (now / 1000) * speed, tint.slice(0, 7), accent.slice(0, 7));
 
     if (still || hidden) {
+      look.bgFps = 0;
       draw(20_000);
       return () => removeEventListener("resize", resize);
     }
@@ -177,6 +178,7 @@
       // Measured on draw cost, not on frame rate: Chromium throttles frames of occluded or
       // background windows, which would look like a slow PC.
       if (now - windowStart > 3000) {
+        look.bgFps = Math.round((frames * 1000) / (now - windowStart));
         const slow = !document.hidden && frames > 0 && drawTime / frames > budget * 0.5;
         drawTime = 0;
         slowWindows = slow ? slowWindows + 1 : 0;
