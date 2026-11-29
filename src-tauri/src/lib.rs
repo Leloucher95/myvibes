@@ -1,14 +1,20 @@
+mod audio;
 mod db;
+mod media_keys;
 mod paths;
 
-use serde::Serialize;
+use audio::queue::QueueItem;
+use audio::{Cmd, Engine, Event, Status};
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use std::sync::Mutex;
-use tauri::Manager;
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+use tauri::{AppHandle, Emitter, Manager};
 
 pub struct AppState {
     pub db: Mutex<rusqlite::Connection>,
     pub data_dir: PathBuf,
+    pub engine: Engine,
 }
 
 pub type CmdResult<T> = Result<T, String>;
@@ -26,7 +32,7 @@ struct AppInfo {
 }
 
 #[tauri::command]
-async fn app_info(app: tauri::AppHandle, state: tauri::State<'_, AppState>) -> CmdResult<AppInfo> {
+async fn app_info(app: AppHandle, state: tauri::State<'_, AppState>) -> CmdResult<AppInfo> {
     Ok(AppInfo {
         version: app.package_info().version.to_string(),
         data_dir: state.data_dir.display().to_string(),
@@ -46,17 +52,103 @@ async fn set_setting(key: String, value: String, state: tauri::State<'_, AppStat
     db::set_setting(&db, &key, &value).map_err(err)
 }
 
+/// Single entry point for every playback command (see `audio::Cmd` for the JSON shape).
+#[tauri::command]
+async fn player(cmd: Cmd, state: tauri::State<'_, AppState>) -> CmdResult<()> {
+    if let Cmd::Volume { value } = &cmd {
+        let db = state.db.lock().map_err(err)?;
+        db::set_setting(&db, "player.volume", &value.to_string()).map_err(err)?;
+    }
+    state.engine.send(cmd);
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize)]
+struct SavedQueue {
+    items: Vec<QueueItem>,
+    index: Option<usize>,
+}
+
+/// Bridges engine events to the UI, the database (history, resume point) and media keys.
+type Keys = Arc<Mutex<Option<media_keys::MediaKeys>>>;
+
+fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
+    let conn = Mutex::new(db::open(&db_path).expect("open events db"));
+    let last_save = Mutex::new(Instant::now());
+    Box::new(move |ev| match ev {
+        Event::State(s) => {
+            let _ = app.emit("player://state", &s);
+            if let Some(k) = keys.lock().unwrap().as_mut() {
+                k.update(&s);
+            }
+            let mut last = last_save.lock().unwrap();
+            if s.status != Status::Playing || last.elapsed().as_secs() >= 5 {
+                *last = Instant::now();
+                let resume = serde_json::json!({ "index": s.index, "position": s.position });
+                if let Ok(c) = conn.lock() {
+                    let _ = db::set_setting(&c, "player.resume", &resume.to_string());
+                }
+            }
+        }
+        Event::Queue { items, index } => {
+            let saved = SavedQueue { items, index };
+            if let (Ok(c), Ok(json)) = (conn.lock(), serde_json::to_string(&saved)) {
+                let _ = db::set_setting(&c, "player.queue", &json);
+            }
+            let _ = app.emit("player://queue", &saved);
+        }
+        Event::Played { track_id, listened } => {
+            if let Ok(c) = conn.lock() {
+                let _ = c.execute(
+                    "INSERT INTO plays(track_id, played_at, listened) VALUES (?1, ?2, ?3)",
+                    rusqlite::params![track_id, db::now(), listened],
+                );
+            }
+            let _ = app.emit("library://played", track_id);
+        }
+        Event::Error(msg) => {
+            let _ = app.emit("player://error", msg);
+        }
+    })
+}
+
+/// Puts the last queue back, paused at the last position ("reprise de lecture").
+fn restore_queue(conn: &rusqlite::Connection, engine: &Engine) {
+    let Some(saved) = db::get_setting(conn, "player.queue").and_then(|s| serde_json::from_str::<SavedQueue>(&s).ok())
+    else {
+        return;
+    };
+    let resume: serde_json::Value = db::get_setting(conn, "player.resume")
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let start = resume["index"].as_u64().map(|i| i as usize).or(saved.index).unwrap_or(0);
+    let position = resume["position"].as_f64().unwrap_or(0.0);
+    if !saved.items.is_empty() {
+        engine.send(Cmd::SetQueue { items: saved.items, start, play: false, position });
+    }
+}
+
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let data_dir = paths::data_dir(&app.path().app_data_dir()?);
     std::fs::create_dir_all(&data_dir)?;
     // Covers and theme assets live under the data dir, which may be the portable folder.
     app.asset_protocol_scope().allow_directory(&data_dir, true)?;
 
-    let mut conn = db::open(&data_dir.join("myvibes.db"))?;
+    let db_path = data_dir.join("myvibes.db");
+    let mut conn = db::open(&db_path)?;
     db::migrate(&mut conn)?;
     log::info!("Myvibes {} started, data dir {}", app.package_info().version, data_dir.display());
 
-    app.manage(AppState { db: Mutex::new(conn), data_dir });
+    let volume = db::get_setting(&conn, "player.volume").and_then(|v| v.parse().ok()).unwrap_or(0.8);
+    let keys: Keys = Default::default();
+    let engine = Engine::spawn(event_sink(app.handle().clone(), db_path, keys.clone()), volume);
+    // SMTC must be bound to the window from the UI thread; setup runs there.
+    if let Some(w) = app.get_webview_window("main") {
+        *keys.lock().unwrap() = media_keys::MediaKeys::new(&w, engine.clone());
+    }
+    restore_queue(&conn, &engine);
+
+    app.manage(AppState { db: Mutex::new(conn), data_dir, engine });
     Ok(())
 }
 
@@ -71,7 +163,7 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
-        .invoke_handler(tauri::generate_handler![app_info, get_setting, set_setting])
+        .invoke_handler(tauri::generate_handler![app_info, get_setting, set_setting, player])
         .run(tauri::generate_context!())
         .expect("error while running Myvibes");
 }

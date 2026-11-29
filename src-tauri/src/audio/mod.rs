@@ -1,0 +1,497 @@
+//! Audio engine. Runs on its own thread and only talks through messages, so the UI
+//! (WebView) can reload or hang without ever interrupting playback.
+pub mod queue;
+pub mod source;
+
+use queue::{Queue, QueueItem, Repeat};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use serde::{Deserialize, Serialize};
+use source::FileSource;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
+
+/// Commands accepted by the engine. Also the JSON shape sent by the UI:
+/// `{ "type": "seek", "secs": 12.5 }`.
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Cmd {
+    SetQueue {
+        items: Vec<QueueItem>,
+        start: usize,
+        play: bool,
+        #[serde(default)]
+        position: f64,
+    },
+    Append { items: Vec<QueueItem> },
+    PlayNext { items: Vec<QueueItem> },
+    Remove { index: usize },
+    Move { from: usize, to: usize },
+    Jump { index: usize },
+    Play,
+    Pause,
+    Toggle,
+    Next,
+    Prev,
+    Seek { secs: f64 },
+    SeekBy { secs: f64 },
+    Volume { value: f32 },
+    Mute { muted: bool },
+    Shuffle { on: bool },
+    Repeat { mode: Repeat },
+    Stop,
+    /// Re-emit full state and queue (e.g. after the UI reloaded).
+    Snapshot,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Stopped,
+    Playing,
+    Paused,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerState {
+    pub status: Status,
+    pub position: f64,
+    pub duration: f64,
+    pub volume: f32,
+    pub muted: bool,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+    pub index: Option<usize>,
+    pub current: Option<QueueItem>,
+    pub device_ok: bool,
+}
+
+pub enum Event {
+    State(PlayerState),
+    Queue { items: Vec<QueueItem>, index: Option<usize> },
+    /// A track was listened to long enough to count as a play (stats/history).
+    Played { track_id: i64, listened: f64 },
+    Error(String),
+}
+
+pub type Emit = Box<dyn Fn(Event) + Send>;
+
+#[derive(Clone)]
+pub struct Engine {
+    tx: Sender<Cmd>,
+}
+
+impl Engine {
+    pub fn spawn(emit: Emit, volume: f32) -> Engine {
+        let (tx, rx) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("audio".into())
+            .spawn(move || Worker::new(emit, volume).run(rx))
+            .expect("spawn audio thread");
+        Engine { tx }
+    }
+
+    pub fn send(&self, cmd: Cmd) {
+        // The audio thread never exits while the app runs; a failure here means it panicked.
+        if self.tx.send(cmd).is_err() {
+            log::error!("audio thread is gone");
+        }
+    }
+}
+
+struct Worker {
+    emit: Emit,
+    sink: Option<MixerDeviceSink>,
+    device_lost: Arc<AtomicBool>,
+    player: Option<Player>,
+    queue: Queue,
+    status: Status,
+    volume: f32,
+    muted: bool,
+    duration: f64,
+    /// Position the current source was started at (pre-seeked before `append`).
+    offset: f64,
+    listened: f64,
+    last_tick: Instant,
+    last_emit: Instant,
+    failed_in_row: usize,
+    /// Set by the current source if it stopped on a decoding error.
+    source_failed: Arc<AtomicBool>,
+}
+
+impl Worker {
+    fn new(emit: Emit, volume: f32) -> Self {
+        let mut w = Worker {
+            emit,
+            sink: None,
+            device_lost: Arc::new(AtomicBool::new(false)),
+            player: None,
+            queue: Queue::default(),
+            status: Status::Stopped,
+            volume: volume.clamp(0.0, 1.0),
+            muted: false,
+            duration: 0.0,
+            offset: 0.0,
+            listened: 0.0,
+            last_tick: Instant::now(),
+            last_emit: Instant::now(),
+            failed_in_row: 0,
+            source_failed: Default::default(),
+        };
+        w.open_device();
+        w
+    }
+
+    fn open_device(&mut self) {
+        let lost = self.device_lost.clone();
+        let sink = DeviceSinkBuilder::from_default_device().and_then(|b| {
+            b.with_error_callback(move |e| {
+                log::warn!("audio device error: {e}");
+                lost.store(true, Ordering::SeqCst);
+            })
+            .open_stream()
+        });
+        match sink {
+            Ok(mut s) => {
+                s.log_on_drop(false);
+                self.device_lost.store(false, Ordering::SeqCst);
+                self.sink = Some(s);
+            }
+            Err(e) => {
+                log::error!("no audio output: {e}");
+                self.sink = None;
+                (self.emit)(Event::Error(format!("Aucune sortie audio disponible : {e}")));
+            }
+        }
+    }
+
+    fn run(mut self, rx: Receiver<Cmd>) {
+        loop {
+            let wait = if self.status == Status::Playing { 100 } else { 500 };
+            match rx.recv_timeout(Duration::from_millis(wait)) {
+                Ok(cmd) => self.handle(cmd),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+            self.tick();
+        }
+    }
+
+    fn tick(&mut self) {
+        let now = Instant::now();
+        if self.status == Status::Playing {
+            self.listened += now.duration_since(self.last_tick).as_secs_f64();
+        }
+        self.last_tick = now;
+
+        if self.device_lost.load(Ordering::SeqCst) {
+            // Headphones unplugged, default device changed...: reopen and resume where we were.
+            let pos = self.position();
+            let was_playing = self.status == Status::Playing;
+            self.player = None;
+            self.open_device();
+            if self.sink.is_some() && self.queue.current().is_some() {
+                self.load(pos, was_playing);
+            }
+            self.emit_state();
+        }
+
+        if self.status == Status::Playing && self.player.as_ref().is_some_and(|p| p.empty()) {
+            if self.source_failed.load(Ordering::Relaxed)
+                && let Some(c) = self.queue.current()
+            {
+                let msg = format!("{} — {} : lecture interrompue, fichier endommagé", c.artist, c.title);
+                (self.emit)(Event::Error(msg));
+            }
+            self.finish_current();
+            if self.queue.advance(true) {
+                self.load(0.0, true);
+            } else {
+                self.player = None;
+                self.status = Status::Stopped;
+                self.offset = 0.0;
+            }
+            self.emit_queue();
+            self.emit_state();
+        } else if self.status == Status::Playing && self.last_emit.elapsed() >= Duration::from_millis(250) {
+            self.emit_state();
+        }
+    }
+
+    fn handle(&mut self, cmd: Cmd) {
+        match cmd {
+            Cmd::SetQueue { items, start, play, position } => {
+                self.finish_current();
+                self.queue.set(items, start);
+                self.failed_in_row = 0;
+                if self.queue.current().is_some() {
+                    self.load(position, play);
+                } else {
+                    self.stop();
+                }
+                self.emit_queue();
+            }
+            Cmd::Append { items } => {
+                let was_empty = self.queue.items.is_empty();
+                self.queue.append(items);
+                if was_empty {
+                    self.load(0.0, false);
+                }
+                self.emit_queue();
+            }
+            Cmd::PlayNext { items } => {
+                let was_empty = self.queue.items.is_empty();
+                self.queue.insert_next(items);
+                if was_empty {
+                    self.load(0.0, false);
+                }
+                self.emit_queue();
+            }
+            Cmd::Remove { index: i } => {
+                if self.queue.remove(i) {
+                    if self.queue.current().is_some() {
+                        self.load(0.0, self.status == Status::Playing);
+                    } else {
+                        self.stop();
+                    }
+                }
+                self.emit_queue();
+            }
+            Cmd::Move { from, to } => {
+                self.queue.move_item(from, to);
+                self.emit_queue();
+            }
+            Cmd::Jump { index: i } => {
+                self.finish_current();
+                if self.queue.jump(i) {
+                    self.failed_in_row = 0;
+                    self.load(0.0, true);
+                }
+                self.emit_queue();
+            }
+            Cmd::Play => self.play(),
+            Cmd::Pause => self.pause(),
+            Cmd::Toggle => {
+                if self.status == Status::Playing {
+                    self.pause()
+                } else {
+                    self.play()
+                }
+            }
+            Cmd::Next => {
+                self.finish_current();
+                if self.queue.advance(false) {
+                    self.failed_in_row = 0;
+                    self.load(0.0, self.status != Status::Paused);
+                    self.emit_queue();
+                }
+            }
+            Cmd::Prev => {
+                // Like every player: "previous" first restarts the track if it's past 3 s.
+                if self.position() > 3.0 || !self.queue.back() {
+                    self.seek(0.0);
+                } else {
+                    self.finish_current();
+                    self.failed_in_row = 0;
+                    self.load(0.0, self.status != Status::Paused);
+                    self.emit_queue();
+                }
+            }
+            Cmd::Seek { secs } => self.seek(secs),
+            Cmd::SeekBy { secs } => self.seek(self.position() + secs),
+            Cmd::Volume { value: v } => {
+                self.volume = v.clamp(0.0, 1.0);
+                self.apply_volume();
+            }
+            Cmd::Mute { muted: m } => {
+                self.muted = m;
+                self.apply_volume();
+            }
+            Cmd::Shuffle { on } => {
+                self.queue.set_shuffle(on);
+                self.emit_queue();
+            }
+            Cmd::Repeat { mode } => self.queue.repeat = mode,
+            Cmd::Stop => {
+                self.finish_current();
+                self.stop();
+            }
+            Cmd::Snapshot => self.emit_queue(),
+        }
+        self.emit_state();
+    }
+
+    fn load(&mut self, start_at: f64, autoplay: bool) {
+        self.player = None;
+        self.listened = 0.0;
+        let Some(item) = self.queue.current().cloned() else {
+            self.stop();
+            return;
+        };
+        let Some(sink) = &self.sink else {
+            self.status = Status::Stopped;
+            return;
+        };
+        match FileSource::open(Path::new(&item.path)) {
+            Ok(mut src) => {
+                self.failed_in_row = 0;
+                self.duration = src.total_duration().map_or(item.duration, |d| d.as_secs_f64());
+                self.offset = 0.0;
+                if start_at > 0.0 && src.try_seek(Duration::from_secs_f64(start_at)).is_ok() {
+                    self.offset = start_at;
+                }
+                self.source_failed = src.failed.clone();
+                let player = Player::connect_new(sink.mixer());
+                if !autoplay {
+                    player.pause();
+                }
+                player.append(src);
+                self.player = Some(player);
+                self.apply_volume();
+                self.status = if autoplay { Status::Playing } else { Status::Paused };
+            }
+            Err(e) => {
+                log::warn!("cannot play {}: {e}", item.path);
+                (self.emit)(Event::Error(format!("{} — {} : {e}", item.artist, item.title)));
+                self.failed_in_row += 1;
+                // Skip unreadable files, but never loop forever over a queue of broken ones.
+                if self.failed_in_row < self.queue.items.len() && self.queue.advance(false) {
+                    self.load(0.0, autoplay);
+                } else {
+                    self.stop();
+                }
+            }
+        }
+    }
+
+    fn play(&mut self) {
+        match &self.player {
+            Some(p) => {
+                p.play();
+                self.status = Status::Playing;
+            }
+            None if self.queue.current().is_some() => self.load(0.0, true),
+            None => {}
+        }
+    }
+
+    fn pause(&mut self) {
+        if let Some(p) = &self.player {
+            p.pause();
+            self.status = Status::Paused;
+        }
+    }
+
+    fn stop(&mut self) {
+        self.player = None;
+        self.status = Status::Stopped;
+        self.offset = 0.0;
+        self.duration = 0.0;
+    }
+
+    fn seek(&mut self, secs: f64) {
+        let target = secs.clamp(0.0, self.duration.max(0.0));
+        if let Some(p) = &self.player {
+            match p.try_seek(Duration::from_secs_f64(target)) {
+                Ok(()) => self.offset = 0.0,
+                Err(e) => {
+                    log::warn!("seek failed: {e}");
+                    // The source may be broken after a failed seek: reload at the target.
+                    if !e.source_intact() {
+                        let playing = self.status == Status::Playing;
+                        self.load(target, playing);
+                    }
+                }
+            }
+        }
+    }
+
+    fn position(&self) -> f64 {
+        self.player
+            .as_ref()
+            .map_or(0.0, |p| self.offset + p.get_pos().as_secs_f64())
+            .min(if self.duration > 0.0 { self.duration } else { f64::MAX })
+    }
+
+    fn apply_volume(&self) {
+        if let Some(p) = &self.player {
+            // Perceptual curve: a linear slider feels far too loud in its lower half.
+            p.set_volume(if self.muted { 0.0 } else { self.volume * self.volume });
+        }
+    }
+
+    /// Reports the current track as played if it was listened to long enough.
+    fn finish_current(&mut self) {
+        if let Some(id) = self.queue.current().and_then(|c| c.track_id) {
+            let enough = self.listened >= 30.0 || (self.duration > 0.0 && self.listened >= self.duration * 0.5);
+            if enough {
+                (self.emit)(Event::Played { track_id: id, listened: self.listened });
+            }
+        }
+        self.listened = 0.0;
+    }
+
+    fn emit_state(&mut self) {
+        self.last_emit = Instant::now();
+        (self.emit)(Event::State(PlayerState {
+            status: self.status,
+            position: self.position(),
+            duration: self.duration,
+            volume: self.volume,
+            muted: self.muted,
+            shuffle: self.queue.shuffle,
+            repeat: self.queue.repeat,
+            index: self.queue.current_index(),
+            current: self.queue.current().cloned(),
+            device_ok: self.sink.is_some(),
+        }));
+    }
+
+    fn emit_queue(&self) {
+        (self.emit)(Event::Queue { items: self.queue.items.clone(), index: self.queue.current_index() });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Plays a fixture on the real default output device. Run with `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "needs an audio output device"]
+    fn plays_seeks_and_advances_on_real_device() {
+        let states: Arc<Mutex<Vec<PlayerState>>> = Default::default();
+        let s2 = states.clone();
+        let engine = Engine::spawn(
+            Box::new(move |ev| {
+                if let Event::State(s) = ev {
+                    s2.lock().unwrap().push(s);
+                }
+            }),
+            0.0,
+        );
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let item = |f: &str| QueueItem {
+            track_id: None,
+            path: dir.join(f).display().to_string(),
+            title: f.into(),
+            artist: String::new(),
+            album: String::new(),
+            duration: 2.0,
+            cover: None,
+        };
+        engine.send(Cmd::SetQueue { items: vec![item("tone.opus"), item("tone.flac")], start: 0, play: true, position: 0.0 });
+        std::thread::sleep(Duration::from_millis(800));
+        engine.send(Cmd::Seek { secs: 1.5 });
+        std::thread::sleep(Duration::from_millis(1500));
+        let last = states.lock().unwrap().last().cloned().unwrap();
+        assert_eq!(last.status, Status::Playing);
+        assert_eq!(last.index, Some(1), "should have advanced to the second track");
+        std::thread::sleep(Duration::from_millis(2500));
+        assert_eq!(states.lock().unwrap().last().unwrap().status, Status::Stopped);
+    }
+}
