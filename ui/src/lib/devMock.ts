@@ -123,6 +123,14 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return themes;
     case "downloads_tools":
       return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false, updating: false, checkedAt: Math.floor(Date.now() / 1000) - 3 * 3600 };
+    case "lyrics_get":
+      return {
+        synced: [[0, "Première ligne d'exemple"], [4, "Les paroles suivent la lecture"], [8, "Cliquez une ligne pour y aller"], [12, "♪"], [64, "Ligne à 1:04"], [66, "Ligne à 1:06"], [68, "Ligne à 1:08"], [70, "Ligne à 1:10"], [72, "Ligne à 1:12"]],
+        plain: null,
+        source: "fichier .lrc",
+      };
+    case "plugin:updater|check":
+      return null;
     case "downloads_update_ytdlp":
       return "yt-dlp est déjà à jour (2026.11.23).";
     case "app_info":

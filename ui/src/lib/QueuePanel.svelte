@@ -3,11 +3,19 @@
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
   import { player } from "./api";
-  import { queue } from "./player.svelte";
+  import { queue, ps } from "./player.svelte";
   import { formatTime } from "./format";
   import { ui } from "./uiState.svelte";
 
   let dragFrom = $state<number | null>(null);
+
+  // Three parts, like most players: what plays now, what comes next, what already played.
+  // In shuffle the list order is not the play order, so the rest stays one block.
+  const all = $derived(queue.items.map((item, i) => ({ item, i })));
+  const cur = $derived(queue.index ?? -1);
+  const now = $derived(all.filter((e) => e.i === cur));
+  const next = $derived(ps.shuffle ? all.filter((e) => e.i !== cur) : all.filter((e) => e.i > cur));
+  const played = $derived(ps.shuffle ? [] : all.filter((e) => e.i < cur));
 
   function onKey(e: KeyboardEvent, i: number) {
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -26,11 +34,9 @@
     <IconButton label="Fermer la file d'attente" onclick={() => (ui.queueOpen = false)}><X size={16} /></IconButton>
   </header>
   <p class="hint dim">Entrée : lire · Alt+↑/↓ : déplacer · Suppr : retirer</p>
-  {#if queue.items.length === 0}
-    <p class="dim empty">La file est vide.</p>
-  {:else}
+  {#snippet rows(list: { item: (typeof queue.items)[number]; i: number }[])}
     <ol>
-      {#each queue.items as item, i (i + item.path)}
+      {#each list as { item, i } (i + item.path)}
         <li
           class:current={i === queue.index}
           draggable="true"
@@ -61,6 +67,25 @@
         </li>
       {/each}
     </ol>
+  {/snippet}
+
+  {#if queue.items.length === 0}
+    <p class="dim empty">La file est vide.</p>
+  {:else}
+    <div class="scroll">
+      {#if now.length}
+        <h3>En lecture</h3>
+        {@render rows(now)}
+      {/if}
+      <h3>{ps.shuffle ? "Ensuite (ordre aléatoire)" : "À suivre"} <span class="dim">· {next.length}</span></h3>
+      {#if next.length}{@render rows(next)}{:else}<p class="dim empty">Plus rien après ce morceau.</p>{/if}
+      {#if played.length}
+        <details>
+          <summary><h3>Déjà joués <span class="dim">· {played.length}</span></h3></summary>
+          {@render rows(played)}
+        </details>
+      {/if}
+    </div>
   {/if}
 </aside>
 
@@ -80,7 +105,10 @@
   h2 { font-size: 16px; }
   .hint { font-size: 11px; padding: 0 var(--space-4); }
   .empty { padding: var(--space-4); }
-  ol { list-style: none; margin: 0; padding: 0 var(--space-2) var(--space-4); overflow: auto; }
+  .scroll { overflow: auto; flex: 1; padding-bottom: var(--space-4); }
+  h3 { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); margin: var(--space-3) var(--space-4) var(--space-1); font-weight: 600; }
+  details summary { cursor: pointer; list-style-position: inside; padding-left: var(--space-2); }
+  ol { list-style: none; margin: 0; padding: 0 var(--space-2); }
   li { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-s); }
   li:hover { background: var(--surface-2); }
   .current .t { color: var(--c-accent); font-weight: 600; }

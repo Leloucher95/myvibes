@@ -11,6 +11,8 @@
   import { appInfo, type AppInfo } from "../api";
   import { formatTime } from "../format";
   import { toast } from "../toast.svelte";
+  import { upd, checkUpdates, installUpdate } from "../updates.svelte";
+  import { timeAgo } from "../format";
 
   let folders = $state<Folder[]>([]);
   let info = $state<AppInfo | null>(null);
@@ -51,11 +53,11 @@
 <section>
   <h1>Réglages</h1>
 
-  <AppearanceSettings />
+  <div id="set-appearance" class="anchor"><AppearanceSettings /></div>
 
-  <AudioSettings />
+  <div id="set-audio" class="anchor"><AudioSettings /></div>
 
-  <div class="block">
+  <div id="set-folders" class="block anchor">
     <h2>Dossiers de musique</h2>
     <p class="dim">Myvibes lit ces dossiers et leurs sous-dossiers. Vos fichiers ne sont jamais déplacés ni modifiés.</p>
     <ul class="folders">
@@ -77,13 +79,33 @@
     </div>
   </div>
 
-  <DownloadSettings />
+  <div id="set-downloads" class="anchor"><DownloadSettings /></div>
 
   {#if info}
-    <div class="block">
+    <div id="set-about" class="block anchor">
       <h2>À propos</h2>
       <p class="dim">Myvibes {info.version} · édition {info.portable ? "portable" : "installée"}</p>
       <p class="dim small">Données : {info.dataDir}</p>
+      {#if info.portable}
+        <p class="dim small">Édition portable : mettez-la à jour en remplaçant son dossier (vos données dans <code>data\</code> restent).</p>
+      {:else}
+        <p class="dim small">
+          Mises à jour signées : chaque paquet est vérifié avec la clé publique de Myvibes avant installation.
+          {#if upd.checkedAt}Dernière vérification {timeAgo(upd.checkedAt)}.{/if}
+        </p>
+        {#if upd.available}
+          <div class="update" role="status">
+            <strong>Myvibes {upd.available.version} est disponible</strong>
+            {#if upd.available.notes}<p class="small notes">{upd.available.notes}</p>{/if}
+            {#if upd.installing}
+              <p class="dim small">Téléchargement… {upd.total ? `${Math.round((upd.done / upd.total) * 100)} %` : ""} — Myvibes redémarrera tout seul.</p>
+            {:else}
+              <div><Button variant="primary" onclick={installUpdate}>Installer et redémarrer</Button></div>
+            {/if}
+          </div>
+        {/if}
+        <div><Button disabled={upd.checking || upd.installing} onclick={() => checkUpdates(true)}><RefreshCw size={16} /> {upd.checking ? "Vérification…" : "Rechercher une mise à jour"}</Button></div>
+      {/if}
     </div>
   {/if}
 </section>
@@ -117,6 +139,8 @@
   section { display: flex; flex-direction: column; gap: var(--space-5); max-width: 860px; }
   h1 { font-size: 28px; }
   h2 { font-size: 16px; margin-bottom: var(--space-1); }
+  .anchor { scroll-margin-top: var(--space-4); border-radius: var(--radius-m); transition: box-shadow var(--dur-med) ease-out; }
+  .anchor:global(.flash) { box-shadow: 0 0 0 2px var(--c-accent); }
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   .block p { margin: 0; }
   .folders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -126,5 +150,7 @@
   .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .end { justify-content: flex-end; }
   .small { font-size: 12px; word-break: break-all; }
+  .update { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--c-accent); border-radius: var(--radius-m); background: var(--surface-2); }
+  .notes { white-space: pre-line; }
   .dupes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); user-select: text; }
 </style>

@@ -6,11 +6,34 @@
   import { ui } from "./uiState.svelte";
   import { look, setTheme, setProfile, PROFILES } from "./appearance.svelte";
   import { layoutState, allLayouts, selectLayout } from "./layout.svelte";
-  import { libState } from "./library.svelte";
+  import { libState, lib } from "./library.svelte";
+  import { updateYtdlp } from "./downloads.svelte";
+  import { checkUpdates } from "./updates.svelte";
+  import { tick } from "svelte";
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
   interface Action { id: string; label: string; group: string; keywords?: string[]; run: () => void }
+
+  // Settings are searchable by what they do, not only by where they are.
+  const settings: [string, string, string[]][] = [
+    ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
+    ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
+    ["folders", "Réglages › Dossiers de musique et doublons", ["dossier", "bibliotheque", "scan", "analyser", "doublons"]],
+    ["downloads", "Réglages › Téléchargements : destination, seuil de qualité, yt-dlp", ["telechargement", "qualite", "seuil", "destination", "yt-dlp", "soundcloud", "8d"]],
+    ["about", "Réglages › À propos et mises à jour de Myvibes", ["version", "mise a jour", "update", "donnees", "portable"]],
+  ];
+
+  async function openSetting(anchor: string) {
+    go("settings");
+    await tick();
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`set-${anchor}`);
+      el?.scrollIntoView({ block: "start", behavior: "smooth" });
+      el?.classList.add("flash");
+      setTimeout(() => el?.classList.remove("flash"), 1500);
+    });
+  }
 
   const views: [View, string][] = [["home", "Accueil"], ["library", "Bibliothèque"], ["playlists", "Playlists"], ["favorites", "Favoris"], ["downloads", "Téléchargements"], ["settings", "Réglages"]];
 
@@ -22,9 +45,13 @@
     { id: "shuffle", group: "Lecture", label: ps.shuffle ? "Désactiver l'aléatoire" : "Activer l'aléatoire", run: () => player({ type: "shuffle", on: !ps.shuffle }) },
     { id: "repeat", group: "Lecture", label: "Changer le mode de répétition", run: () => player({ type: "repeat", mode: ({ off: "all", all: "one", one: "off" } as const)[ps.repeat] }) },
     { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
-    { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => (ui.queueOpen = !ui.queueOpen) },
+    { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; } },
+    { id: "lyrics", group: "Lecture", label: "Afficher les paroles", keywords: ["paroles", "lyrics", "karaoke", "lrc"], run: () => { ui.lyricsOpen = true; ui.queueOpen = false; } },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
-    { id: "eq", group: "Lecture", label: "Égaliseur et sortie audio", keywords: ["eq", "basses", "aigus", "casque"], run: () => go("settings") },
+    ...settings.map(([anchor, label, keywords]) => ({ id: `set-${anchor}`, group: "Réglages", label, keywords, run: () => openSetting(anchor) })),
+    { id: "scan", group: "Réglages", label: "Analyser la bibliothèque maintenant", keywords: ["scan", "rafraichir", "dossiers"], run: () => lib.scan() },
+    { id: "ytdlp", group: "Réglages", label: "Mettre à jour yt-dlp", keywords: ["yt-dlp", "youtube", "403", "telechargement"], run: () => updateYtdlp() },
+    { id: "app-update", group: "Réglages", label: "Rechercher une mise à jour de Myvibes", keywords: ["update", "version", "mise a jour"], run: () => checkUpdates(true) },
     ...views.map(([v, label]) => ({ id: `go-${v}`, group: "Aller à", label, run: () => go(v) })),
     ...libState.playlists.map((p) => ({ id: `pl-${p.id}`, group: "Playlists", label: p.name, keywords: ["playlist"], run: () => go("playlists", p.id) })),
     { id: "edit-layout", group: "Disposition", label: "Modifier la disposition de l'accueil", run: () => { go("home"); layoutState.editing = true; } },
