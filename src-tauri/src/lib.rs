@@ -206,7 +206,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     restore_queue(&conn, &engine);
 
-    app.manage(downloads::Downloads { mgr: Arc::new(Mutex::new(downloads::load(&conn))), installing: Default::default() });
+    app.manage(downloads::Downloads {
+        mgr: Arc::new(Mutex::new(downloads::load(&conn))),
+        installing: Default::default(),
+        updating: Default::default(),
+    });
     app.manage(AppState { db: Mutex::new(conn), data_dir, engine });
     downloads::start_scheduler(app.handle().clone());
     // Incremental rescan shortly after start, off the startup path.

@@ -23,6 +23,12 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
 
+yt-dlp n'est pas embarqué dans l'installateur : il casse dès qu'une plateforme change et
+serait périmé en quelques semaines. Myvibes l'installe à la demande (SHA-256 vérifié), met
+sa propre copie à jour une fois par jour quand aucun téléchargement ne tourne (`yt-dlp -U`,
+qui vérifie sa signature), et propose « Mettre à jour yt-dlp » dans l'écran Téléchargements
+et sur les échecs 403 / anti-robot. Une copie système (winget, pip) n'est jamais modifiée.
+
 Les versions sont relues au moment du `cargo add` / `pnpm add` ; rien n'est figé sans test.
 
 ## 1 bis. État au 29/11/2026 (branche `feat/v1-core`)

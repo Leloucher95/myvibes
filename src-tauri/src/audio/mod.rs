@@ -642,6 +642,9 @@ mod tests {
         };
         engine.send(Cmd::SetQueue { items: vec![item("tone.opus"), item("tone.flac")], start: 0, play: true, position: 0.0 });
         std::thread::sleep(Duration::from_millis(800));
+        let pos: Vec<f64> = states.lock().unwrap().iter().map(|s| s.position).collect();
+        eprintln!("positions while playing: {pos:?}");
+        assert!(pos.last().copied().unwrap_or(0.0) > 0.4, "position must advance while playing: {pos:?}");
         engine.send(Cmd::Seek { secs: 1.5 });
         std::thread::sleep(Duration::from_millis(1500));
         let last = states.lock().unwrap().last().cloned().unwrap();

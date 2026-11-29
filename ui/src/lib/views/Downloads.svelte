@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Search, Download, Pause, Play, X, RotateCcw, Trash2, ChevronUp, ChevronDown, Wrench, ShieldAlert, ListPlus } from "@lucide/svelte";
+  import { Search, Download, Pause, Play, X, RotateCcw, Trash2, ChevronUp, ChevronDown, Wrench, ShieldAlert, ListPlus, RefreshCw } from "@lucide/svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Modal from "../ui/Modal.svelte";
-  import { dl, dlState, dlPrefs, loadPrefs, savePref, MODES, STATUS_LABEL, chosen, type Analysis, type Mode, type Version, type ToolsStatus, type Job } from "../downloads.svelte";
-  import { formatTime } from "../format";
+  import { dl, dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, needsYtdlpUpdate, MODES, STATUS_LABEL, chosen, type Analysis, type Mode, type Version, type Job } from "../downloads.svelte";
+  import { formatTime, timeAgo } from "../format";
   import { toast } from "../toast.svelte";
 
   let query = $state("");
@@ -13,7 +13,7 @@
   let analysis = $state<Analysis | null>(null);
   let error = $state("");
   let wholePlaylist = $state(false);
-  let tools = $state<ToolsStatus | null>(null);
+  const tools = $derived(dlState.tools);
   let batchOpen = $state(false);
   let batchText = $state("");
 
@@ -25,8 +25,8 @@
   loadPrefs();
   refreshTools();
 
-  async function refreshTools() {
-    tools = await dl.tools();
+  async function updateAndRetry(j: Job) {
+    if (await updateYtdlp()) await dl.action(j.id, "retry");
   }
 
   async function install() {
@@ -127,6 +127,17 @@
     </div>
   {/if}
 
+  {#if tools?.ytdlp}
+    <!-- Platforms change often and an old yt-dlp then fails (403, anti-bot): keep the update one click away. -->
+    <div class="toolbar small dim" role="status">
+      <span>
+        yt-dlp {tools.ytdlp}{tools.ownCopy ? "" : " (système)"}
+        {#if tools.updating}· mise à jour en cours…{:else if tools.checkedAt}· vérifié {timeAgo(tools.checkedAt)}{/if}
+      </span>
+      <Button variant="ghost" disabled={tools.updating} onclick={updateYtdlp}><RefreshCw size={14} /> Mettre à jour yt-dlp</Button>
+    </div>
+  {/if}
+
   <form class="search" onsubmit={search}>
     <label class="q">
       <Search size={16} aria-hidden="true" />
@@ -206,6 +217,9 @@
             <span class="vt ellipsis">{j.artist && j.title ? `${j.artist} — ${j.title}` : j.input}</span>
             <span class="small"><b>{STATUS_LABEL[j.status]}</b>{j.format ? ` · ${j.format}` : ""}</span>
             {#if j.error}<span class="small err">{j.error}</span>{/if}
+            {#if needsYtdlpUpdate(j)}
+              <div><Button disabled={tools?.updating} onclick={() => updateAndRetry(j)}><RefreshCw size={14} /> Mettre à jour yt-dlp et réessayer</Button></div>
+            {/if}
             {#if j.note}<span class="small dim">{j.note}</span>{/if}
             {#if j.path}<span class="small dim ellipsis" title={j.path}>{j.path}</span>{/if}
           </div>
@@ -237,6 +251,7 @@
   .warning { display: flex; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--c-warning); border-radius: var(--radius-m); background: var(--surface-2); }
   .warning :global(svg) { color: var(--c-warning); flex: none; }
   .warning p { margin: var(--space-1) 0 var(--space-3); }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: calc(-1 * var(--space-2)); }
   .search { display: flex; gap: var(--space-2); }
   .q { flex: 1; display: flex; align-items: center; gap: var(--space-2); color: var(--c-text-dim); }
   .q input { flex: 1; }

@@ -82,7 +82,13 @@ pub struct JobQueue {
 pub struct Downloads {
     pub mgr: Arc<Mutex<JobQueue>>,
     pub installing: AtomicBool,
+    /// yt-dlp is replacing itself: no new job starts meanwhile.
+    pub updating: AtomicBool,
 }
+
+/// yt-dlp breaks whenever platforms change: Myvibes' own copy is refreshed at most once a day.
+const YTDLP_CHECK_EVERY: i64 = 24 * 3600;
+const YTDLP_CHECKED_AT: &str = "downloads.ytdlpCheckedAt";
 
 struct Settings {
     parallel: usize,
@@ -444,9 +450,14 @@ pub fn start_scheduler(app: AppHandle) {
                     parallel = open_db(&app).map(|c| settings(&c, &app).parallel).unwrap_or(parallel);
                 }
                 tick = tick.wrapping_add(1);
+                if tick.is_multiple_of(100) {
+                    maybe_auto_update(&app);
+                }
+                let updating = dl.updating.load(Ordering::SeqCst);
                 let (to_start, jobs) = {
                     let mut m = dl.mgr.lock().unwrap();
-                    let running = m.jobs.iter().filter(|j| j.status.active()).count();
+                    // While yt-dlp updates itself, nothing new starts (its exe is being swapped).
+                    let running = if updating { usize::MAX } else { m.jobs.iter().filter(|j| j.status.active()).count() };
                     let mut queued: Vec<(i64, i64)> =
                         m.jobs.iter().filter(|j| j.status == Status::Queued && !j.running).map(|j| (j.priority, j.id)).collect();
                     queued.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -473,6 +484,65 @@ pub fn start_scheduler(app: AppHandle) {
             }
         })
         .expect("spawn download scheduler");
+}
+
+/// Daily background refresh of Myvibes' own yt-dlp, only while no download is running.
+fn maybe_auto_update(app: &AppHandle) {
+    let dl = app.state::<Downloads>();
+    if dl.updating.load(Ordering::SeqCst) || dl.installing.load(Ordering::SeqCst) {
+        return;
+    }
+    if dl.mgr.lock().unwrap().jobs.iter().any(|j| j.running) {
+        return;
+    }
+    let Ok(c) = open_db(app) else { return };
+    let last = db::get_setting(&c, YTDLP_CHECKED_AT).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    if db::now() - last < YTDLP_CHECK_EVERY {
+        return;
+    }
+    // Recorded first: a failed or skipped check waits for tomorrow instead of retrying every 30 s.
+    let _ = db::set_setting(&c, YTDLP_CHECKED_AT, &db::now().to_string());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let bin = bin_dir(&app);
+        // A system copy (winget, pip...) is updated by its own package manager, not by Myvibes.
+        if !tools::locate(&bin).ytdlp.is_some_and(|p| p.starts_with(&bin)) {
+            return;
+        }
+        match update_ytdlp_now(&app) {
+            Ok((msg, true)) => {
+                log::info!("{msg}");
+                let _ = app.emit("downloads://tools-changed", Some(msg));
+            }
+            Ok(_) => {}
+            Err(e) => log::warn!("yt-dlp auto-update: {e}"),
+        }
+    });
+}
+
+/// Runs `yt-dlp -U` (one at a time). Returns a French summary and whether the version changed.
+fn update_ytdlp_now(app: &AppHandle) -> Result<(String, bool), String> {
+    let dl = app.state::<Downloads>();
+    if dl.updating.swap(true, Ordering::SeqCst) {
+        return Err("Mise à jour de yt-dlp déjà en cours.".into());
+    }
+    let _ = app.emit("downloads://tools-changed", None::<String>);
+    let bin = bin_dir(app);
+    let before = tools::locate(&bin);
+    let res = before.ytdlp.as_ref().ok_or_else(|| "yt-dlp introuvable".to_string()).and_then(|p| tools::update_ytdlp(p));
+    dl.updating.store(false, Ordering::SeqCst);
+    let res = res.map(|_| {
+        if let Ok(c) = open_db(app) {
+            let _ = db::set_setting(&c, YTDLP_CHECKED_AT, &db::now().to_string());
+        }
+        let old = before.ytdlp_version.unwrap_or_else(|| "?".into());
+        match tools::locate(&bin).ytdlp_version {
+            Some(new) if new != old => (format!("yt-dlp mis à jour : {old} → {new}"), true),
+            v => (format!("yt-dlp est déjà à jour ({}).", v.unwrap_or(old)), false),
+        }
+    });
+    let _ = app.emit("downloads://tools-changed", None::<String>);
+    res
 }
 
 fn with_job<R>(app: &AppHandle, id: i64, f: impl FnOnce(&mut Job) -> R) -> Option<R> {
@@ -768,6 +838,9 @@ pub struct ToolsStatus {
     deno: bool,
     own_copy: bool,
     installing: bool,
+    updating: bool,
+    /// Last successful or attempted yt-dlp update check (Unix seconds).
+    checked_at: Option<i64>,
 }
 
 #[tauri::command]
@@ -783,6 +856,8 @@ pub async fn downloads_tools(app: AppHandle) -> CmdResult<ToolsStatus> {
             ffprobe: t.ffprobe.is_some(),
             deno: t.deno,
             installing: app.state::<Downloads>().installing.load(Ordering::SeqCst),
+            updating: app.state::<Downloads>().updating.load(Ordering::SeqCst),
+            checked_at: open_db(&app).ok().and_then(|c| db::get_setting(&c, YTDLP_CHECKED_AT)).and_then(|v| v.parse().ok()),
         }
     })
     .await
@@ -816,12 +891,7 @@ pub async fn downloads_install_tools(app: AppHandle) -> CmdResult<()> {
 
 #[tauri::command]
 pub async fn downloads_update_ytdlp(app: AppHandle) -> CmdResult<String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let t = tools::locate(&bin_dir(&app));
-        tools::update_ytdlp(t.ytdlp.as_ref().ok_or("yt-dlp introuvable")?)
-    })
-    .await
-    .map_err(err)?
+    tauri::async_runtime::spawn_blocking(move || update_ytdlp_now(&app).map(|(msg, _)| msg)).await.map_err(err)?
 }
 
 #[derive(Deserialize)]

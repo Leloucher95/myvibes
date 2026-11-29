@@ -2,30 +2,16 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { FolderOpen, RefreshCw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
-  import { dl, dlPrefs, loadPrefs, savePref, FLOORS, type ToolsStatus } from "./downloads.svelte";
-  import { toast } from "./toast.svelte";
+  import { dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, FLOORS } from "./downloads.svelte";
 
-  let tools = $state<ToolsStatus | null>(null);
-  let updating = $state(false);
+  const tools = $derived(dlState.tools);
 
   loadPrefs();
-  dl.tools().then((t) => (tools = t));
+  refreshTools();
 
   async function pickDest() {
     const d = await open({ directory: true, title: "Dossier où ranger les téléchargements" });
     if (typeof d === "string") await savePref("dest", d);
-  }
-
-  async function update() {
-    updating = true;
-    try {
-      toast(await dl.updateYtdlp(), "success");
-      tools = await dl.tools();
-    } catch (e) {
-      toast(String(e), "error");
-    } finally {
-      updating = false;
-    }
   }
 </script>
 
@@ -63,7 +49,8 @@
       FFprobe {tools.ffprobe ? "✓" : "absent"} · Deno {tools.deno ? "✓" : "absent (facultatif)"}
     </p>
     {#if tools.ytdlp}
-      <div><Button disabled={updating} onclick={update}><RefreshCw size={14} /> {updating ? "Mise à jour…" : "Mettre à jour yt-dlp"}</Button></div>
+      <div><Button disabled={tools.updating} onclick={updateYtdlp}><RefreshCw size={14} /> {tools.updating ? "Mise à jour…" : "Mettre à jour yt-dlp"}</Button></div>
+      <p class="dim small">Myvibes met aussi sa copie de yt-dlp à jour automatiquement, au plus une fois par jour, quand aucun téléchargement n'est en cours.</p>
     {/if}
   {/if}
   <p class="dim small">Usage personnel : {dlPrefs.warningAccepted ? "avertissement accepté" : "avertissement non accepté (voir Téléchargements)"}.

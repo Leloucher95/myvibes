@@ -65,7 +65,35 @@ qui n'a pas été mesuré.
   `pnpm dev` puis http://localhost:5173. Ajouter au mock toute nouvelle commande Tauri.
 - Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
 - Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
-  Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored`
+  Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored --test-threads=1`
+  (un seul moteur audio à la fois : deux ouvertures simultanées de la carte son échouent)
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
 - Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si
   `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%\app.myvibes.desktop\logs`.
+
+## Design de l'interface : skill « impeccable »
+
+[Impeccable](https://github.com/pbakaus/impeccable) (Paul Bakaus, Apache-2.0) donne à
+Claude Code un vocabulaire de design et des revues d'interface. À utiliser pour tout
+travail visuel sur `ui/`.
+
+**Installation** (une fois, Node ≥ 18.19), depuis la racine du dépôt :
+
+- `npx impeccable install` → choisir « projet », accepter le hook de design, puis
+  recharger Claude Code. Mise à jour : `npx impeccable update`.
+- Ou dans Claude Code : `/plugin marketplace add pbakaus/impeccable`, puis `/plugin` →
+  Discover → Impeccable.
+
+**Première utilisation** : `/impeccable init` (écrit `PRODUCT.md`), puis
+`/impeccable document` (écrit `DESIGN.md` à partir de l'existant : il doit décrire
+`ui/src/lib/tokens`, pas inventer un autre système).
+
+**Usage courant** : `/impeccable <commande> <cible>`, par exemple
+`/impeccable critique la vue Téléchargements`, `/impeccable audit PlayerBar`,
+`/impeccable polish la bibliothèque`, `/impeccable animate les lignes de titres`.
+`/impeccable` seul liste les commandes (critique, audit, polish, harden, clarify,
+animate, layout, typeset, onboard…). Détecteur hors Claude : `npx impeccable detect ui/src`.
+
+Ses propositions restent soumises aux règles ci-dessus : styles via les tokens
+uniquement (règle 4), bits-ui et pas de framework CSS, contraste AA et clavier (règle 8),
+fluidité sur le HP 250 G7 (éviter `overdrive` : shaders, physique lourde).

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ContextMenu } from "bits-ui";
-  import { Heart, Play, ListPlus, ListEnd, Pencil, Trash2, Plus, ChevronRight } from "@lucide/svelte";
+  import { Heart, Play, Pause, ListPlus, ListEnd, Pencil, Trash2, Plus, ChevronRight } from "@lucide/svelte";
   import VirtualList from "./ui/VirtualList.svelte";
   import Cover from "./Cover.svelte";
   import EditTrack from "./EditTrack.svelte";
@@ -89,10 +89,12 @@
       <VirtualList bind:this={list} items={tracks} rowHeight={52} {label}>
         {#snippet row(t, i)}
           {@const q = quality(t)}
+          {@const current = ps.current?.trackId === t.id}
+          {@const playing = current && ps.status === "playing"}
           <div
             class="track"
             class:missing={t.missing}
-            class:playing={ps.current?.trackId === t.id}
+            class:playing={current}
             data-track-index={i}
             tabindex={i === focused ? 0 : -1}
             role="button"
@@ -102,7 +104,19 @@
             onfocus={() => (focused = i)}
           >
             <span class="main">
-              <Cover path={t.cover} size={36} />
+              <span class="art">
+                <Cover path={t.cover} size={36} />
+                {#if playing}<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
+                <!-- Single-click play on the cover; the row itself still plays on double-click or Enter. -->
+                <button
+                  class="play-over"
+                  tabindex="-1"
+                  aria-label={playing ? "Pause" : `Lire ${t.title}`}
+                  onclick={() => (current ? player({ type: "toggle" }) : play(i))}
+                >
+                  {#if playing}<Pause size={16} fill="currentColor" />{:else}<Play size={16} fill="currentColor" />{/if}
+                </button>
+              </span>
               <span class="meta">
                 <span class="t ellipsis">{t.title}</span>
                 <span class="a ellipsis dim">{t.artist}{t.missing ? " · introuvable" : ""}</span>
@@ -169,8 +183,46 @@
     padding: 0 var(--space-3);
   }
   .head { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); height: 32px; border-bottom: 1px solid var(--c-border); }
-  .track { height: 100%; border-radius: var(--radius-s); cursor: default; }
-  .track:hover, .track:focus-visible { background: var(--surface-2); }
+  .track {
+    height: 100%;
+    border-radius: var(--radius-s);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease-out;
+  }
+  .track:hover, .track:focus-visible { background: color-mix(in srgb, var(--c-accent) 12%, var(--surface-2)); }
+  .art { position: relative; flex: none; display: grid; }
+  .play-over {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: color-mix(in srgb, var(--c-bg) 55%, transparent);
+    color: var(--c-text);
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity var(--dur-fast) ease-out, transform var(--dur-med) ease-out;
+  }
+  .track:hover .play-over, .track:focus-visible .play-over { opacity: 1; transform: none; }
+  .missing .play-over { display: none; }
+  /* Now playing: three bars over the cover, hidden by the play/pause button on hover. */
+  .bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    padding-bottom: var(--space-2);
+    border-radius: var(--radius-s);
+    background: color-mix(in srgb, var(--c-bg) 55%, transparent);
+  }
+  .bars i { width: 3px; height: 40%; border-radius: 1px; background: var(--c-accent); animation: bar calc(var(--dur-med) * 3) ease-in-out infinite alternate; }
+  .bars i:nth-child(2) { animation-delay: calc(var(--dur-med) * -1); }
+  .bars i:nth-child(3) { animation-delay: calc(var(--dur-med) * -2); }
+  @keyframes bar { to { height: 75%; } }
   .track:focus-visible { outline-offset: -2px; }
   .playing .t { color: var(--c-accent); font-weight: 600; }
   .missing { opacity: 0.45; }
