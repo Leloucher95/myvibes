@@ -106,6 +106,14 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       ];
     case "playlist_tracks":
       return tracks.slice(0, 12);
+    case "downloads_list":
+      return [
+        { id: 3, input: "Nova Lane - Minuit", mode: "immersion", status: "downloading", priority: 0, title: "Minuit", artist: "Nova Lane", source: "YouTube", format: "Opus · stéréo · 130 kbps", path: null, error: null, note: null, progress: 42, speed: 1_200_000, eta: 6, size: 4_000_000, createdAt: 0, finishedAt: null },
+        { id: 2, input: "Kiro - Néons", mode: "lossless", status: "done", priority: 0, title: "Néons", artist: "Kiro", source: "SoundCloud", format: "FLAC · 16 bits / 44,1 kHz · stéréo", path: "C:\\Musique\\Kiro\\Singles\\Néons.flac", error: null, note: null, progress: 100, speed: 0, eta: 0, size: 30_000_000, createdAt: 0, finishedAt: 1 },
+        { id: 1, input: "Amaya - Racines", mode: "lossless", status: "skipped", priority: 0, title: null, artist: null, source: null, format: null, path: null, error: "Aucune version n'atteint votre seuil minimal (sans perte) : rien ne sera téléchargé.", note: null, progress: 0, speed: 0, eta: 0, size: 0, createdAt: 0, finishedAt: 1 },
+      ];
+    case "downloads_tools":
+      return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false };
     case "app_info":
       return { version: "0.1.0-dev", dataDir: "(navigateur)", portable: false };
     case "get_setting":

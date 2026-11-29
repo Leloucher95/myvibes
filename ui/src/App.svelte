@@ -10,6 +10,8 @@
   import Playlists from "./lib/views/Playlists.svelte";
   import Favorites from "./lib/views/Favorites.svelte";
   import Settings from "./lib/views/Settings.svelte";
+  import Downloads from "./lib/views/Downloads.svelte";
+  import { initDownloads } from "./lib/downloads.svelte";
   import { initLibrary } from "./lib/library.svelte";
   import { nav } from "./lib/nav.svelte";
   import { ui } from "./lib/uiState.svelte";
@@ -19,6 +21,7 @@
   onMount(() => {
     initPlayer();
     initLibrary();
+    initDownloads();
   });
 </script>
 
@@ -40,7 +43,7 @@
       {:else if nav.view === "settings"}
         <Settings />
       {:else}
-        <h1>Téléchargements</h1>
+        <Downloads />
       {/if}
     </main>
     {#if ui.queueOpen}<QueuePanel />{/if}

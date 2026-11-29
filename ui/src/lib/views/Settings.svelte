@@ -4,6 +4,7 @@
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Modal from "../ui/Modal.svelte";
+  import DownloadSettings from "../DownloadSettings.svelte";
   import { lib, libState, type Folder, type Track } from "../library.svelte";
   import { appInfo, type AppInfo } from "../api";
   import { formatTime } from "../format";
@@ -69,6 +70,8 @@
       <Button variant="ghost" onclick={findDupes}>Rechercher les doublons</Button>
     </div>
   </div>
+
+  <DownloadSettings />
 
   {#if info}
     <div class="block">

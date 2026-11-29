@@ -1,5 +1,6 @@
 mod audio;
 mod db;
+mod downloads;
 mod library;
 mod media_keys;
 mod paths;
@@ -149,7 +150,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     restore_queue(&conn, &engine);
 
+    app.manage(downloads::Downloads { mgr: Arc::new(Mutex::new(downloads::load(&conn))), installing: Default::default() });
     app.manage(AppState { db: Mutex::new(conn), data_dir, engine });
+    downloads::start_scheduler(app.handle().clone());
     // Incremental rescan shortly after start, off the startup path.
     let handle = app.handle().clone();
     std::thread::spawn(move || {
@@ -194,6 +197,14 @@ pub fn run() {
             library::playlist_tracks,
             library::playlist_add,
             library::playlist_set_order,
+            downloads::downloads_search,
+            downloads::downloads_enqueue,
+            downloads::downloads_list,
+            downloads::downloads_action,
+            downloads::downloads_clear_finished,
+            downloads::downloads_tools,
+            downloads::downloads_install_tools,
+            downloads::downloads_update_ytdlp,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Myvibes");

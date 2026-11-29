@@ -55,6 +55,27 @@ const MIGRATIONS: &[&str] = &[
     "#,
     // 2 - accent/case-folded text used by search
     "ALTER TABLE tracks ADD COLUMN search TEXT NOT NULL DEFAULT '';",
+    // 3 - download center (queue + history)
+    r#"
+    CREATE TABLE downloads (
+        id INTEGER PRIMARY KEY,
+        input TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        status TEXT NOT NULL,
+        priority INTEGER NOT NULL DEFAULT 0,
+        version TEXT,
+        title TEXT,
+        artist TEXT,
+        source TEXT,
+        format TEXT,
+        path TEXT,
+        error TEXT,
+        note TEXT,
+        size REAL,
+        created_at INTEGER NOT NULL,
+        finished_at INTEGER
+    );
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
