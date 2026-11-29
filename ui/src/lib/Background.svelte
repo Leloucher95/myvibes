@@ -1,9 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { look, active, backgroundUrl, fallbackUrl, degradeOnce, fxNow } from "./appearance.svelte";
+  import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
+  import { resolveScene, sceneState } from "./scene.svelte";
+  import { fileSrc } from "./api";
 
-  const theme = $derived(active());
-  const bg = $derived(theme?.background ?? { type: "generated" as const, src: "none", tint: null });
+  // The background is its own layer: chosen independently of the theme (Réglages › Arrière-plan).
+  const resolved = $derived(resolveScene(sceneState.choice, active(), look.themes, sceneState.scenes));
+  const media = $derived(fileSrc(resolved.path));
+  const fallback = $derived(fileSrc(resolved.fallbackPath));
   const fx = $derived(fxNow());
   const still = $derived(!fx.animate);
   const videoOff = $derived(!fx.video);
@@ -13,6 +17,16 @@
   let video = $state<HTMLVideoElement>();
   let hidden = $state(false);
   let videoFailed = $state(false);
+  $effect(() => {
+    void resolved.path;
+    videoFailed = false;
+  });
+  // A video that cannot play and has no still image falls back to a generated scene, never a blank screen.
+  const bg = $derived(
+    resolved.type === "video" && videoFailed && !fallback
+      ? { type: "generated" as const, src: "aurora", tint: null as string | null }
+      : { type: resolved.type, src: resolved.preset ?? "none", tint: resolved.tint },
+  );
 
   function css(name: string) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
@@ -190,13 +204,13 @@
 </script>
 
 <div class="bg" aria-hidden="true">
-  {#if bg.type === "image" && theme?.backgroundPath}
-    <img src={backgroundUrl(theme)} alt="" />
-  {:else if bg.type === "video" && theme?.backgroundPath}
+  {#if bg.type === "image" && media}
+    <img src={media} alt="" />
+  {:else if bg.type === "video" && media}
     {#if videoOff || videoFailed}
-      {#if theme.fallbackPath}<img src={fallbackUrl(theme)} alt="" />{/if}
+      {#if fallback}<img src={fallback} alt="" />{/if}
     {:else}
-      <video bind:this={video} src={backgroundUrl(theme)} autoplay muted loop playsinline onerror={() => (videoFailed = true)}></video>
+      <video bind:this={video} src={media} autoplay muted loop playsinline onerror={() => (videoFailed = true)}></video>
     {/if}
   {:else if bg.type === "generated" && bg.src !== "none"}
     <canvas bind:this={canvas}></canvas>

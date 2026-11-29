@@ -34,10 +34,12 @@
   import { initPlayer } from "./lib/player.svelte";
   import { handleShortcut } from "./lib/shortcuts";
   import { initUpdates } from "./lib/updates.svelte";
+  import { initScene } from "./lib/scene.svelte";
   import { appInfo } from "./lib/api";
 
   onMount(() => {
     initAppearance();
+    initScene();
     initLayout();
     initPlayer();
     initLibrary();
