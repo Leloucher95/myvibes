@@ -3,6 +3,8 @@
   import { Copy, Pencil, Trash2, Upload, Download, Check, ImagePlus, RotateCcw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
+  import Select from "./ui/Select.svelte";
+  import Help from "./ui/Help.svelte";
   import Modal from "./ui/Modal.svelte";
   import {
     look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active,
@@ -157,7 +159,7 @@
     <Button variant="ghost" onclick={doImport}><Upload size={14} /> Importer</Button>
   </div>
 
-  <h3>Profil de performance</h3>
+  <div class="withhelp"><h3>Profil de performance</h3><Help id="perf.profile" /></div>
   <div class="profiles" role="radiogroup" aria-label="Profil de performance">
     <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === "auto"} onchange={() => setProfile("auto")} /> Automatique <span class="dim small">({look.detected || "détection"} → {PROFILES.find((p) => p.id === look.profile)?.label})</span></label>
     {#each PROFILES as p (p.id)}
@@ -186,23 +188,25 @@
       {#each issues as i (i)}<p class="small warn" role="alert">{i}</p>{/each}
       <div class="sliders">
         <label>Arrondis <input type="range" min="0" max="24" value={num(editing.tokens["radius-m"], 10)} oninput={(e) => { const v = +e.currentTarget.value; editing!.tokens["radius-s"] = `${Math.round(v * 0.6)}px`; editing!.tokens["radius-m"] = `${v}px`; editing!.tokens["radius-l"] = `${Math.round(v * 1.6)}px`; }} /></label>
-        <label>Flou des panneaux <input type="range" min="0" max="32" value={num(editing.tokens["blur"], 0)} oninput={(e) => (editing!.tokens["blur"] = `${e.currentTarget.value}px`)} /></label>
-        <label>Opacité des panneaux <input type="range" min="0.2" max="1" step="0.05" value={num(editing.tokens["surface-opacity"], 1)} oninput={(e) => (editing!.tokens["surface-opacity"] = e.currentTarget.value)} /></label>
-        <label>Vitesse des animations <input type="range" min="0" max="2" step="0.1" value={num(editing.tokens["motion-speed"], 1)} oninput={(e) => (editing!.tokens["motion-speed"] = e.currentTarget.value)} /></label>
+        <div class="tk"><span class="tkname"><label for="tk-blur">Flou des panneaux</label><Help id="look.blur" /></span><input id="tk-blur" type="range" min="0" max="32" value={num(editing.tokens["blur"], 0)} oninput={(e) => (editing!.tokens["blur"] = `${e.currentTarget.value}px`)} /></div>
+        <div class="tk"><span class="tkname"><label for="tk-opacity">Opacité des panneaux</label><Help id="look.opacity" /></span><input id="tk-opacity" type="range" min="0.2" max="1" step="0.05" value={num(editing.tokens["surface-opacity"], 1)} oninput={(e) => (editing!.tokens["surface-opacity"] = e.currentTarget.value)} /></div>
+        <div class="tk"><span class="tkname"><label for="tk-glass">Reflets de verre</label><Help id="look.glass" /></span><input id="tk-glass" type="range" min="0" max="1" step="0.05" value={num(editing.tokens["glass"], 0)} oninput={(e) => (editing!.tokens["glass"] = e.currentTarget.value)} /></div>
+        <div class="tk"><span class="tkname"><label for="tk-motion">Vitesse des animations</label><Help id="look.motion" /></span><input id="tk-motion" type="range" min="0" max="2" step="0.1" value={num(editing.tokens["motion-speed"], 1)} oninput={(e) => (editing!.tokens["motion-speed"] = e.currentTarget.value)} /></div>
         <label>Taille du texte <input type="range" min="12" max="18" value={num(editing.tokens["font-size-base"], 14)} oninput={(e) => (editing!.tokens["font-size-base"] = `${e.currentTarget.value}px`)} /></label>
         <label>Police
-          <select value={editing.tokens["font-ui"] ?? FONTS[0]} onchange={(e) => (editing!.tokens["font-ui"] = e.currentTarget.value)}>
-            {#each FONTS as f (f)}<option value={f}>{f.split(",")[0].replaceAll('"', "")}</option>{/each}
-          </select>
+          <Select value={editing.tokens["font-ui"] ?? FONTS[0]} options={FONTS.map((f) => ({ value: f, label: f.split(",")[0].replaceAll('"', "") }))} onchange={(v) => (editing!.tokens["font-ui"] = v)} />
         </label>
       </div>
       <fieldset>
         <legend>Arrière-plan</legend>
         <div class="row">
-          <select aria-label="Animation générée" value={editing.background.type === "generated" ? editing.background.src : ""} onchange={(e) => (editing!.background = { type: "generated", src: e.currentTarget.value, tint: editing!.background.tint ?? null })}>
-            {#if editing.background.type !== "generated"}<option value="">{editing.background.type === "image" ? "Image" : "Vidéo"} : {editing.background.src}</option>{/if}
-            {#each GENERATED as [id, label] (id)}<option value={id}>Animation : {label}</option>{/each}
-          </select>
+          <Select
+            label="Animation générée"
+            value={editing.background.type === "generated" ? editing.background.src : ""}
+            placeholder={`${editing.background.type === "image" ? "Image" : "Vidéo"} : ${editing.background.src}`}
+            options={GENERATED.map(([id, label]) => ({ value: id, label: `Animation : ${label}` }))}
+            onchange={(v) => (editing!.background = { type: "generated", src: v, tint: editing!.background.tint ?? null })}
+          />
           {#if editing.background.type === "generated"}
             <label class="color"><input type="color" value={(editing.background.tint ?? "#8b6cff").slice(0, 7)} oninput={(e) => (editing!.background.tint = e.currentTarget.value)} /> <span>Teinte</span></label>
           {/if}
@@ -252,6 +256,10 @@
   .color input { width: 36px; height: 28px; padding: 0; border: 1px solid var(--c-border); border-radius: var(--radius-s); background: none; cursor: pointer; }
   .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); }
   .sliders label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  .tk { display: flex; flex-direction: column; gap: var(--space-1); }
+  .tk .tkname { display: flex; align-items: center; gap: var(--space-1); }
+  .withhelp { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); }
+  .withhelp h3 { margin-top: 0; }
   fieldset { border: 1px solid var(--c-border); border-radius: var(--radius-m); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
   legend { font-size: 12px; color: var(--c-text-dim); padding: 0 var(--space-1); }
 </style>

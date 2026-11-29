@@ -23,6 +23,34 @@ pub struct Lyrics {
 }
 
 /// Parses LRC text: `[mm:ss.xx]line`, several stamps per line allowed; metadata tags are skipped.
+fn is_stamp(tag: &str) -> bool {
+    tag.split_once(':').is_some_and(|(m, s)| m.trim().parse::<u32>().is_ok() && s.trim().parse::<f64>().is_ok())
+}
+
+/// Enhanced LRC carries word timings (`<00:09.08>`) and voice markers (`v1:`): lines are shown whole.
+fn clean_line(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('<') {
+        out.push_str(&rest[..open]);
+        match rest[open..].find('>') {
+            Some(close) if is_stamp(&rest[open + 1..open + close]) => rest = &rest[open + close + 1..],
+            _ => {
+                out.push('<');
+                rest = &rest[open + 1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    let out = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    match out.split_once(':') {
+        Some((v, tail)) if v.len() > 1 && v.starts_with(['v', 'V']) && v[1..].bytes().all(|b| b.is_ascii_digit()) => {
+            tail.trim_start().to_string()
+        }
+        _ => out,
+    }
+}
+
 pub fn parse_lrc(text: &str) -> Vec<(f64, String)> {
     let mut out = Vec::new();
     for raw in text.lines() {
@@ -37,8 +65,9 @@ pub fn parse_lrc(text: &str) -> Vec<(f64, String)> {
             }
             rest = rest[end + 2..].trim_start();
         }
-        for t in stamps {
-            out.push((t, rest.trim().to_string()));
+        if !stamps.is_empty() {
+            let line = clean_line(rest);
+            out.extend(stamps.into_iter().map(|t| (t, line.clone())));
         }
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -580,6 +609,20 @@ mod tests {
         assert_eq!(clean_artist("Daft Punk - Topic"), "Daft Punk");
         assert_eq!(clean_artist("Daft Punk feat. Pharrell"), "Daft Punk");
         assert_eq!(clean_artist("AdeleVEVO"), "Adele");
+    }
+
+    #[test]
+    fn strips_word_timings_and_voice_markers() {
+        let l = parse_lrc(
+            "[00:08.88]v1:<00:08.88>I <00:09.08> <00:09.08>know <00:09.288> <00:09.288>nothing <00:09.816>
+[00:12.77]v2: <00:12.775>The <00:13.072>table's
+[00:20.00]Ratio 3:1 <3
+[00:25.00]<00:25.00>",
+        );
+        assert_eq!(l[0], (8.88, "I know nothing".to_string()));
+        assert_eq!(l[1], (12.77, "The table's".to_string()));
+        assert_eq!(l[2], (20.0, "Ratio 3:1 <3".to_string()));
+        assert_eq!(l[3], (25.0, String::new()));
     }
 
     #[test]

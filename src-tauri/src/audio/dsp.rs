@@ -336,7 +336,66 @@ pub struct Analyzer {
     smooth: Vec<f32>,
 }
 
+pub const BANDS: usize = 48;
+pub const WAVE_POINTS: usize = 128;
+
+/// What the visualizers draw: everything here is measured on the signal being played.
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Analysis {
+    /// Log-spaced bands, 30 Hz - 16 kHz, 0..1.
+    pub bands: Vec<f32>,
+    /// The last ~23 ms of signal, -1..1.
+    pub wave: Vec<f32>,
+    /// RMS and peak level on a -60..0 dBFS scale, 0..1.
+    pub level: f32,
+    pub peak: f32,
+    /// Mean of the bands below 250 Hz, 250 Hz - 4 kHz, above 4 kHz.
+    pub bass: f32,
+    pub mid: f32,
+    pub treble: f32,
+}
+
 impl Analyzer {
+    pub fn analyze(&mut self, samples: &[f32], rate: f32) -> Analysis {
+        if samples.len() < self.size {
+            return Analysis { bands: vec![0.0; BANDS], wave: vec![0.0; WAVE_POINTS], ..Default::default() };
+        }
+        let bands = self.bands(samples, rate, BANDS);
+        let recent = &samples[samples.len() - WAVE_POINTS * 8..];
+        // Each point keeps the loudest sample of its chunk, so short transients stay visible.
+        let wave = recent
+            .chunks(8)
+            .map(|c| c.iter().copied().fold(0.0f32, |m, x| if x.abs() > m.abs() { x } else { m }).clamp(-1.0, 1.0))
+            .collect();
+        let scale = |x: f32| ((20.0 * x.max(1e-6).log10() + 60.0) / 60.0).clamp(0.0, 1.0);
+        let rms = (recent.iter().map(|x| x * x).sum::<f32>() / recent.len() as f32).sqrt();
+        let peak = recent.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        let (lo, hi) = (30f32, 16_000f32.min(rate / 2.0));
+        let mut sums = [(0.0f32, 0u32); 3];
+        for (i, v) in bands.iter().enumerate() {
+            let centre = lo * (hi / lo).powf((i as f32 + 0.5) / BANDS as f32);
+            let s = &mut sums[if centre < 250.0 {
+                0
+            } else if centre <= 4000.0 {
+                1
+            } else {
+                2
+            }];
+            *s = (s.0 + v, s.1 + 1);
+        }
+        let mean = |(s, n): (f32, u32)| if n == 0 { 0.0 } else { s / n as f32 };
+        Analysis {
+            bands,
+            wave,
+            level: scale(rms),
+            peak: scale(peak),
+            bass: mean(sums[0]),
+            mid: mean(sums[1]),
+            treble: mean(sums[2]),
+        }
+    }
+
     pub fn new(size: usize) -> Self {
         let fft = FftPlanner::new().plan_fft_forward(size);
         let window = (0..size).map(|i| 0.5 - 0.5 * (2.0 * PI * i as f32 / size as f32).cos()).collect();
@@ -427,6 +486,32 @@ mod tests {
         let out = through_eq(input.clone(), s);
         let g = 20.0 * (rms(&out[9600..]) / rms(&input[9600..])).log10();
         assert!(g.abs() < 0.7, "bass +6 with preamp -6 should cancel at 40 Hz, got {g}");
+    }
+
+    #[test]
+    fn analysis_of_a_low_tone() {
+        let a = Analyzer::new(2048).analyze(&sine(60.0, 44_100, 0.2), 44_100.0);
+        assert_eq!((a.bands.len(), a.wave.len()), (BANDS, WAVE_POINTS));
+        assert!(a.bass > a.mid && a.bass > a.treble, "bass {} mid {} treble {}", a.bass, a.mid, a.treble);
+        // 0.25 amplitude sine: RMS -15 dBFS -> 0.75 on the -60..0 dB scale.
+        assert!(a.level > 0.7 && a.level < 0.85, "level {}", a.level);
+        assert!(a.peak >= a.level);
+        assert!(a.wave.iter().all(|v| v.abs() <= 0.26));
+        assert!(a.wave.iter().cloned().fold(0.0, f32::max) > 0.2);
+    }
+
+    #[test]
+    fn analysis_of_a_high_tone() {
+        let a = Analyzer::new(2048).analyze(&sine(8000.0, 44_100, 0.2), 44_100.0);
+        assert!(a.treble > a.bass, "treble {} bass {}", a.treble, a.bass);
+    }
+
+    #[test]
+    fn analysis_without_enough_samples() {
+        let a = Analyzer::new(2048).analyze(&[0.5; 100], 44_100.0);
+        assert_eq!(a.bands, vec![0.0; BANDS]);
+        assert_eq!(a.wave, vec![0.0; WAVE_POINTS]);
+        assert_eq!(a.level, 0.0);
     }
 
     #[test]

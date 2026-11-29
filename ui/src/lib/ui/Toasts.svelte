@@ -29,9 +29,10 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-m);
-    background: var(--c-surface-2);
+    background: color-mix(in srgb, var(--c-surface-2) var(--raised), transparent);
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     user-select: text;
   }
   .error { border-color: var(--c-danger); }

@@ -1,7 +1,10 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
+  import { SlidersHorizontal } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
+  import IconButton from "./ui/IconButton.svelte";
+  import Help from "./ui/Help.svelte";
   import Modal from "./ui/Modal.svelte";
   import { player, getSetting, setSetting } from "./api";
   import { ps } from "./player.svelte";
@@ -21,6 +24,7 @@
   let list: HTMLOListElement | undefined = $state();
   let offset = $state(0);
   let size = $state<Size>(untrack(() => initialSize));
+  let toolsOpen = $state(false); // offset and text size: rarely needed, kept out of the way
   let pickOpen = $state(false);
   let candidates = $state<Candidate[] | null>(null);
   let pickError = $state("");
@@ -154,13 +158,17 @@
 
   {#if ps.current && lyrics}
     <footer class="pad">
-      <p class="dim small">
-        Source : {lyrics.source}{lyrics.confidence !== null && lyrics.confidence < 1 ? ` · correspondance ${pct(lyrics.confidence)}` : ""}{lyrics.synced.length ? "" : " (non synchronisées)"}.
-        {#if online}<button class="link" onclick={openPicker}>Pas les bonnes paroles ?</button>{/if}
-      </p>
-      <div class="tools" role="group" aria-label="Réglages des paroles">
+      <div class="src">
+        <p class="dim small">
+          Source : {lyrics.source}{lyrics.confidence !== null && lyrics.confidence < 1 ? ` · correspondance ${pct(lyrics.confidence)}` : ""}{lyrics.synced.length ? "" : " (non synchronisées)"}.
+          {#if online}<button class="link" onclick={openPicker}>Pas les bonnes paroles ?</button>{/if}
+        </p>
+        <IconButton label="Réglages des paroles (décalage, taille du texte)" size="s" active={toolsOpen} aria-expanded={toolsOpen} aria-controls="lyrics-tools" onclick={() => (toolsOpen = !toolsOpen)}><SlidersHorizontal size={14} /></IconButton>
+      </div>
+      <div class="tools" id="lyrics-tools" role="group" aria-label="Réglages des paroles" hidden={!toolsOpen}>
         {#if lyrics.synced.length}
           <span class="small">Décalage : {fmtOffset(offset)}</span>
+          <Help id="lyrics.offset" />
           <Button variant="ghost" onclick={() => shift(-0.1)}>−0,1 s</Button>
           <Button variant="ghost" onclick={() => shift(0.1)}>+0,1 s</Button>
           {#if offset !== 0}<Button variant="ghost" onclick={() => shift(null)}>Réinitialiser</Button>{/if}
@@ -229,6 +237,7 @@
   ol button.on { color: var(--c-text); transform: scale(1.04); }
   .plain { white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
+  .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
   .link { border: 0; background: none; color: var(--c-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: 12px; }
   .cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); max-height: 50vh; overflow: auto; }

@@ -59,6 +59,8 @@ const mockScenes: { id: string; name: string; kind: string; path: string; fallba
   { id: "foret-1a2b3c", name: "Forêt (exemple)", kind: "image", path: "", fallbackPath: null },
 ];
 
+let analysing = false;
+
 function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
   switch (cmd) {
     case "player": {
@@ -69,6 +71,10 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       if (c.type === "shuffle") state.shuffle = c.on as boolean;
       if (c.type === "repeat") state.repeat = c.mode as string;
       if (c.type === "mute") state.muted = c.muted as boolean;
+      if (c.type === "analysis") {
+        analysing = c.on as boolean;
+        return null;
+      }
       if (c.type === "setQueue") {
         queue = c.items as typeof queue;
         state.index = c.start as number;
@@ -184,5 +190,17 @@ export function installDevMock() {
     state.position = Math.min(state.duration, state.position + 0.25);
     emit("player://state", state);
   }, 250);
+  // Fictional analysis frames, for this browser preview only: the real ones are measured by Rust.
+  let n = 0;
+  setInterval(() => {
+    if (!analysing) return;
+    if (state.status !== "playing") return void emit("player://analysis", null);
+    n += 1;
+    const beat = Math.max(0, Math.sin(n / 4)) ** 4;
+    const bands = Array.from({ length: 48 }, (_, i) => Math.max(0, Math.min(1, 0.55 - i / 90 + 0.3 * Math.sin(n / 6 + i / 3) * Math.sin(n / 17 + i / 9) + (i < 8 ? beat * 0.4 : 0))));
+    const wave = Array.from({ length: 128 }, (_, i) => 0.5 * Math.sin(i / 6 + n / 2) * (0.4 + beat * 0.6) + 0.15 * Math.sin(i / 1.7 + n));
+    const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    emit("player://analysis", { bands, wave, level: 0.55 + beat * 0.3, peak: 0.7 + beat * 0.25, bass: mean(bands.slice(0, 14)), mid: mean(bands.slice(14, 37)), treble: mean(bands.slice(37)) });
+  }, 33);
   console.info("[myvibes] aperçu navigateur : données fictives");
 }

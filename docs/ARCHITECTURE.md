@@ -21,6 +21,8 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Touches multimédia / panneau média Windows | `souvlaki` | 0.9.3 |
 | Mises à jour signées | `tauri-plugin-updater` (minisign, `scripts/release.ps1`) | 2.14.1 |
 | Mode immersif | overlay 3 zones (`ImmersiveMode.svelte`, `immersive.svelte.ts`), largeurs bornées et sauvegardées, plein écran natif restauré à la sortie | — |
+| Visualiseurs | le moteur envoie `player://analysis` (48 bandes, 128 points d'onde, niveaux RMS/crête, graves/médiums/aigus) tant qu'un visualiseur est affiché ; `ui/src/lib/viz` : abonnement partagé, réglages, 8 styles en canvas 2D | — |
+| Aide contextuelle | `ui/src/lib/help/texts.ts` (données, 3 niveaux) + `ui/Help.svelte` (bits-ui Popover) | — |
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |
 | Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur : titres nettoyés, candidats notés (titre, artiste, durée, versions), choix ou rejet mémorisé par morceau, décalage par morceau, en cache | — |
@@ -110,6 +112,7 @@ Tout le CSS de l'app lit des variables ; aucune couleur ni taille en dur dans un
   --font-ui; --font-display; --font-size-base;
   --blur;                 /* 0 désactive le glassmorphism */
   --surface-opacity;
+  --glass;                /* 0 à 1 : bords lumineux et fond plus saturé (dérivés : --edge, --backdrop, --raised) */
   --motion-speed;         /* multiplicateur ; 0 = aucune animation */
   --shadow;
 }
@@ -144,7 +147,7 @@ bits-ui fournit le comportement (clavier, focus, ARIA) de Menu, Dialog, Slider,
 Tooltip, Tabs, Select, ContextMenu ; nous écrivons 100 % du style avec les tokens.
 Liste des composants v1 : `Button`, `IconButton`, `Slider` (volume, seek, EQ),
 `Menu`, `ContextMenu`, `Dialog`, `Tooltip`, `Tabs`, `Select`, `Toggle`, `Toast`,
-`VirtualList` (maison : bibliothèque de 50 000 titres à 60 fps).
+`Help` (aide à trois niveaux), `VirtualList` (maison : bibliothèque de 50 000 titres à 60 fps).
 
 Une page interne `/dev/galerie` affiche chaque composant dans chacun des 10 thèmes :
 c'est notre outil de contrôle visuel avant chaque livraison.
@@ -179,8 +182,8 @@ c'est notre outil de contrôle visuel avant chaque livraison.
 ### 4.7 Performance sur la machine de référence (i3-8130U, UHD 620)
 
 - Classe sur `<html>` : `perf-eco` / `perf-equilibre` / `perf-immersif`.
-  - Éco : `--blur: 0`, `--motion-speed: 0`, fond image fixe, visualiseur 15 fps.
-  - Équilibré : flou léger, fond vidéo en 720p, visualiseur 30 fps.
+  - Éco : `--blur: 0`, `--motion-speed: 0`, fond image fixe, visualiseur simplifié (style minimal, une mesure sur trois).
+  - Équilibré : flou léger, fond vidéo en 720p, visualiseur au détail « Normal » au plus.
   - Immersif : tout activé.
 - Rétrogradation automatique : mesure du temps de frame (`requestAnimationFrame`) ;
   au-delà de 25 ms en moyenne sur 3 s, on descend d'un cran dans l'ordre du cahier

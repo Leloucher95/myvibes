@@ -39,6 +39,8 @@
   import { initUpdates } from "./lib/updates.svelte";
   import { initScene } from "./lib/scene.svelte";
   import { initCombos } from "./lib/combos.svelte";
+  import { initViz } from "./lib/viz/store.svelte";
+  import { initHelp } from "./lib/help/store.svelte";
   import { initWindowState } from "./lib/windowState.svelte";
   import { appInfo } from "./lib/api";
 
@@ -47,6 +49,8 @@
     initAppearance();
     initScene();
     initCombos();
+    initViz();
+    initHelp();
     initImmersive();
     initLayout();
     initPlayer();
@@ -100,6 +104,7 @@
     border-top-left-radius: var(--radius-l);
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
-    backdrop-filter: blur(var(--blur));
+    backdrop-filter: var(--backdrop);
+    box-shadow: var(--edge);
   }
 </style>

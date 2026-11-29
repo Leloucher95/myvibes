@@ -104,7 +104,7 @@
 
   <h3>Effets</h3>
   <label class="check"><input type="checkbox" checked={look.fx.video} onchange={(e) => setFx({ ...look.fx, video: e.currentTarget.checked })} /> Vidéos d'arrière-plan <span class="dim small">(lit les fonds vidéo ; sinon leur image fixe est affichée, ce qui économise le processeur)</span></label>
-  <label class="check"><input type="checkbox" checked={look.fx.animations} onchange={(e) => setFx({ ...look.fx, animations: e.currentTarget.checked })} /> Animations <span class="dim small">(anime les fonds générés ; désactivées, ils restent fixes et ne consomment presque rien)</span></label>
+  <label class="check"><input type="checkbox" checked={look.fx.animations} onchange={(e) => setFx({ ...look.fx, animations: e.currentTarget.checked })} /> Animations <span class="dim small">(anime les fonds générés et le visualiseur complet ; désactivées, les fonds restent fixes et le visualiseur passe au style simplifié)</span></label>
   <label class="check"><input type="checkbox" checked={look.fx.blur} onchange={(e) => setFx({ ...look.fx, blur: e.currentTarget.checked })} /> Flou des panneaux <span class="dim small">(rend l'arrière-plan flou derrière les panneaux ; plus joli, mais demande plus à la carte graphique)</span></label>
   {#if look.profile === "eco"}<p class="dim small">Le profil Économie les désactive tous.</p>{/if}
 

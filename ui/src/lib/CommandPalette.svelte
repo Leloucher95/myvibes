@@ -23,6 +23,8 @@
     ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
     ["background", "Réglages › Arrière-plan : scène, vidéo, préréglages", ["fond", "video", "scene", "wallpaper", "preset", "combinaison", "flou", "animation"]],
     ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
+    ["visualizer", "Réglages › Visualiseur : style, intensité, couleurs", ["visualiseur", "barres", "onde", "spectre", "vumetre", "particules", "animation"]],
+    ["help", "Réglages › Explications : niveau débutant, intermédiaire, avancé", ["aide", "explication", "debutant", "avance", "info"]],
     ["folders", "Réglages › Dossiers de musique et doublons", ["dossier", "bibliotheque", "scan", "analyser", "doublons"]],
     ["downloads", "Réglages › Téléchargements : destination, seuil de qualité, yt-dlp", ["telechargement", "qualite", "seuil", "destination", "yt-dlp", "soundcloud", "8d"]],
     ["about", "Réglages › À propos et mises à jour de Myvibes", ["version", "mise a jour", "update", "donnees", "portable"]],
@@ -112,10 +114,11 @@
     transform: translateX(-50%);
     width: min(560px, calc(100vw - 48px));
     z-index: 51;
-    background: var(--c-surface);
+    background: color-mix(in srgb, var(--c-surface) var(--raised), transparent);
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     overflow: hidden;
   }
   :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: 15px; }

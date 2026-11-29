@@ -20,12 +20,12 @@ export const themesApi = {
 export const TOKEN_KEYS = [
   "c-bg", "c-surface", "c-surface-2", "c-border", "c-text", "c-text-dim", "c-accent", "c-accent-text",
   "c-danger", "c-success", "c-warning", "c-focus", "radius-s", "radius-m", "radius-l", "blur",
-  "surface-opacity", "motion-speed", "font-ui", "font-display", "font-size-base", "shadow",
+  "surface-opacity", "glass", "motion-speed", "font-ui", "font-display", "font-size-base", "shadow",
 ] as const;
 
 export type Profile = "eco" | "equilibre" | "immersif";
 export const PROFILES: { id: Profile; label: string; help: string }[] = [
-  { id: "eco", label: "Économie", help: "Fond fixe, aucune animation, flou désactivé : consommation minimale" },
+  { id: "eco", label: "Économie", help: "Fond fixe, visualiseur simplifié, flou désactivé : consommation minimale" },
   { id: "equilibre", label: "Équilibré", help: "Animations à 30 images/s, flou léger" },
   { id: "immersif", label: "Immersif", help: "Tous les effets ; réduits automatiquement si le PC ralentit" },
 ];

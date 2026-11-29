@@ -160,8 +160,8 @@ fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
         Event::Played { track_id, listened } => {
             let _ = side.send(Side::Played { track_id, listened });
         }
-        Event::Spectrum(bands) => {
-            let _ = app.emit("player://spectrum", bands);
+        Event::Analysis(frame) => {
+            let _ = app.emit("player://analysis", frame);
         }
         Event::Error(msg) => {
             let _ = app.emit("player://error", msg);
