@@ -1,5 +1,6 @@
 mod audio;
 mod db;
+mod library;
 mod media_keys;
 mod paths;
 
@@ -149,6 +150,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     restore_queue(&conn, &engine);
 
     app.manage(AppState { db: Mutex::new(conn), data_dir, engine });
+    // Incremental rescan shortly after start, off the startup path.
+    let handle = app.handle().clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        library::start_scan(handle);
+    });
     Ok(())
 }
 
@@ -163,7 +170,31 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
-        .invoke_handler(tauri::generate_handler![app_info, get_setting, set_setting, player])
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            get_setting,
+            set_setting,
+            player,
+            library::library_tracks,
+            library::library_albums,
+            library::library_groups,
+            library::library_set_favorite,
+            library::library_update_track,
+            library::library_duplicates,
+            library::library_folders,
+            library::library_add_folder,
+            library::library_remove_folder,
+            library::library_scan,
+            library::library_history,
+            library::library_stats,
+            library::playlist_list,
+            library::playlist_create,
+            library::playlist_update,
+            library::playlist_delete,
+            library::playlist_tracks,
+            library::playlist_add,
+            library::playlist_set_order,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Myvibes");
 }

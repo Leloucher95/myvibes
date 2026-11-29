@@ -2,7 +2,6 @@
 name = "myvibes"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.92"
 description = "Myvibes - lecteur musical"
 
 [lib]
@@ -24,6 +23,8 @@ rodio = { version = "0.23", default-features = false, features = ["playback"] }
 symphonia = { version = "0.6.1", default-features = false, features = ["aac", "alac", "flac", "mp3", "pcm", "vorbis", "adpcm", "isomp4", "mkv", "ogg", "wav", "aiff", "caf", "all-meta", "opt-simd"] }
 symphonia-opus = "0.1"
 souvlaki = "0.9"
+lofty = "0.25"
+walkdir = "2"
 
 [profile.release]
 codegen-units = 1

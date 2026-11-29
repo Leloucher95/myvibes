@@ -9,3 +9,14 @@ describe("formatTime", () => {
     expect(formatTime(NaN)).toBe("0:00");
   });
 });
+
+import { quality } from "./format";
+
+describe("quality", () => {
+  it("only calls lossless above CD quality Hi-Res", () => {
+    expect(quality({ codec: "FLAC", sampleRate: 96000, bitDepth: 24, bitrate: null }).hiRes).toBe(true);
+    expect(quality({ codec: "FLAC", sampleRate: 44100, bitDepth: 16, bitrate: null }).hiRes).toBe(false);
+    expect(quality({ codec: "Opus", sampleRate: 48000, bitDepth: null, bitrate: 160 }).hiRes).toBe(false);
+    expect(quality({ codec: "AAC", sampleRate: 96000, bitDepth: null, bitrate: 256 }).hiRes).toBe(false);
+  });
+});

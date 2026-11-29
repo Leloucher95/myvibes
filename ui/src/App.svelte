@@ -6,6 +6,11 @@
   import QueuePanel from "./lib/QueuePanel.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
+  import Library from "./lib/views/Library.svelte";
+  import Playlists from "./lib/views/Playlists.svelte";
+  import Favorites from "./lib/views/Favorites.svelte";
+  import Settings from "./lib/views/Settings.svelte";
+  import { initLibrary } from "./lib/library.svelte";
   import { nav } from "./lib/nav.svelte";
   import { ui } from "./lib/uiState.svelte";
   import { initPlayer } from "./lib/player.svelte";
@@ -13,6 +18,7 @@
 
   onMount(() => {
     initPlayer();
+    initLibrary();
   });
 </script>
 
@@ -25,8 +31,16 @@
     <main class="content">
       {#if nav.view === "home"}
         <Home />
+      {:else if nav.view === "library"}
+        <Library />
+      {:else if nav.view === "playlists"}
+        <Playlists />
+      {:else if nav.view === "favorites"}
+        <Favorites />
+      {:else if nav.view === "settings"}
+        <Settings />
       {:else}
-        <h1>{nav.view}</h1>
+        <h1>Téléchargements</h1>
       {/if}
     </main>
     {#if ui.queueOpen}<QueuePanel />{/if}

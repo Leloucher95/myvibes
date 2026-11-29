@@ -53,6 +53,8 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX plays_track ON plays(track_id);
     CREATE INDEX plays_time ON plays(played_at);
     "#,
+    // 2 - accent/case-folded text used by search
+    "ALTER TABLE tracks ADD COLUMN search TEXT NOT NULL DEFAULT '';",
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
