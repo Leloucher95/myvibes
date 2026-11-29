@@ -1,9 +1,12 @@
 //! Audio engine. Runs on its own thread and only talks through messages, so the UI
 //! (WebView) can reload or hang without ever interrupting playback.
+pub mod dsp;
 pub mod queue;
 pub mod source;
 
+use dsp::{Analyzer, EqSettings, Equalizer, SharedEq, Tap, Tapped};
 use queue::{Queue, QueueItem, Repeat};
+use rodio::cpal::traits::{DeviceTrait, HostTrait};
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 use serde::{Deserialize, Serialize};
 use source::FileSource;
@@ -41,6 +44,11 @@ pub enum Cmd {
     Mute { muted: bool },
     Shuffle { on: bool },
     Repeat { mode: Repeat },
+    Eq { settings: EqSettings },
+    /// Start/stop computing the spectrum (only while a visualizer is visible).
+    Spectrum { on: bool },
+    /// Output device by name; None = system default (follows Windows changes).
+    Device { name: Option<String> },
     Stop,
     /// Re-emit full state and queue (e.g. after the UI reloaded).
     Snapshot,
@@ -67,6 +75,7 @@ pub struct PlayerState {
     pub index: Option<usize>,
     pub current: Option<QueueItem>,
     pub device_ok: bool,
+    pub device: Option<String>,
 }
 
 pub enum Event {
@@ -74,10 +83,12 @@ pub enum Event {
     Queue { items: Vec<QueueItem>, index: Option<usize> },
     /// A track was listened to long enough to count as a play (stats/history).
     Played { track_id: i64, listened: f64 },
+    /// Spectrum bands of the signal being played, 0..1 (about 30 per second while requested).
+    Spectrum(Vec<f32>),
     Error(String),
 }
 
-pub type Emit = Box<dyn Fn(Event) + Send>;
+pub type Emit = Arc<dyn Fn(Event) + Send + Sync>;
 
 #[derive(Clone)]
 pub struct Engine {
@@ -87,10 +98,17 @@ pub struct Engine {
 impl Engine {
     pub fn spawn(emit: Emit, volume: f32) -> Engine {
         let (tx, rx) = mpsc::channel();
+        let tap = Arc::new(Tap::default());
+        let playing = Arc::new(AtomicBool::new(false));
+        let (tap2, playing2, emit2) = (tap.clone(), playing.clone(), emit.clone());
         std::thread::Builder::new()
             .name("audio".into())
-            .spawn(move || Worker::new(emit, volume).run(rx))
+            .spawn(move || Worker::new(emit, volume, tap, playing).run(rx))
             .expect("spawn audio thread");
+        std::thread::Builder::new()
+            .name("spectrum".into())
+            .spawn(move || spectrum_loop(tap2, playing2, emit2))
+            .expect("spawn spectrum thread");
         Engine { tx }
     }
 
@@ -102,8 +120,42 @@ impl Engine {
     }
 }
 
+/// Computes spectrum bands from the tap and sends them; idle (no CPU) when nobody listens.
+fn spectrum_loop(tap: Arc<Tap>, playing: Arc<AtomicBool>, emit: Emit) {
+    let mut analyzer = Analyzer::new(2048);
+    let mut was_active = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(33));
+        let active = tap.on.load(Ordering::Relaxed) && playing.load(Ordering::Relaxed);
+        if !active {
+            if was_active {
+                tap.buf.lock().unwrap().clear();
+                emit(Event::Spectrum(Vec::new()));
+            }
+            was_active = false;
+            continue;
+        }
+        was_active = true;
+        let samples: Vec<f32> = tap.buf.lock().unwrap().iter().copied().collect();
+        let rate = tap.rate.load(Ordering::Relaxed) as f32;
+        emit(Event::Spectrum(analyzer.bands(&samples, rate, 48)));
+    }
+}
+
+/// Output devices as Windows names them, and the default one.
+pub fn output_devices() -> (Vec<String>, Option<String>) {
+    let host = rodio::cpal::default_host();
+    let name = |d: &rodio::Device| d.description().ok().map(|x| x.name().to_string());
+    let list = host.output_devices().map(|it| it.filter_map(|d| name(&d)).collect()).unwrap_or_default();
+    (list, host.default_output_device().and_then(|d| name(&d)))
+}
+
 struct Worker {
     emit: Emit,
+    eq: Arc<SharedEq>,
+    tap: Arc<Tap>,
+    playing: Arc<AtomicBool>,
+    device_name: Option<String>,
     sink: Option<MixerDeviceSink>,
     device_lost: Arc<AtomicBool>,
     player: Option<Player>,
@@ -123,9 +175,13 @@ struct Worker {
 }
 
 impl Worker {
-    fn new(emit: Emit, volume: f32) -> Self {
+    fn new(emit: Emit, volume: f32, tap: Arc<Tap>, playing: Arc<AtomicBool>) -> Self {
         let mut w = Worker {
             emit,
+            eq: Default::default(),
+            tap,
+            playing,
+            device_name: None,
             sink: None,
             device_lost: Arc::new(AtomicBool::new(false)),
             player: None,
@@ -147,7 +203,19 @@ impl Worker {
 
     fn open_device(&mut self) {
         let lost = self.device_lost.clone();
-        let sink = DeviceSinkBuilder::from_default_device().and_then(|b| {
+        let chosen = self.device_name.as_ref().and_then(|want| {
+            let host = rodio::cpal::default_host();
+            let found = host.output_devices().ok()?.find(|d| d.description().is_ok_and(|x| x.name() == want));
+            if found.is_none() {
+                log::warn!("output device {want} not found, using the default one");
+            }
+            found
+        });
+        let builder = match chosen {
+            Some(d) => DeviceSinkBuilder::from_device(d),
+            None => DeviceSinkBuilder::from_default_device(),
+        };
+        let sink = builder.and_then(|b| {
             b.with_error_callback(move |e| {
                 log::warn!("audio device error: {e}");
                 lost.store(true, Ordering::SeqCst);
@@ -315,6 +383,13 @@ impl Worker {
                 self.emit_queue();
             }
             Cmd::Repeat { mode } => self.queue.repeat = mode,
+            Cmd::Eq { settings } => self.eq.set(settings),
+            Cmd::Spectrum { on } => self.tap.on.store(on, Ordering::Relaxed),
+            Cmd::Device { name } => {
+                self.device_name = name;
+                // Reopened on the next tick, resuming at the same position.
+                self.device_lost.store(true, Ordering::SeqCst);
+            }
             Cmd::Stop => {
                 self.finish_current();
                 self.stop();
@@ -348,7 +423,8 @@ impl Worker {
                 if !autoplay {
                     player.pause();
                 }
-                player.append(src);
+                // decoder -> equalizer -> analyzer tap -> player (volume) -> output
+                player.append(Tapped::new(Equalizer::new(src, self.eq.clone()), self.tap.clone()));
                 self.player = Some(player);
                 self.apply_volume();
                 self.status = if autoplay { Status::Playing } else { Status::Paused };
@@ -436,6 +512,7 @@ impl Worker {
 
     fn emit_state(&mut self) {
         self.last_emit = Instant::now();
+        self.playing.store(self.status == Status::Playing, Ordering::Relaxed);
         (self.emit)(Event::State(PlayerState {
             status: self.status,
             position: self.position(),
@@ -447,6 +524,7 @@ impl Worker {
             index: self.queue.current_index(),
             current: self.queue.current().cloned(),
             device_ok: self.sink.is_some(),
+            device: self.device_name.clone(),
         }));
     }
 
@@ -467,7 +545,7 @@ mod tests {
         let states: Arc<Mutex<Vec<PlayerState>>> = Default::default();
         let s2 = states.clone();
         let engine = Engine::spawn(
-            Box::new(move |ev| {
+            Arc::new(move |ev| {
                 if let Event::State(s) = ev {
                     s2.lock().unwrap().push(s);
                 }

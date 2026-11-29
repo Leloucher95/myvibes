@@ -24,6 +24,7 @@
     { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
     { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => (ui.queueOpen = !ui.queueOpen) },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
+    { id: "eq", group: "Lecture", label: "Égaliseur et sortie audio", keywords: ["eq", "basses", "aigus", "casque"], run: () => go("settings") },
     ...views.map(([v, label]) => ({ id: `go-${v}`, group: "Aller à", label, run: () => go(v) })),
     ...libState.playlists.map((p) => ({ id: `pl-${p.id}`, group: "Playlists", label: p.name, keywords: ["playlist"], run: () => go("playlists", p.id) })),
     { id: "edit-layout", group: "Disposition", label: "Modifier la disposition de l'accueil", run: () => { go("home"); layoutState.editing = true; } },

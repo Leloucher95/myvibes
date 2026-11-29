@@ -58,12 +58,32 @@ async fn set_setting(key: String, value: String, state: tauri::State<'_, AppStat
 /// Single entry point for every playback command (see `audio::Cmd` for the JSON shape).
 #[tauri::command]
 async fn player(cmd: Cmd, state: tauri::State<'_, AppState>) -> CmdResult<()> {
-    if let Cmd::Volume { value } = &cmd {
+    // Persist the choices that must survive a restart.
+    let saved = match &cmd {
+        Cmd::Volume { value } => Some(("player.volume", value.to_string())),
+        Cmd::Eq { settings } => Some(("audio.eq", serde_json::to_string(settings).map_err(err)?)),
+        Cmd::Device { name } => Some(("audio.device", name.clone().unwrap_or_default())),
+        _ => None,
+    };
+    if let Some((k, v)) = saved {
         let db = state.db.lock().map_err(err)?;
-        db::set_setting(&db, "player.volume", &value.to_string()).map_err(err)?;
+        db::set_setting(&db, k, &v).map_err(err)?;
     }
     state.engine.send(cmd);
     Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Devices {
+    devices: Vec<String>,
+    default: Option<String>,
+}
+
+#[tauri::command]
+async fn audio_devices() -> CmdResult<Devices> {
+    let (devices, default) = tauri::async_runtime::spawn_blocking(audio::output_devices).await.map_err(err)?;
+    Ok(Devices { devices, default })
 }
 
 #[derive(Serialize, Deserialize)]
@@ -78,7 +98,7 @@ type Keys = Arc<Mutex<Option<media_keys::MediaKeys>>>;
 fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
     let conn = Mutex::new(db::open(&db_path).expect("open events db"));
     let last_save = Mutex::new(Instant::now());
-    Box::new(move |ev| match ev {
+    Arc::new(move |ev| match ev {
         Event::State(s) => {
             let _ = app.emit("player://state", &s);
             if let Some(k) = keys.lock().unwrap().as_mut() {
@@ -108,6 +128,9 @@ fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
                 );
             }
             let _ = app.emit("library://played", track_id);
+        }
+        Event::Spectrum(bands) => {
+            let _ = app.emit("player://spectrum", bands);
         }
         Event::Error(msg) => {
             let _ = app.emit("player://error", msg);
@@ -149,6 +172,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(w) = app.get_webview_window("main") {
         *keys.lock().unwrap() = media_keys::MediaKeys::new(&w, engine.clone());
     }
+    if let Some(eq) = db::get_setting(&conn, "audio.eq").and_then(|s| serde_json::from_str(&s).ok()) {
+        engine.send(Cmd::Eq { settings: eq });
+    }
+    if let Some(name) = db::get_setting(&conn, "audio.device").filter(|n| !n.is_empty()) {
+        engine.send(Cmd::Device { name: Some(name) });
+    }
     restore_queue(&conn, &engine);
 
     app.manage(downloads::Downloads { mgr: Arc::new(Mutex::new(downloads::load(&conn))), installing: Default::default() });
@@ -179,6 +208,7 @@ pub fn run() {
             get_setting,
             set_setting,
             player,
+            audio_devices,
             library::library_tracks,
             library::library_albums,
             library::library_groups,

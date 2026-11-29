@@ -30,6 +30,9 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
   user-select: text;
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+/* Native controls (range, checkbox, radio) follow the theme. */
+input { accent-color: var(--c-accent); }
+select option { background: var(--c-surface); color: var(--c-text); }
 /* Performance profiles (see appearance.svelte.ts). !important beats the theme's inline tokens. */
 html.no-blur { --blur: 0px !important; }
 html.perf-eco { --motion-speed: 0 !important; }

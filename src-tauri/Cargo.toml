@@ -28,6 +28,7 @@ walkdir = "2"
 ureq = "3"
 sha2 = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+rustfft = "6"
 
 [profile.release]
 codegen-units = 1

@@ -25,6 +25,7 @@ export interface PlayerState {
   index: number | null;
   current: QueueItem | null;
   deviceOk: boolean;
+  device: string | null;
 }
 
 /** Mirrors `audio::Cmd` in Rust (serde tag = "type"). */
@@ -42,7 +43,9 @@ export type PlayerCmd =
   | { type: "mute"; muted: boolean }
   | { type: "shuffle"; on: boolean }
   | { type: "repeat"; mode: Repeat }
-  | { type: "spectrum"; on: boolean };
+  | { type: "spectrum"; on: boolean }
+  | { type: "eq"; settings: { enabled: boolean; preamp: number; bass: number; treble: number; bands: { freq: number; gain: number; q: number }[] } }
+  | { type: "device"; name: string | null };
 
 export const player = (cmd: PlayerCmd) => invoke<void>("player", { cmd });
 

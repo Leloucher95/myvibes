@@ -6,6 +6,7 @@
   import Modal from "../ui/Modal.svelte";
   import DownloadSettings from "../DownloadSettings.svelte";
   import AppearanceSettings from "../AppearanceSettings.svelte";
+  import AudioSettings from "../AudioSettings.svelte";
   import { lib, libState, type Folder, type Track } from "../library.svelte";
   import { appInfo, type AppInfo } from "../api";
   import { formatTime } from "../format";
@@ -51,6 +52,8 @@
   <h1>Réglages</h1>
 
   <AppearanceSettings />
+
+  <AudioSettings />
 
   <div class="block">
     <h2>Dossiers de musique</h2>

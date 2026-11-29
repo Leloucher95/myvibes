@@ -2250,6 +2250,7 @@ dependencies = [
  "log",
  "rodio",
  "rusqlite",
+ "rustfft",
  "serde",
  "serde_json",
  "sha2 0.11.2",
