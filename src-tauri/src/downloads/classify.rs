@@ -879,7 +879,7 @@ pub fn friendly_error(err: &str) -> String {
     let e = err.to_lowercase();
     let has = |p: &[&str]| p.iter().any(|x| e.contains(x));
     if has(&["sign in to confirm you", "not a bot"]) {
-        "YouTube demande une vérification anti-robot. Mettez yt-dlp à jour (Réglages) puis réessayez plus tard.".into()
+        "YouTube demande une vérification anti-robot. Mettez yt-dlp à jour puis réessayez plus tard.".into()
     } else if has(&["confirm your age", "age-restricted", "age restricted"]) {
         "Contenu soumis à une restriction d'âge (connexion requise) : non téléchargeable, aucun contournement n'est tenté.".into()
     } else if has(&["private video", "members-only", "join this channel", "requires login", "require login", "account"]) {

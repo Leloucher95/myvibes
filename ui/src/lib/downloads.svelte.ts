@@ -62,7 +62,18 @@ export interface Job {
   createdAt: number;
   finishedAt: number | null;
 }
-export interface ToolsStatus { ready: boolean; ytdlp: string | null; ffmpeg: boolean; ffprobe: boolean; deno: boolean; ownCopy: boolean; installing: boolean }
+export interface ToolsStatus {
+  ready: boolean;
+  ytdlp: string | null;
+  ffmpeg: boolean;
+  ffprobe: boolean;
+  deno: boolean;
+  ownCopy: boolean;
+  installing: boolean;
+  updating: boolean;
+  /** Last yt-dlp update check, Unix seconds. */
+  checkedAt: number | null;
+}
 
 export const dl = {
   search: (query: string, mode: Mode) => invoke<Analysis>("downloads_search", { query, mode }),
@@ -92,7 +103,28 @@ export const dlState = $state({
   jobs: [] as Job[],
   analysisStep: "",
   toolsProgress: null as null | { what: string; done: number; total: number },
+  tools: null as ToolsStatus | null,
 });
+
+export async function refreshTools() {
+  dlState.tools = await dl.tools();
+}
+
+/** Errors that a newer yt-dlp usually fixes (messages written by the Rust side, classify.rs). */
+export const needsYtdlpUpdate = (j: Job) => j.status === "failed" && /yt-dlp à jour/.test(j.error ?? "");
+
+/** Updates yt-dlp (shared by the Downloads screen and the settings). Returns false on failure. */
+export async function updateYtdlp(): Promise<boolean> {
+  try {
+    toast(await dl.updateYtdlp(), "success");
+    return true;
+  } catch (e) {
+    toast(String(e), "error", 10000);
+    return false;
+  } finally {
+    await refreshTools();
+  }
+}
 
 export const chosen = (v: Version) => (v.fmt !== null ? v.formats[v.fmt] : null);
 
@@ -101,6 +133,11 @@ export async function initDownloads() {
   await on<Job[]>("downloads://jobs", (j) => (dlState.jobs = j));
   await on<string>("downloads://analysis", (s) => (dlState.analysisStep = s));
   await on<[string, number, number]>("downloads://tools-progress", ([what, done, total]) => (dlState.toolsProgress = { what, done, total }));
+  // Emitted when yt-dlp starts or ends an update (message only for the automatic daily one).
+  await on<string | null>("downloads://tools-changed", (msg) => {
+    refreshTools();
+    if (msg) toast(msg, "success", 7000);
+  });
   await on<[number, string, string, string]>("downloads://done", ([, artist, title, format]) => toast(`Téléchargé : ${artist} — ${title} · ${format}`, "success", 7000));
 }
 

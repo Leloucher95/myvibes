@@ -13,6 +13,17 @@ export function formatDuration(totalSecs: number): string {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
+const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
+
+/** "il y a 3 heures", "hier"... for a past Unix time in seconds. */
+export function timeAgo(unixSecs: number, nowSecs = Date.now() / 1000): string {
+  const ago = Math.max(0, nowSecs - unixSecs);
+  if (ago < 60) return "à l'instant";
+  if (ago < 3600) return rtf.format(-Math.floor(ago / 60), "minute");
+  if (ago < 86400) return rtf.format(-Math.floor(ago / 3600), "hour");
+  return rtf.format(-Math.floor(ago / 86400), "day");
+}
+
 const LOSSLESS = ["FLAC", "ALAC", "PCM/WAV", "PCM/AIFF", "WavPack", "APE"];
 
 /** Quality as read from the file's stream headers. "Hi-Res" only for lossless above CD quality. */

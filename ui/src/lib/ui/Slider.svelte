@@ -22,6 +22,13 @@
     oninput?: (v: number) => void;
     oncommit?: (v: number) => void;
   } = $props();
+
+  // bits-ui also writes the value when it snaps an outside value to `step` (a playback position
+  // of 12.34 s, for instance). Only a real pointer or keyboard interaction is user input; both
+  // end with a commit, which closes the interaction.
+  let active = false;
+  // The keys bits-ui handles (each one commits right away).
+  const MOVE_KEYS = /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/;
 </script>
 
 <Slider.Root
@@ -33,11 +40,22 @@
   {step}
   {disabled}
   aria-label={label}
-  onValueChange={(v) => oninput?.(v)}
-  onValueCommit={(v) => oncommit?.(v)}
+  onpointerdown={() => (active = true)}
+  onValueChange={(v) => active && oninput?.(v)}
+  onValueCommit={(v) => {
+    active = false;
+    oncommit?.(v);
+  }}
 >
   <span class="track"><Slider.Range class="range" /></span>
-  <Slider.Thumb index={0} class="thumb" aria-label={label} aria-valuetext={valueText} />
+  <!-- On the thumb, this handler runs before bits-ui's own one, which changes the value. -->
+  <Slider.Thumb
+    index={0}
+    class="thumb"
+    aria-label={label}
+    aria-valuetext={valueText}
+    onkeydown={(e: KeyboardEvent) => (active = MOVE_KEYS.test(e.key))}
+  />
 </Slider.Root>
 
 <style>

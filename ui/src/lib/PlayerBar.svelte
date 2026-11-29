@@ -9,7 +9,22 @@
   import { ui } from "./uiState.svelte";
 
   let dragging = $state<number | null>(null);
-  const shown = $derived(dragging ?? ps.position);
+  // After a seek, the asked position stays shown until Rust reports it (no flash back to the old
+  // one); dropped after 2 s if the engine never gets there. Nothing is simulated meanwhile.
+  let target = $state<number | null>(null);
+  let targetTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    if (target !== null && Math.abs(ps.position - target) < 1) target = null;
+  });
+  const shown = $derived(dragging ?? target ?? ps.position);
+
+  function seek(secs: number) {
+    dragging = null;
+    target = secs;
+    clearTimeout(targetTimer);
+    targetTimer = setTimeout(() => (target = null), 2000);
+    player({ type: "seek", secs });
+  }
   const hasTrack = $derived(ps.current !== null);
   const nextRepeat = { off: "all", all: "one", one: "off" } as const;
   const repeatLabel = { off: "Répétition désactivée", all: "Répéter la file", one: "Répéter le morceau" } as const;
@@ -52,7 +67,7 @@
         disabled={!hasTrack}
         valueText="{formatTime(shown)} sur {formatTime(ps.duration)}"
         oninput={(v) => (dragging = v)}
-        oncommit={(v) => { player({ type: "seek", secs: v }); dragging = null; }}
+        oncommit={seek}
       />
       <span class="time dim">{formatTime(ps.duration)}</span>
     </div>
