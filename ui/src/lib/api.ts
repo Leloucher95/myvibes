@@ -41,7 +41,8 @@ export type PlayerCmd =
   | { type: "volume"; value: number }
   | { type: "mute"; muted: boolean }
   | { type: "shuffle"; on: boolean }
-  | { type: "repeat"; mode: Repeat };
+  | { type: "repeat"; mode: Repeat }
+  | { type: "spectrum"; on: boolean };
 
 export const player = (cmd: PlayerCmd) => invoke<void>("player", { cmd });
 

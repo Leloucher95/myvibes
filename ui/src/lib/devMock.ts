@@ -50,6 +50,9 @@ const state = {
 let queue = tracks.slice(0, 8).map(item);
 
 const settings = new Map<string, string>();
+// The real bundled theme files, read by Vite.
+const themeFiles = import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, object>;
+const themes = Object.values(themeFiles).map((t) => ({ ...t, builtin: true, backgroundPath: null, fallbackPath: null }));
 
 function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
   switch (cmd) {
@@ -112,6 +115,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
         { id: 2, input: "Kiro - Néons", mode: "lossless", status: "done", priority: 0, title: "Néons", artist: "Kiro", source: "SoundCloud", format: "FLAC · 16 bits / 44,1 kHz · stéréo", path: "C:\\Musique\\Kiro\\Singles\\Néons.flac", error: null, note: null, progress: 100, speed: 0, eta: 0, size: 30_000_000, createdAt: 0, finishedAt: 1 },
         { id: 1, input: "Amaya - Racines", mode: "lossless", status: "skipped", priority: 0, title: null, artist: null, source: null, format: null, path: null, error: "Aucune version n'atteint votre seuil minimal (sans perte) : rien ne sera téléchargé.", note: null, progress: 0, speed: 0, eta: 0, size: 0, createdAt: 0, finishedAt: 1 },
       ];
+    case "themes_list":
+      return themes;
     case "downloads_tools":
       return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false };
     case "app_info":

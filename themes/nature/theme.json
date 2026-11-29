@@ -1,0 +1,28 @@
+{
+  "id": "nature",
+  "name": "Nature",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#10180f",
+    "c-surface": "#172216",
+    "c-surface-2": "#1f2d1d",
+    "c-border": "#2f4430",
+    "c-text": "#eef5e9",
+    "c-text-dim": "#b0c4a8",
+    "c-accent": "#9bd770",
+    "c-accent-text": "#12200b",
+    "c-focus": "#c7e8a0",
+    "c-danger": "#ff8a7a",
+    "c-success": "#9bd770",
+    "c-warning": "#f2c94c",
+    "radius-s": "8px",
+    "radius-m": "12px",
+    "radius-l": "18px",
+    "surface-opacity": "0.9"
+  },
+  "background": {
+    "type": "generated",
+    "src": "particles",
+    "tint": "#c7e8a0"
+  }
+}

@@ -12,6 +12,21 @@
   import Settings from "./lib/views/Settings.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
   import { initDownloads } from "./lib/downloads.svelte";
+  import Background from "./lib/Background.svelte";
+  import CommandPalette from "./lib/CommandPalette.svelte";
+  import { initAppearance } from "./lib/appearance.svelte";
+  import { initLayout } from "./lib/layout.svelte";
+
+  let paletteOpen = $state(false);
+
+  function onKey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      paletteOpen = !paletteOpen;
+      return;
+    }
+    handleShortcut(e);
+  }
   import { initLibrary } from "./lib/library.svelte";
   import { nav } from "./lib/nav.svelte";
   import { ui } from "./lib/uiState.svelte";
@@ -19,14 +34,17 @@
   import { handleShortcut } from "./lib/shortcuts";
 
   onMount(() => {
+    initAppearance();
+    initLayout();
     initPlayer();
     initLibrary();
     initDownloads();
   });
 </script>
 
-<svelte:window onkeydown={handleShortcut} />
+<svelte:window onkeydown={onKey} />
 
+<Background />
 <div class="shell">
   <TitleBar />
   <div class="body">
@@ -51,6 +69,7 @@
   <PlayerBar />
   <Toasts />
 </div>
+<CommandPalette bind:open={paletteOpen} />
 
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }

@@ -4,6 +4,7 @@ mod downloads;
 mod library;
 mod media_keys;
 mod paths;
+mod themes;
 
 use audio::queue::QueueItem;
 use audio::{Cmd, Engine, Event, Status};
@@ -205,6 +206,12 @@ pub fn run() {
             downloads::downloads_tools,
             downloads::downloads_install_tools,
             downloads::downloads_update_ytdlp,
+            themes::themes_list,
+            themes::theme_save,
+            themes::theme_add_asset,
+            themes::theme_delete,
+            themes::theme_import,
+            themes::theme_export,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Myvibes");

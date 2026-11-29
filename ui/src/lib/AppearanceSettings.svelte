@@ -1,0 +1,257 @@
+<script lang="ts">
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { Copy, Pencil, Trash2, Upload, Download, Check, ImagePlus, RotateCcw } from "@lucide/svelte";
+  import Button from "./ui/Button.svelte";
+  import IconButton from "./ui/IconButton.svelte";
+  import Modal from "./ui/Modal.svelte";
+  import {
+    look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active,
+    PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry,
+  } from "./appearance.svelte";
+  import { toast } from "./toast.svelte";
+
+  const COLOR_KEYS: [string, string][] = [
+    ["c-bg", "Fond"], ["c-surface", "Panneaux"], ["c-surface-2", "Panneaux (survol)"], ["c-border", "Bordures"],
+    ["c-text", "Texte"], ["c-text-dim", "Texte secondaire"], ["c-accent", "Accent"], ["c-accent-text", "Texte sur l'accent"],
+    ["c-focus", "Focus clavier"], ["c-danger", "Erreur"], ["c-success", "Succès"], ["c-warning", "Avertissement"],
+  ];
+  const FONTS = [
+    "\"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif",
+    "Bahnschrift, \"Segoe UI\", sans-serif",
+    "Georgia, \"Times New Roman\", serif",
+    "Consolas, \"Courier New\", monospace",
+    "\"Trebuchet MS\", sans-serif",
+  ];
+  const GENERATED = [["none", "Aucun"], ["aurora", "Aurore"], ["particles", "Particules"], ["waves", "Vagues"], ["grid", "Grille rétro"], ["stars", "Étoiles"]];
+
+  let editing = $state<Theme | null>(null);
+  let editingFrom = $state<ThemeEntry | null>(null);
+  let confirmDelete = $state<ThemeEntry | null>(null);
+
+  const base = $derived.by(() => {
+    const cs = getComputedStyle(document.documentElement);
+    return Object.fromEntries(COLOR_KEYS.map(([k]) => [k, cs.getPropertyValue(`--${k}`).trim()]));
+  });
+  const issues = $derived(editing ? contrastIssues(editing.tokens, base) : []);
+
+  const swatch = (t: ThemeEntry) => [t.tokens["c-bg"], t.tokens["c-surface"], t.tokens["c-accent"], t.tokens["c-text"]].map((c) => c ?? "transparent");
+  const num = (v: string | undefined, d: number) => (v === undefined ? d : parseFloat(v));
+
+  function startEdit(t: ThemeEntry | null, duplicate: boolean) {
+    const src = t ?? active();
+    const copy: Theme = structuredClone({
+      id: src?.id ?? "perso",
+      name: src?.name ?? "Mon thème",
+      version: 1,
+      tokens: { ...(src?.tokens ?? {}) },
+      background: { ...(src?.background ?? { type: "generated", src: "none" }) },
+    });
+    if (duplicate || !t || t.builtin) {
+      copy.id = `${copy.id}-perso-${Date.now().toString(36).slice(-4)}`;
+      copy.name = `${copy.name} (perso)`;
+    }
+    editing = copy;
+    editingFrom = src;
+    look.previewing = true;
+  }
+
+  // Live preview while editing; the saved theme comes back on cancel.
+  $effect(() => {
+    if (editing) applyTokens($state.snapshot(editing.tokens));
+  });
+
+  function cancel() {
+    editing = null;
+    look.previewing = false;
+    applyTokens(active()?.tokens ?? {});
+  }
+
+  async function save() {
+    if (!editing) return;
+    try {
+      const from = editingFrom?.backgroundPath ? editingFrom.backgroundPath.replace(/[\\/][^\\/]+$/, "") : null;
+      const saved = await themesApi.save($state.snapshot(editing), from);
+      look.themes = await themesApi.list();
+      editing = null;
+      look.previewing = false;
+      await setTheme(saved.id);
+      toast("Thème enregistré.", "success");
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  }
+
+  async function pickAsset(kind: "image" | "video") {
+    if (!editing) return;
+    const f = await open({ filters: [{ name: kind === "image" ? "Images" : "Vidéos", extensions: kind === "image" ? ["jpg", "jpeg", "png", "webp", "avif"] : ["mp4", "webm"] }] });
+    if (typeof f !== "string") return;
+    try {
+      const name = await themesApi.addAsset(editing.id, f);
+      editing.background = kind === "image" ? { type: "image", src: name, fallback: null } : { type: "video", src: name, fallback: editing.background.fallback ?? null };
+      toast(kind === "video" ? "Vidéo ajoutée. Ajoutez aussi une image de secours (utilisée quand le PC est chargé)." : "Image ajoutée.", "success");
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  }
+
+  async function pickFallback() {
+    if (!editing) return;
+    const f = await open({ filters: [{ name: "Images", extensions: ["jpg", "jpeg", "png", "webp", "avif"] }] });
+    if (typeof f !== "string") return;
+    editing.background.fallback = await themesApi.addAsset(editing.id, f);
+  }
+
+  async function doImport() {
+    const dir = await open({ directory: true, title: "Dossier du thème (contenant theme.json)" });
+    if (typeof dir !== "string") return;
+    try {
+      const t = await themesApi.import(dir);
+      look.themes = await themesApi.list();
+      toast(`Thème « ${t.name} » importé.`, "success");
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  }
+
+  async function doExport(t: ThemeEntry) {
+    const dir = await open({ directory: true, title: "Où exporter le thème" });
+    if (typeof dir === "string") toast(`Exporté dans ${await themesApi.export(t.id, dir)}`, "success");
+  }
+
+  async function doDelete() {
+    if (!confirmDelete) return;
+    await themesApi.remove(confirmDelete.id);
+    if (look.activeId === confirmDelete.id) await setTheme("live-wallpaper");
+    look.themes = await themesApi.list();
+    confirmDelete = null;
+  }
+</script>
+
+<div class="block">
+  <h2>Apparence</h2>
+  <ul class="themes" aria-label="Thèmes">
+    <li>
+      <button class="theme" class:on={look.activeId === ""} aria-pressed={look.activeId === ""} onclick={() => setTheme("")}>
+        <span class="sw"><i style:background="#0f0d17"></i><i style:background="#17141f"></i><i style:background="#8b6cff"></i><i style:background="#f1eef8"></i></span>
+        <span>Par défaut</span>
+      </button>
+    </li>
+    {#each look.themes as t (t.id)}
+      <li>
+        <button class="theme" class:on={look.activeId === t.id} aria-pressed={look.activeId === t.id} onclick={() => setTheme(t.id)}>
+          <span class="sw">{#each swatch(t) as c, i (i)}<i style:background={c}></i>{/each}</span>
+          <span class="ellipsis">{t.name}</span>
+          {#if look.activeId === t.id}<Check size={14} />{/if}
+        </button>
+        <div class="tacts">
+          <IconButton size="s" label="Dupliquer {t.name}" onclick={() => startEdit(t, true)}><Copy size={13} /></IconButton>
+          {#if !t.builtin}<IconButton size="s" label="Modifier {t.name}" onclick={() => startEdit(t, false)}><Pencil size={13} /></IconButton>{/if}
+          <IconButton size="s" label="Exporter {t.name}" onclick={() => doExport(t)}><Download size={13} /></IconButton>
+          {#if !t.builtin}<IconButton size="s" label="Supprimer {t.name}" onclick={() => (confirmDelete = t)}><Trash2 size={13} /></IconButton>{/if}
+        </div>
+      </li>
+    {/each}
+  </ul>
+  <div class="row">
+    <Button onclick={() => startEdit(null, true)}><Pencil size={14} /> Créer un thème à partir de l'actuel</Button>
+    <Button variant="ghost" onclick={doImport}><Upload size={14} /> Importer</Button>
+  </div>
+
+  <h3>Profil de performance</h3>
+  <div class="profiles" role="radiogroup" aria-label="Profil de performance">
+    <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === "auto"} onchange={() => setProfile("auto")} /> Automatique <span class="dim small">({look.detected || "détection"} → {PROFILES.find((p) => p.id === look.profile)?.label})</span></label>
+    {#each PROFILES as p (p.id)}
+      <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === p.id} onchange={() => setProfile(p.id)} /> {p.label} <span class="dim small">— {p.help}</span></label>
+    {/each}
+  </div>
+  {#if look.degrade > 0}
+    <p class="small warn">Réductions actives : {DEGRADE_STEPS.slice(0, look.degrade).join(", ")}.
+      <Button variant="ghost" onclick={resetDegrade}><RotateCcw size={13} /> Rétablir les effets</Button>
+    </p>
+  {/if}
+</div>
+
+<Modal open={editing !== null} title="Éditeur de thème" description="Aperçu en direct. Les thèmes ne contiennent que des couleurs, des tailles et des fichiers image/vidéo : aucun code." width={720}>
+  {#if editing}
+    <div class="editor">
+      <label class="full">Nom <input type="text" bind:value={editing.name} maxlength="60" /></label>
+      <div class="colors">
+        {#each COLOR_KEYS as [k, label] (k)}
+          <label class="color">
+            <input type="color" value={(editing.tokens[k] ?? base[k] ?? "#000000").slice(0, 7)} oninput={(e) => (editing!.tokens[k] = e.currentTarget.value)} />
+            <span>{label}</span>
+          </label>
+        {/each}
+      </div>
+      {#each issues as i (i)}<p class="small warn" role="alert">{i}</p>{/each}
+      <div class="sliders">
+        <label>Arrondis <input type="range" min="0" max="24" value={num(editing.tokens["radius-m"], 10)} oninput={(e) => { const v = +e.currentTarget.value; editing!.tokens["radius-s"] = `${Math.round(v * 0.6)}px`; editing!.tokens["radius-m"] = `${v}px`; editing!.tokens["radius-l"] = `${Math.round(v * 1.6)}px`; }} /></label>
+        <label>Flou des panneaux <input type="range" min="0" max="32" value={num(editing.tokens["blur"], 0)} oninput={(e) => (editing!.tokens["blur"] = `${e.currentTarget.value}px`)} /></label>
+        <label>Opacité des panneaux <input type="range" min="0.2" max="1" step="0.05" value={num(editing.tokens["surface-opacity"], 1)} oninput={(e) => (editing!.tokens["surface-opacity"] = e.currentTarget.value)} /></label>
+        <label>Vitesse des animations <input type="range" min="0" max="2" step="0.1" value={num(editing.tokens["motion-speed"], 1)} oninput={(e) => (editing!.tokens["motion-speed"] = e.currentTarget.value)} /></label>
+        <label>Taille du texte <input type="range" min="12" max="18" value={num(editing.tokens["font-size-base"], 14)} oninput={(e) => (editing!.tokens["font-size-base"] = `${e.currentTarget.value}px`)} /></label>
+        <label>Police
+          <select value={editing.tokens["font-ui"] ?? FONTS[0]} onchange={(e) => (editing!.tokens["font-ui"] = e.currentTarget.value)}>
+            {#each FONTS as f (f)}<option value={f}>{f.split(",")[0].replaceAll('"', "")}</option>{/each}
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Arrière-plan</legend>
+        <div class="row">
+          <select aria-label="Animation générée" value={editing.background.type === "generated" ? editing.background.src : ""} onchange={(e) => (editing!.background = { type: "generated", src: e.currentTarget.value, tint: editing!.background.tint ?? null })}>
+            {#if editing.background.type !== "generated"}<option value="">{editing.background.type === "image" ? "Image" : "Vidéo"} : {editing.background.src}</option>{/if}
+            {#each GENERATED as [id, label] (id)}<option value={id}>Animation : {label}</option>{/each}
+          </select>
+          {#if editing.background.type === "generated"}
+            <label class="color"><input type="color" value={(editing.background.tint ?? "#8b6cff").slice(0, 7)} oninput={(e) => (editing!.background.tint = e.currentTarget.value)} /> <span>Teinte</span></label>
+          {/if}
+          <Button variant="ghost" onclick={() => pickAsset("image")}><ImagePlus size={14} /> Image…</Button>
+          <Button variant="ghost" onclick={() => pickAsset("video")}><ImagePlus size={14} /> Vidéo…</Button>
+          {#if editing.background.type === "video"}<Button variant="ghost" onclick={pickFallback}>Image de secours{editing.background.fallback ? " ✓" : "…"}</Button>{/if}
+        </div>
+        <p class="dim small">L'aperçu de l'arrière-plan s'affiche après l'enregistrement.</p>
+      </fieldset>
+      <div class="row end">
+        <Button variant="ghost" onclick={cancel}>Annuler</Button>
+        <Button variant="primary" onclick={save}>Enregistrer et appliquer</Button>
+      </div>
+    </div>
+  {/if}
+</Modal>
+
+<Modal open={confirmDelete !== null} title="Supprimer « {confirmDelete?.name} » ?" description="Le thème et ses fichiers d'arrière-plan copiés dans Myvibes sont supprimés.">
+  <div class="row end">
+    <Button variant="ghost" onclick={() => (confirmDelete = null)}>Annuler</Button>
+    <Button variant="danger" onclick={doDelete}>Supprimer</Button>
+  </div>
+</Modal>
+
+<style>
+  .block { display: flex; flex-direction: column; gap: var(--space-2); }
+  h2 { font-size: 16px; margin-bottom: var(--space-1); }
+  h3 { font-size: 14px; margin-top: var(--space-3); }
+  .themes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
+  .themes li { display: flex; flex-direction: column; gap: 2px; }
+  .theme { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-m); border: 1px solid var(--c-border); background: var(--surface-2); cursor: pointer; text-align: left; min-width: 0; }
+  .theme.on { border-color: var(--c-accent); }
+  .theme :global(svg) { color: var(--c-accent); margin-left: auto; flex: none; }
+  .sw { display: flex; flex: none; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--c-border); }
+  .sw i { width: 12px; height: 24px; }
+  .tacts { display: flex; gap: 2px; justify-content: flex-end; }
+  .row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .end { justify-content: flex-end; }
+  .profiles { display: flex; flex-direction: column; gap: var(--space-1); }
+  .pf { display: flex; align-items: center; gap: var(--space-2); }
+  .small { font-size: 12px; margin: 0; }
+  .warn { color: var(--c-warning); }
+  .editor { display: flex; flex-direction: column; gap: var(--space-3); }
+  .full { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .color { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+  .color input { width: 36px; height: 28px; padding: 0; border: 1px solid var(--c-border); border-radius: var(--radius-s); background: none; cursor: pointer; }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); }
+  .sliders label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  fieldset { border: 1px solid var(--c-border); border-radius: var(--radius-m); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+  legend { font-size: 12px; color: var(--c-text-dim); padding: 0 var(--space-1); }
+</style>

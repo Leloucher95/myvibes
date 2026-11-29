@@ -1,0 +1,26 @@
+{
+  "id": "live-wallpaper",
+  "name": "Live Wallpaper",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#0d1117",
+    "c-surface": "#0d1117",
+    "c-surface-2": "#161b22",
+    "c-border": "#30363d",
+    "c-text": "#f0f6fc",
+    "c-text-dim": "#b1bac4",
+    "c-accent": "#a78bfa",
+    "c-accent-text": "#12082a",
+    "c-focus": "#c4b5fd",
+    "c-danger": "#ff7b72",
+    "c-success": "#56d364",
+    "c-warning": "#e3b341",
+    "surface-opacity": "0.55",
+    "blur": "16px"
+  },
+  "background": {
+    "type": "generated",
+    "src": "aurora",
+    "tint": "#7c5cff"
+  }
+}

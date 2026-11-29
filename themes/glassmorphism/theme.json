@@ -1,0 +1,30 @@
+{
+  "id": "glassmorphism",
+  "name": "Glassmorphism",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#1a1f3a",
+    "c-surface": "#2a3058",
+    "c-surface-2": "#353c6b",
+    "c-border": "#4a5288",
+    "c-text": "#ffffff",
+    "c-text-dim": "#d0d4ec",
+    "c-accent": "#8be9fd",
+    "c-accent-text": "#0a1a2a",
+    "c-focus": "#ff79c6",
+    "c-danger": "#ff6e8a",
+    "c-success": "#69ffa8",
+    "c-warning": "#ffe08a",
+    "surface-opacity": "0.45",
+    "blur": "24px",
+    "radius-s": "10px",
+    "radius-m": "16px",
+    "radius-l": "24px",
+    "shadow": "0 8px 32px rgb(0 0 0 / 0.30)"
+  },
+  "background": {
+    "type": "generated",
+    "src": "aurora",
+    "tint": "#ff79c6"
+  }
+}
