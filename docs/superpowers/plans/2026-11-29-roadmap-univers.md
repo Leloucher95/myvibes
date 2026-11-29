@@ -10,8 +10,8 @@ Chaque phase se termine par : tests verts, revue, fusion dans `main`, installate
 | Phase | Contenu (sections du prompt) | Plan | Dépend de |
 |---|---|---|---|
 | 1 | Fond indépendant du thème, scènes personnelles, préréglages thème+fond, interrupteurs vidéo/animations/flou, écran de mesures (§3, §12 en partie, base du §17) | `2026-11-29-phase1-fond-independant-et-mesures.md` | — |
-| 2 | Mode plein écran 3 zones (référence Cyberpunk) : zones masquables/redimensionnables, restauration ; paroles v2 : nettoyage des titres, score de confiance, choix manuel, correction mémorisée, décalage, taille/police (§5, §11) | à écrire | 1 |
-| 3 | Visualiseurs : barres, onde, cercle, spectre, vumètre, particules, holographique, minimaliste ; données réelles (spectre 48 bandes + forme d'onde + RMS exposés par le moteur) ; réglages ; aide contextuelle à 3 niveaux (§8, §13, §15) | à écrire | 1 |
+| 2 | Mode plein écran 3 zones (référence Cyberpunk) : zones masquables/redimensionnables, restauration ; paroles v2 : nettoyage des titres, score de confiance, choix manuel, correction mémorisée, décalage, taille/police (§5, §11) | `2026-11-29-phase2-mode-immersif-et-paroles.md` | 1 |
+| 3 | Visualiseurs : barres, onde, cercle, spectre, vumètre, particules, holographique, minimaliste ; données réelles (spectre 48 bandes + forme d'onde + RMS exposés par le moteur) ; réglages ; aide contextuelle à 3 niveaux (§8, §13, §15) | `2026-11-29-phase3-visualiseurs-et-aide.md` | 1 |
 | 4 | Égaliseur expliqué (bandes réelles uniquement), avant/après, profils ; typographie (polices installées, titres, paroles, aperçu) ; lisibilité des téléchargements (compteurs, tailles) (§9, §10, §14) | à écrire | 3 (composant d'aide) |
 | 5 | Bibliothèque de scènes vidéo : catalogue vérifié livré + Pexels/Pixabay avec clé fournie par l'utilisateur, aperçu, téléchargement à la demande, cache, licences, suppression (§4, §18 licences) | à écrire | 1 |
 | 6 | Les 11 univers : schéma de thème étendu (disposition, style de lecteur, visualiseur, mini-lecteur, matériaux, animations choisis dans une liste blanche — pas de code dans les thèmes), un thème à la fois (§2, §6, §7) | à écrire | 2, 3, 5 |

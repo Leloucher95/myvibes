@@ -4,6 +4,7 @@
   import { SlidersHorizontal } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
+  import Help from "./ui/Help.svelte";
   import Modal from "./ui/Modal.svelte";
   import { player, getSetting, setSetting } from "./api";
   import { ps } from "./player.svelte";
@@ -167,6 +168,7 @@
       <div class="tools" id="lyrics-tools" role="group" aria-label="Réglages des paroles" hidden={!toolsOpen}>
         {#if lyrics.synced.length}
           <span class="small">Décalage : {fmtOffset(offset)}</span>
+          <Help id="lyrics.offset" />
           <Button variant="ghost" onclick={() => shift(-0.1)}>−0,1 s</Button>
           <Button variant="ghost" onclick={() => shift(0.1)}>+0,1 s</Button>
           {#if offset !== 0}<Button variant="ghost" onclick={() => shift(null)}>Réinitialiser</Button>{/if}

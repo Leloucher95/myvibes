@@ -7,8 +7,9 @@ export async function initViz() {
   viz.settings = parseViz(await getSetting("viz.settings"));
 }
 
-export function setViz(patch: Partial<VizSettings>) {
-  // Through parseViz so nothing out of range is ever stored.
+/** `store: false` while a slider is being dragged: the screen follows, the database waits for the release. */
+export async function setViz(patch: Partial<VizSettings>, store = true) {
+  // Through parseViz so nothing out of range is ever kept.
   viz.settings = parseViz(JSON.stringify({ ...viz.settings, ...patch }));
-  return setSetting("viz.settings", JSON.stringify(viz.settings));
+  if (store) await setSetting("viz.settings", JSON.stringify(viz.settings));
 }

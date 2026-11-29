@@ -8,6 +8,10 @@
   import AppearanceSettings from "../AppearanceSettings.svelte";
   import BackgroundSettings from "../BackgroundSettings.svelte";
   import AudioSettings from "../AudioSettings.svelte";
+  import VisualizerSettings from "../VisualizerSettings.svelte";
+  import Select from "../ui/Select.svelte";
+  import { help, setHelpLevel } from "../help/store.svelte";
+  import { LEVELS, type HelpLevel } from "../help/texts";
   import { lib, libState, type Folder, type Track } from "../library.svelte";
   import { appInfo, type AppInfo } from "../api";
   import { formatTime } from "../format";
@@ -59,6 +63,17 @@
   <div id="set-background" class="anchor"><BackgroundSettings /></div>
 
   <div id="set-audio" class="anchor"><AudioSettings /></div>
+
+  <div id="set-visualizer" class="anchor"><VisualizerSettings /></div>
+
+  <div id="set-help" class="block anchor">
+    <h2>Explications</h2>
+    <p class="dim">L'icône d'information à côté d'un réglage ouvre son explication, au clic ou au survol.</p>
+    <div class="row helplevel">
+      <label for="help-level">Niveau des explications</label>
+      <Select id="help-level" value={help.level} options={LEVELS.map((l) => ({ value: l.id, label: l.label }))} onchange={(v) => setHelpLevel(v as HelpLevel)} />
+    </div>
+  </div>
 
   <div id="set-folders" class="block anchor">
     <h2>Dossiers de musique</h2>
@@ -152,6 +167,7 @@
   .path { flex: 1; min-width: 0; }
   .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .end { justify-content: flex-end; }
+  .helplevel { align-items: center; gap: var(--space-3); }
   .small { font-size: 12px; word-break: break-all; }
   .update { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--c-accent); border-radius: var(--radius-m); background: var(--surface-2); }
   .notes { white-space: pre-line; }
