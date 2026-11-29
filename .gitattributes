@@ -1,3 +1,4 @@
+* text=auto eol=lf
 # legacy scripts must stay byte-identical (SHA256 listed in legacy/MODIFICATIONS.txt)
 legacy/** -text
 *.bat text eol=crlf

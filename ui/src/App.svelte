@@ -1,0 +1,87 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import TitleBar from "./lib/TitleBar.svelte";
+  import Sidebar from "./lib/Sidebar.svelte";
+  import PlayerBar from "./lib/PlayerBar.svelte";
+  import QueuePanel from "./lib/QueuePanel.svelte";
+  import Toasts from "./lib/ui/Toasts.svelte";
+  import Home from "./lib/views/Home.svelte";
+  import Library from "./lib/views/Library.svelte";
+  import Playlists from "./lib/views/Playlists.svelte";
+  import Favorites from "./lib/views/Favorites.svelte";
+  import Settings from "./lib/views/Settings.svelte";
+  import Downloads from "./lib/views/Downloads.svelte";
+  import { initDownloads } from "./lib/downloads.svelte";
+  import Background from "./lib/Background.svelte";
+  import CommandPalette from "./lib/CommandPalette.svelte";
+  import { initAppearance } from "./lib/appearance.svelte";
+  import { initLayout } from "./lib/layout.svelte";
+
+  let paletteOpen = $state(false);
+
+  function onKey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      paletteOpen = !paletteOpen;
+      return;
+    }
+    handleShortcut(e);
+  }
+  import { initLibrary } from "./lib/library.svelte";
+  import { nav } from "./lib/nav.svelte";
+  import { ui } from "./lib/uiState.svelte";
+  import { initPlayer } from "./lib/player.svelte";
+  import { handleShortcut } from "./lib/shortcuts";
+
+  onMount(() => {
+    initAppearance();
+    initLayout();
+    initPlayer();
+    initLibrary();
+    initDownloads();
+  });
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<Background />
+<div class="shell">
+  <TitleBar />
+  <div class="body">
+    <Sidebar />
+    <main class="content">
+      {#if nav.view === "home"}
+        <Home />
+      {:else if nav.view === "library"}
+        <Library />
+      {:else if nav.view === "playlists"}
+        <Playlists />
+      {:else if nav.view === "favorites"}
+        <Favorites />
+      {:else if nav.view === "settings"}
+        <Settings />
+      {:else}
+        <Downloads />
+      {/if}
+    </main>
+    {#if ui.queueOpen}<QueuePanel />{/if}
+  </div>
+  <PlayerBar />
+  <Toasts />
+</div>
+<CommandPalette bind:open={paletteOpen} />
+
+<style>
+  .shell { height: 100%; display: flex; flex-direction: column; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .content {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    background: var(--surface);
+    border-top-left-radius: var(--radius-l);
+    border-top-right-radius: var(--radius-l);
+    padding: var(--space-5);
+    backdrop-filter: blur(var(--blur));
+  }
+</style>

@@ -10,6 +10,8 @@ téléchargement depuis des sources autorisées, thèmes entièrement personnali
 - `legacy/` : le téléchargeur d'origine (`telechargeur-complet.bat`, `Immersion.ps1`,
   `Sources_Etendues.ps1`). Référence de la phase 0/4 : **ne pas modifier**, ne pas
   supprimer. Ses auto-tests : `powershell -File legacy\Immersion.ps1 -SelfTest`.
+- `docs/AUDIT_PHASE0.md` : spécification du moteur à porter, défauts à ne pas reprendre,
+  décision juridique sur les sources.
 
 ## Langue
 
@@ -36,7 +38,9 @@ qui n'a pas été mesuré.
 5. **Honnêteté audio** : jamais d'étiquette Dolby Atmos / Hi-Res / spatial sans preuve
    lue dans le flux (ffprobe / symphonia). Un titre de vidéo n'est pas une preuve.
 6. **Légal** : aucun contournement de DRM, d'authentification, d'abonnement ou de
-   protection de plateforme.
+   protection de plateforme ; jamais de cookies ni de compte. YouTube est une source
+   autorisée (usage personnel, décision du propriétaire) avec avertissement obligatoire
+   avant le premier téléchargement — voir `docs/AUDIT_PHASE0.md` §5.
 7. **Données utilisateur** : migrations SQLite versionnées et testées ; ne jamais
    déplacer, renommer ou supprimer un fichier audio de l'utilisateur sans accord.
 8. **Accessibilité** : tout est utilisable au clavier, focus visible, contraste AA.
@@ -48,9 +52,20 @@ qui n'a pas été mesuré.
 - Composants UI : bits-ui (comportement) + style maison. Pas d'autre bibliothèque de
   composants ni de framework CSS.
 - Vérifier la version d'une dépendance (`cargo search`, `npm view`) avant de l'ajouter.
+- `@tauri-apps/api` et `@tauri-apps/cli` restent sur la même mineure que la crate `tauri`
+  (actuellement 2.12, voir docs/ARCHITECTURE.md).
+- Toute commande Tauri qui touche au disque, au réseau ou à la base est `async`.
 - Rust : `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`.
 - UI : `pnpm check` (svelte-check), `pnpm test`.
 
 ## Commandes
 
-À compléter lors du scaffolding (phase 1) : dev, build, tests, installateur.
+- Dev (UI + app, rechargement à chaud) : `pnpm tauri dev`
+- Aperçu de l'interface seule dans un navigateur (données fictives, `ui/src/lib/devMock.ts`) :
+  `pnpm dev` puis http://localhost:5173. Ajouter au mock toute nouvelle commande Tauri.
+- Build installateur NSIS : `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/`
+- Tests Rust : `cd src-tauri && cargo test` ; lint : `cargo clippy --all-targets -- -D warnings`
+  Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored`
+- UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
+- Données de l'app : `%APPDATA%\app.myvibes.desktop` (ou `data\` à côté de l'exe si
+  `portable.flag` y est présent). Base : `myvibes.db`, logs : `%LOCALAPPDATA%\app.myvibes.desktop\logs`.

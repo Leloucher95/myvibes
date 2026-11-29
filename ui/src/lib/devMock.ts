@@ -1,0 +1,147 @@
+// Dev-only: lets the UI run in a plain browser (`pnpm dev`) with sample data, to iterate on
+// layout and themes without the Rust side. Never bundled in production (see main.ts).
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
+
+const artists = ["Nova Lane", "Les Échos", "Kiro", "Amaya", "Delta Nine"];
+const albums = ["Minuit", "Horizons", "Néons", "Racines"];
+const codecs = [
+  { codec: "FLAC", sampleRate: 96000, bitDepth: 24, bitrate: null },
+  { codec: "FLAC", sampleRate: 44100, bitDepth: 16, bitrate: null },
+  { codec: "Opus", sampleRate: 48000, bitDepth: null, bitrate: 160 },
+  { codec: "MP3", sampleRate: 44100, bitDepth: null, bitrate: 320 },
+];
+
+const tracks = Array.from({ length: 240 }, (_, i) => ({
+  id: i + 1,
+  path: `C:\\Musique\\piste-${i + 1}.flac`,
+  title: `Morceau ${i + 1}`,
+  artist: artists[i % artists.length],
+  album: albums[i % albums.length],
+  albumArtist: null,
+  genre: ["Électro", "Pop", "Jazz"][i % 3],
+  year: 2015 + (i % 10),
+  trackNo: (i % 12) + 1,
+  discNo: 1,
+  duration: 150 + ((i * 37) % 180),
+  ...codecs[i % codecs.length],
+  channels: i % 17 === 0 ? 6 : 2,
+  cover: null,
+  missing: i % 53 === 0,
+  favorite: i % 7 === 0,
+  plays: (i * 13) % 20,
+  addedAt: 1_790_000_000 + i * 3600,
+}));
+
+const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: null });
+
+const state = {
+  status: "paused",
+  position: 64,
+  duration: tracks[0].duration,
+  volume: 0.7,
+  muted: false,
+  shuffle: false,
+  repeat: "off",
+  index: 0,
+  current: item(tracks[0]),
+  deviceOk: true,
+  device: null,
+};
+let queue = tracks.slice(0, 8).map(item);
+
+const settings = new Map<string, string>();
+// The real bundled theme files, read by Vite.
+const themeFiles = import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, object>;
+const themes = Object.values(themeFiles).map((t) => ({ ...t, builtin: true, backgroundPath: null, fallbackPath: null }));
+
+function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
+  switch (cmd) {
+    case "player": {
+      const c = args.cmd as { type: string; [k: string]: unknown };
+      if (c.type === "toggle") state.status = state.status === "playing" ? "paused" : "playing";
+      if (c.type === "volume") state.volume = c.value as number;
+      if (c.type === "seek") state.position = c.secs as number;
+      if (c.type === "shuffle") state.shuffle = c.on as boolean;
+      if (c.type === "repeat") state.repeat = c.mode as string;
+      if (c.type === "mute") state.muted = c.muted as boolean;
+      if (c.type === "setQueue") {
+        queue = c.items as typeof queue;
+        state.index = c.start as number;
+        state.current = queue[state.index];
+        state.duration = state.current.duration;
+        state.position = 0;
+        state.status = "playing";
+      }
+      setTimeout(() => {
+        emit("player://state", state);
+        emit("player://queue", { items: queue, index: state.index });
+      });
+      return null;
+    }
+    case "library_tracks": {
+      const f = (args.filter ?? {}) as { query?: string; favorites?: boolean; album?: string; artist?: string; genre?: string };
+      const q = f.query?.toLowerCase() ?? "";
+      return tracks.filter(
+        (t) =>
+          (!q || `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q)) &&
+          (!f.favorites || t.favorite) &&
+          (!f.album || t.album === f.album) &&
+          (!f.artist || t.artist === f.artist) &&
+          (!f.genre || t.genre === f.genre),
+      );
+    }
+    case "library_albums":
+      return albums.map((a, i) => ({ album: a, artist: artists[i], year: 2020 + i, cover: null, tracks: 60, duration: 12000 }));
+    case "library_groups":
+      return (args.by === "genre" ? ["Électro", "Pop", "Jazz"] : artists).map((n) => ({ name: n, tracks: 48, albums: 4, cover: null }));
+    case "library_history":
+      return tracks.slice(0, 10).map((t, i) => ({ playedAt: 1_795_000_000 - i * 600, listened: 120, track: t }));
+    case "library_stats":
+      return { plays: 87, listened: 18_400, topTracks: [], topArtists: [["Nova Lane", 30, 6000]], timeline: [], libraryTracks: tracks.length, libraryDuration: 50_000 };
+    case "library_folders":
+      return [{ id: 1, path: "C:\\Users\\Moi\\Musique", tracks: tracks.length, exists: true }];
+    case "library_duplicates":
+      return [];
+    case "playlist_list":
+      return [
+        { id: 1, name: "Soirée", smart: null, tracks: 12, duration: 2600, cover: null },
+        { id: 2, name: "Hi-Res récents", smart: { match: "all", rules: [{ field: "codec", op: "is", value: "FLAC" }], sort: "added", limit: 50 }, tracks: 0, duration: 0, cover: null },
+      ];
+    case "playlist_tracks":
+      return tracks.slice(0, 12);
+    case "downloads_list":
+      return [
+        { id: 3, input: "Nova Lane - Minuit", mode: "immersion", status: "downloading", priority: 0, title: "Minuit", artist: "Nova Lane", source: "YouTube", format: "Opus · stéréo · 130 kbps", path: null, error: null, note: null, progress: 42, speed: 1_200_000, eta: 6, size: 4_000_000, createdAt: 0, finishedAt: null },
+        { id: 2, input: "Kiro - Néons", mode: "lossless", status: "done", priority: 0, title: "Néons", artist: "Kiro", source: "SoundCloud", format: "FLAC · 16 bits / 44,1 kHz · stéréo", path: "C:\\Musique\\Kiro\\Singles\\Néons.flac", error: null, note: null, progress: 100, speed: 0, eta: 0, size: 30_000_000, createdAt: 0, finishedAt: 1 },
+        { id: 1, input: "Amaya - Racines", mode: "lossless", status: "skipped", priority: 0, title: null, artist: null, source: null, format: null, path: null, error: "Aucune version n'atteint votre seuil minimal (sans perte) : rien ne sera téléchargé.", note: null, progress: 0, speed: 0, eta: 0, size: 0, createdAt: 0, finishedAt: 1 },
+      ];
+    case "audio_devices":
+      return { devices: ["Haut-parleurs (Realtek)", "Casque Bluetooth"], default: "Haut-parleurs (Realtek)" };
+    case "themes_list":
+      return themes;
+    case "downloads_tools":
+      return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false };
+    case "app_info":
+      return { version: "0.1.0-dev", dataDir: "(navigateur)", portable: false };
+    case "get_setting":
+      return settings.get(args.key as string) ?? null;
+    case "set_setting":
+      settings.set(args.key as string, args.value as string);
+      return null;
+    default:
+      return null;
+  }
+}
+
+export function installDevMock() {
+  mockWindows("main");
+  mockIPC((cmd, args) => handle(cmd, args as Record<string, unknown>), { shouldMockEvents: true });
+  // Simulated ticking only exists in this browser preview; the real app gets positions from Rust.
+  setInterval(() => {
+    if (state.status !== "playing") return;
+    state.position = Math.min(state.duration, state.position + 0.25);
+    emit("player://state", state);
+  }, 250);
+  console.info("[myvibes] aperçu navigateur : données fictives");
+}

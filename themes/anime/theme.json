@@ -1,0 +1,28 @@
+{
+  "id": "anime",
+  "name": "Anime",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#1b1026",
+    "c-surface": "#241433",
+    "c-surface-2": "#301b44",
+    "c-border": "#48295f",
+    "c-text": "#fff0fa",
+    "c-text-dim": "#d7b4cf",
+    "c-accent": "#ff7ac6",
+    "c-accent-text": "#2a0a1d",
+    "c-focus": "#ffb3df",
+    "c-danger": "#ff6b85",
+    "c-success": "#7ef0b8",
+    "c-warning": "#ffd479",
+    "radius-s": "10px",
+    "radius-m": "14px",
+    "radius-l": "24px",
+    "surface-opacity": "0.85"
+  },
+  "background": {
+    "type": "generated",
+    "src": "stars",
+    "tint": "#ff9ad5"
+  }
+}

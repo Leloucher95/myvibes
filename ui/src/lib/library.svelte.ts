@@ -1,0 +1,127 @@
+import { invoke } from "@tauri-apps/api/core";
+import { on, type QueueItem } from "./api";
+import { toast } from "./toast.svelte";
+
+export interface Track {
+  id: number;
+  path: string;
+  title: string;
+  artist: string;
+  album: string;
+  albumArtist: string | null;
+  genre: string | null;
+  year: number | null;
+  trackNo: number | null;
+  discNo: number | null;
+  duration: number;
+  codec: string | null;
+  sampleRate: number | null;
+  bitDepth: number | null;
+  channels: number | null;
+  bitrate: number | null;
+  cover: string | null;
+  missing: boolean;
+  favorite: boolean;
+  plays: number;
+  addedAt: number;
+}
+
+export interface Album { album: string; artist: string; year: number | null; cover: string | null; tracks: number; duration: number }
+export interface Group { name: string; tracks: number; albums: number; cover: string | null }
+export interface Folder { id: number; path: string; tracks: number; exists: boolean }
+
+export interface Rule { field: string; op: string; value: string | number }
+export interface Rules { match: "all" | "any"; rules: Rule[]; sort: string; limit: number | null }
+export interface Playlist { id: number; name: string; smart: Rules | null; tracks: number; duration: number; cover: string | null }
+
+export interface TrackFilter {
+  query?: string;
+  artist?: string;
+  album?: string;
+  albumArtist?: string;
+  genre?: string;
+  favorites?: boolean;
+  includeMissing?: boolean;
+}
+
+export interface Stats {
+  plays: number;
+  listened: number;
+  topTracks: [Track, number][];
+  topArtists: [string, number, number][];
+  timeline: [string, number][];
+  libraryTracks: number;
+  libraryDuration: number;
+}
+
+export interface Play { playedAt: number; listened: number; track: Track }
+export interface ScanReport { scanned: number; added: number; updated: number; moved: number; missing: number; errors: string[] }
+
+export const lib = {
+  tracks: (filter: TrackFilter = {}) => invoke<Track[]>("library_tracks", { filter }),
+  albums: () => invoke<Album[]>("library_albums"),
+  groups: (by: "artist" | "genre" | "year") => invoke<Group[]>("library_groups", { by }),
+  setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }),
+  updateTrack: (id: number, patch: Partial<Track>) => invoke<void>("library_update_track", { id, patch }),
+  duplicates: () => invoke<Track[][]>("library_duplicates"),
+  folders: () => invoke<Folder[]>("library_folders"),
+  addFolder: (path: string) => invoke<void>("library_add_folder", { path }),
+  removeFolder: (id: number) => invoke<void>("library_remove_folder", { id }),
+  scan: () => invoke<boolean>("library_scan"),
+  history: (limit = 50) => invoke<Play[]>("library_history", { limit }),
+  stats: (period: string) => invoke<Stats>("library_stats", { period }),
+  playlists: () => invoke<Playlist[]>("playlist_list"),
+  createPlaylist: (name: string, rules: Rules | null = null) => invoke<number>("playlist_create", { name, rules }),
+  updatePlaylist: (id: number, name: string, rules: Rules | null) => invoke<void>("playlist_update", { id, name, rules }),
+  deletePlaylist: (id: number) => invoke<void>("playlist_delete", { id }),
+  playlistTracks: (id: number) => invoke<Track[]>("playlist_tracks", { id }),
+  addToPlaylist: (id: number, trackIds: number[]) => invoke<void>("playlist_add", { id, trackIds }),
+  setPlaylistOrder: (id: number, trackIds: number[]) => invoke<void>("playlist_set_order", { id, trackIds }),
+};
+
+export const toItem = (t: Track): QueueItem => ({
+  trackId: t.id,
+  path: t.path,
+  title: t.title,
+  artist: t.artist,
+  album: t.album,
+  duration: t.duration,
+  cover: t.cover,
+});
+
+/** Bumped whenever the library changes, so views know to reload. */
+export const libState = $state({
+  version: 0,
+  scanning: false,
+  scanDone: 0,
+  scanTotal: 0,
+  scanCurrent: "",
+  playlists: [] as Playlist[],
+});
+
+export async function refreshPlaylists() {
+  libState.playlists = await lib.playlists();
+}
+
+export async function initLibrary() {
+  await on<{ done: number; total: number; current: string }>("library://scan", (p) => {
+    libState.scanning = true;
+    libState.scanDone = p.done;
+    libState.scanTotal = p.total;
+    libState.scanCurrent = p.current;
+  });
+  await on<ScanReport>("library://scanned", (r) => {
+    if (r.added || r.moved || r.missing) {
+      const parts = [r.added && `${r.added} ajouté(s)`, r.moved && `${r.moved} déplacé(s)`, r.missing && `${r.missing} introuvable(s)`];
+      toast(`Bibliothèque à jour : ${parts.filter(Boolean).join(", ")}.`, "success");
+    }
+    if (r.errors.length) toast(`${r.errors.length} fichier(s) illisible(s) — détails dans le journal.`, "error", 8000);
+  });
+  await on("library://changed", () => {
+    libState.scanning = false;
+    libState.version++;
+    refreshPlaylists();
+  });
+  await on("library://played", () => libState.version++);
+  await refreshPlaylists();
+}

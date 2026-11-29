@@ -7,22 +7,38 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 
 | Couche | Choix | Version vérifiée le 29/11/2026 |
 |---|---|---|
-| Shell applicatif | **Tauri 2** (stable) | `@tauri-apps/api` 2.13 — Tauri 3 est en alpha : exclu |
+| Shell applicatif | **Tauri 2** (stable) | crate `tauri` 2.12 + npm figé en `~2.12` : `tauri-plugin-fs` 2.7 bloque encore la 2.13. Tauri 3 est en alpha : exclu |
 | Interface | **Svelte 5** (runes) + TypeScript + Vite, en SPA (pas de SvelteKit) | svelte 5.59, vite 8.4 |
 | Composants accessibles | **bits-ui** (headless : comportement + accessibilité, zéro style imposé) | 2.22 |
 | Icônes | `@lucide/svelte` | 1.84 |
-| Décodage audio | `symphonia` (MP3, FLAC, WAV, AAC/M4A, OGG Vorbis) + `opus` (libopus) | 0.6.1 / 0.4.0 |
-| Sortie audio | `cpal` (WASAPI) | 0.18.2 |
+| Décodage audio | `symphonia` 0.6 (MP3, FLAC, WAV, AAC/ALAC/M4A, OGG Vorbis, WebM/MKV) + `symphonia-opus` (Opus en Rust pur, conforme RFC 8251, pas de C) | 0.6.1 / 0.1.3 |
+| Sortie audio | `rodio` 0.23 (`playback` seul) sur `cpal` (WASAPI) : mixage, rééchantillonnage, volume | 0.23 / 0.18.2 |
 | Spectre / visualiseur | `rustfft` | 6.4.1 |
 | Base locale | SQLite via `rusqlite` (feature `bundled`) | 0.43 |
 | Tags | `lofty` | 0.25.5 |
-| Surveillance dossiers | `notify` | 9.0 |
+| Surveillance dossiers | (non retenu en v1 : scan incrémental au démarrage + bouton « Analyser ») | — |
+| Installation des outils | `ureq` + `sha2` + `zip` (yt-dlp/FFmpeg vérifiés par SHA-256) | 3.5 / 0.11 / 9.9 |
 | Touches multimédia / panneau média Windows | `souvlaki` | 0.9.3 |
 | Mises à jour signées | `tauri-plugin-updater` **branche 2.x** | — |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
 
 Les versions sont relues au moment du `cargo add` / `pnpm add` ; rien n'est figé sans test.
+
+## 1 bis. État au 29/11/2026 (branche `feat/v1-core`)
+
+| Phase | État | Tests |
+|---|---|---|
+| 0 Audit | fait (`docs/AUDIT_PHASE0.md`) | auto-tests d'origine 50/50 + 40/40 sous PS 5.1 |
+| 1 Socle | fait : Tauri + Svelte, tokens, SQLite (3 migrations), logs, fenêtre maison | migrations |
+| 2 Lecteur | fait : moteur audio isolé, file, aléatoire/répétition, reprise, SMTC, mini-lecteur | 7 formats décodés, seek, lecture réelle |
+| 3 Bibliothèque | fait : scan incrémental, déplacements, recherche sans accents, playlists (intelligentes), favoris, historique, stats, doublons | scan, règles SQL |
+| 4 Téléchargements | fait : portage du moteur, seuil minimal, file parallèle/priorité/pause/reprise, vérification CRC, rangement | cas du self-test d'origine portés |
+| 5 Thèmes et visuels | fait : 10 thèmes (contraste AA), éditeur, fonds générés/image/vidéo, profils de perf, grille éditable, palette Ctrl+K | validation anti-injection, grille |
+| 6 Audio avancé | fait : EQ 5/10 bandes + graves/aigus, visualiseur FFT réel, choix de la sortie | réponse en fréquence, bypass exact |
+| 11 Finalisation | partiel : installateur NSIS ; mises à jour signées et édition portable documentée seulement | — |
+
+Aperçu de l'interface sans Rust : `pnpm dev` puis http://localhost:5173 (données fictives, `ui/src/lib/devMock.ts`).
 
 ## 2. Découpage
 

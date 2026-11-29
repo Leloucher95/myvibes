@@ -1,0 +1,91 @@
+<script lang="ts">
+  import { Command, Dialog } from "bits-ui";
+  import { player } from "./api";
+  import { ps } from "./player.svelte";
+  import { go, type View } from "./nav.svelte";
+  import { ui } from "./uiState.svelte";
+  import { look, setTheme, setProfile, PROFILES } from "./appearance.svelte";
+  import { layoutState, allLayouts, selectLayout } from "./layout.svelte";
+  import { libState } from "./library.svelte";
+
+  let { open = $bindable(false) }: { open: boolean } = $props();
+
+  interface Action { id: string; label: string; group: string; keywords?: string[]; run: () => void }
+
+  const views: [View, string][] = [["home", "Accueil"], ["library", "Bibliothèque"], ["playlists", "Playlists"], ["favorites", "Favoris"], ["downloads", "Téléchargements"], ["settings", "Réglages"]];
+
+  // Every action of the app is reachable from here (cahier des charges : contrôle entier au clavier).
+  const actions = $derived<Action[]>([
+    { id: "toggle", group: "Lecture", label: ps.status === "playing" ? "Pause" : "Lecture", keywords: ["play", "pause", "espace"], run: () => player({ type: "toggle" }) },
+    { id: "next", group: "Lecture", label: "Morceau suivant", run: () => player({ type: "next" }) },
+    { id: "prev", group: "Lecture", label: "Morceau précédent", run: () => player({ type: "prev" }) },
+    { id: "shuffle", group: "Lecture", label: ps.shuffle ? "Désactiver l'aléatoire" : "Activer l'aléatoire", run: () => player({ type: "shuffle", on: !ps.shuffle }) },
+    { id: "repeat", group: "Lecture", label: "Changer le mode de répétition", run: () => player({ type: "repeat", mode: ({ off: "all", all: "one", one: "off" } as const)[ps.repeat] }) },
+    { id: "mute", group: "Lecture", label: ps.muted ? "Réactiver le son" : "Couper le son", run: () => player({ type: "mute", muted: !ps.muted }) },
+    { id: "queue", group: "Lecture", label: "Afficher la file d'attente", run: () => (ui.queueOpen = !ui.queueOpen) },
+    { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
+    { id: "eq", group: "Lecture", label: "Égaliseur et sortie audio", keywords: ["eq", "basses", "aigus", "casque"], run: () => go("settings") },
+    ...views.map(([v, label]) => ({ id: `go-${v}`, group: "Aller à", label, run: () => go(v) })),
+    ...libState.playlists.map((p) => ({ id: `pl-${p.id}`, group: "Playlists", label: p.name, keywords: ["playlist"], run: () => go("playlists", p.id) })),
+    { id: "edit-layout", group: "Disposition", label: "Modifier la disposition de l'accueil", run: () => { go("home"); layoutState.editing = true; } },
+    ...allLayouts().map((l) => ({ id: `layout-${l.name}`, group: "Disposition", label: `Disposition : ${l.name}`, run: () => { go("home"); selectLayout(l.name); } })),
+    { id: "theme-default", group: "Thèmes", label: "Thème : Par défaut", run: () => setTheme("") },
+    ...look.themes.map((t) => ({ id: `theme-${t.id}`, group: "Thèmes", label: `Thème : ${t.name}`, keywords: ["thème", "couleurs"], run: () => setTheme(t.id) })),
+    ...PROFILES.map((p) => ({ id: `pf-${p.id}`, group: "Performance", label: `Profil : ${p.label}`, run: () => setProfile(p.id) })),
+  ]);
+
+  const groups = $derived([...new Set(actions.map((a) => a.group))]);
+
+  function run(a: Action) {
+    open = false;
+    a.run();
+  }
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Portal>
+    <Dialog.Overlay class="modal-overlay" />
+    <Dialog.Content class="palette" aria-label="Palette de commandes">
+      <Command.Root loop>
+        <Command.Input class="pinput" placeholder="Que voulez-vous faire ? (lecture, thème, aller à…)" />
+        <Command.List class="plist">
+          <Command.Viewport>
+            <Command.Empty class="pempty">Aucune commande.</Command.Empty>
+            {#each groups as g (g)}
+              <Command.Group>
+                <Command.GroupHeading class="pgroup">{g}</Command.GroupHeading>
+                <Command.GroupItems>
+                  {#each actions.filter((a) => a.group === g) as a (a.id)}
+                    <Command.Item class="pitem" value={a.label} keywords={a.keywords} onSelect={() => run(a)}>{a.label}</Command.Item>
+                  {/each}
+                </Command.GroupItems>
+              </Command.Group>
+            {/each}
+          </Command.Viewport>
+        </Command.List>
+      </Command.Root>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
+
+<style>
+  :global(.palette) {
+    position: fixed;
+    left: 50%;
+    top: 14vh;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 48px));
+    z-index: 51;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: 15px; }
+  :global(.plist) { max-height: 50vh; overflow: auto; padding: var(--space-2); }
+  :global(.pgroup) { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); padding: var(--space-2) var(--space-3) var(--space-1); }
+  :global(.pitem) { padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; }
+  :global(.pitem[data-selected]) { background: var(--c-accent); color: var(--c-accent-text); }
+  :global(.pempty) { padding: var(--space-4); color: var(--c-text-dim); }
+</style>

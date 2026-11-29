@@ -1,0 +1,29 @@
+{
+  "id": "retro",
+  "name": "Rétro",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#2b2118",
+    "c-surface": "#35291e",
+    "c-surface-2": "#413224",
+    "c-border": "#5a4632",
+    "c-text": "#f5e6c8",
+    "c-text-dim": "#cdb894",
+    "c-accent": "#f0a500",
+    "c-accent-text": "#2b2118",
+    "c-focus": "#ffd27a",
+    "c-danger": "#ff7f66",
+    "c-success": "#a7c957",
+    "c-warning": "#f0a500",
+    "radius-s": "2px",
+    "radius-m": "4px",
+    "radius-l": "8px",
+    "font-display": "Georgia, \"Times New Roman\", serif",
+    "motion-speed": "0.8"
+  },
+  "background": {
+    "type": "generated",
+    "src": "waves",
+    "tint": "#d96c3f"
+  }
+}
