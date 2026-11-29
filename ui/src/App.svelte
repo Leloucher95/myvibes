@@ -35,11 +35,13 @@
   import { handleShortcut } from "./lib/shortcuts";
   import { initUpdates } from "./lib/updates.svelte";
   import { initScene } from "./lib/scene.svelte";
+  import { initCombos } from "./lib/combos.svelte";
   import { appInfo } from "./lib/api";
 
   onMount(() => {
     initAppearance();
     initScene();
+    initCombos();
     initLayout();
     initPlayer();
     initLibrary();
