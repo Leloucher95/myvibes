@@ -38,6 +38,7 @@ const TOKENS: &[(&str, Kind)] = &[
     ("radius-l", Kind::Length),
     ("blur", Kind::Length),
     ("surface-opacity", Kind::Unit),
+    ("glass", Kind::Unit),
     ("motion-speed", Kind::Speed),
     ("font-ui", Kind::Font),
     ("font-display", Kind::Font),
@@ -327,6 +328,7 @@ mod tests {
                 ("c-bg", "#0b0614"),
                 ("blur", "12px"),
                 ("surface-opacity", "0.7"),
+                ("glass", "0.8"),
                 ("motion-speed", "1.5"),
                 ("font-ui", "\"Segoe UI\", sans-serif"),
                 ("shadow", "0 8px 24px rgb(0 0 0 / 0.35)"),
@@ -345,6 +347,7 @@ mod tests {
             ("font-ui", "url(x)"),
             ("shadow", "0 0 0 url(http://x)"),
             ("blur", "999px"),
+            ("glass", "1.5"),
             ("unknown-token", "#fff"),
         ] {
             assert!(validate(&theme(&[(k, v)], ("generated", "none"))).is_err(), "{k}={v} accepted");

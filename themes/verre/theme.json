@@ -16,6 +16,7 @@
     "c-success": "#30d158",
     "c-warning": "#ffd60a",
     "surface-opacity": "0.38",
+    "glass": "1",
     "blur": "40px",
     "radius-s": "10px",
     "radius-m": "18px",

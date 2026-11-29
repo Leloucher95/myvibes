@@ -3,6 +3,7 @@
   import { FolderOpen, Pencil, Check, Undo2, Redo2, Eye, EyeOff, Shuffle, Download, Library, Play, Pause, SkipBack, SkipForward, Heart, Save, Trash2 } from "@lucide/svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
+  import Select from "../ui/Select.svelte";
   import Modal from "../ui/Modal.svelte";
   import Cover from "../Cover.svelte";
   import Visualizer from "../Visualizer.svelte";
@@ -105,9 +106,7 @@
 <section class="home">
   <header>
     <h1>Accueil</h1>
-    <select aria-label="Disposition" value={layoutState.activeName} onchange={(e) => selectLayout(e.currentTarget.value)}>
-      {#each allLayouts() as l (l.name)}<option value={l.name}>{l.name}</option>{/each}
-    </select>
+    <Select label="Disposition" value={layoutState.activeName} options={allLayouts().map((l) => ({ value: l.name, label: l.name }))} onchange={selectLayout} />
     {#if layoutState.editing}
       <IconButton label="Annuler" disabled={!layoutState.undo.length} onclick={undo}><Undo2 size={16} /></IconButton>
       <IconButton label="Rétablir" disabled={!layoutState.redo.length} onclick={redo}><Redo2 size={16} /></IconButton>
@@ -238,7 +237,7 @@
   .hint { margin: 0; font-size: 12px; }
   .hidden-list { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: 12px; }
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--row); gap: var(--space-3); }
-  .widget { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface-2); border-radius: var(--radius-l); border: 1px solid transparent; display: flex; flex-direction: column; }
+  .widget { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface-2); border-radius: var(--radius-l); border: 1px solid transparent; box-shadow: var(--edge); display: flex; flex-direction: column; }
   .editing .widget { border: 1px dashed var(--c-accent); }
   .editing .widget:focus-visible { outline: 2px solid var(--c-focus); }
   .whead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); background: var(--c-accent); color: var(--c-accent-text); font-size: 12px; font-weight: 600; cursor: grab; touch-action: none; }

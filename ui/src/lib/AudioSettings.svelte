@@ -3,6 +3,7 @@
   import { Save, Trash2, RotateCcw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
+  import Select from "./ui/Select.svelte";
   import { player, getSetting, setSetting } from "./api";
   import { ps } from "./player.svelte";
   import { toast } from "./toast.svelte";
@@ -38,6 +39,7 @@
     });
 
   let layout = $state<"10" | "5">("10");
+  let presetPick = $state("");
   let eq = $state<Eq>({ enabled: false, preamp: 0, bass: 0, treble: 0, bands: FREQS["10"].map((freq) => ({ freq, gain: 0, q: 1.1 })) });
   let custom = $state<Record<string, Eq>>({});
   let devices = $state<string[]>([]);
@@ -116,24 +118,15 @@
 
   <label class="row">
     Sortie
-    <select value={device} onchange={(e) => setDevice(e.currentTarget.value)}>
-      <option value="">Périphérique par défaut de Windows{defaultDevice ? ` (${defaultDevice})` : ""}</option>
-      {#each devices as d (d)}<option value={d}>{d}</option>{/each}
-    </select>
+    <Select value={device} options={[{ value: "", label: `Périphérique par défaut de Windows${defaultDevice ? ` (${defaultDevice})` : ""}` }, ...devices.map((d) => ({ value: d, label: d }))]} onchange={setDevice} />
   </label>
   {#if !ps.deviceOk}<p class="warn small">Aucune sortie audio disponible : branchez un casque ou des haut-parleurs.</p>{/if}
 
   <div class="eqhead">
     <label class="check"><input type="checkbox" bind:checked={eq.enabled} onchange={push} /> Égaliseur</label>
-    <select aria-label="Nombre de bandes" value={layout} onchange={(e) => setLayout(e.currentTarget.value as "10" | "5")}>
-      <option value="10">10 bandes</option>
-      <option value="5">5 bandes</option>
-    </select>
-    <select aria-label="Préréglage" value="" onchange={(e) => { if (e.currentTarget.value) applyPreset(e.currentTarget.value); e.currentTarget.value = ""; }}>
-      <option value="">Préréglages…</option>
-      {#each Object.keys(PRESETS) as p (p)}<option value={p}>{p}</option>{/each}
-      {#each Object.keys(custom) as p (p)}<option value={p}>★ {p}</option>{/each}
-    </select>
+    <Select label="Nombre de bandes" value={layout} options={[{ value: "10", label: "10 bandes" }, { value: "5", label: "5 bandes" }]} onchange={(v) => setLayout(v as "10" | "5")} />
+    <!-- Used as a menu: it applies the preset and goes back to its placeholder. -->
+    <Select label="Préréglage" bind:value={presetPick} placeholder="Préréglages…" options={[...Object.keys(PRESETS).map((p) => ({ value: p, label: p })), ...Object.keys(custom).map((p) => ({ value: p, label: `★ ${p}` }))]} onchange={(v) => { applyPreset(v); presetPick = ""; }} />
     <IconButton label="Remettre à plat" onclick={() => applyPreset("Plat")}><RotateCcw size={14} /></IconButton>
   </div>
 
@@ -181,7 +174,7 @@
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   h2 { font-size: 16px; margin-bottom: var(--space-1); }
   .row { display: flex; align-items: center; gap: var(--space-2); }
-  .row select, .row input { flex: 1; max-width: 420px; }
+  .row :global(.sel), .row input { flex: 1; max-width: 420px; }
   .check { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
   .eqhead { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
   .eq { display: flex; gap: var(--space-2); align-items: stretch; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-m); overflow-x: auto; }

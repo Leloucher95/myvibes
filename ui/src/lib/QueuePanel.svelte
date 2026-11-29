@@ -99,7 +99,8 @@
     border-top-left-radius: var(--radius-l);
     margin-left: var(--space-2);
     min-height: 0;
-    backdrop-filter: blur(var(--blur));
+    backdrop-filter: var(--backdrop);
+    box-shadow: var(--edge);
   }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-4) 0; }
   h2 { font-size: 16px; }

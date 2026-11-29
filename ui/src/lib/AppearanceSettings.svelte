@@ -3,6 +3,7 @@
   import { Copy, Pencil, Trash2, Upload, Download, Check, ImagePlus, RotateCcw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
+  import Select from "./ui/Select.svelte";
   import Modal from "./ui/Modal.svelte";
   import {
     look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active,
@@ -188,21 +189,23 @@
         <label>Arrondis <input type="range" min="0" max="24" value={num(editing.tokens["radius-m"], 10)} oninput={(e) => { const v = +e.currentTarget.value; editing!.tokens["radius-s"] = `${Math.round(v * 0.6)}px`; editing!.tokens["radius-m"] = `${v}px`; editing!.tokens["radius-l"] = `${Math.round(v * 1.6)}px`; }} /></label>
         <label>Flou des panneaux <input type="range" min="0" max="32" value={num(editing.tokens["blur"], 0)} oninput={(e) => (editing!.tokens["blur"] = `${e.currentTarget.value}px`)} /></label>
         <label>Opacité des panneaux <input type="range" min="0.2" max="1" step="0.05" value={num(editing.tokens["surface-opacity"], 1)} oninput={(e) => (editing!.tokens["surface-opacity"] = e.currentTarget.value)} /></label>
+        <label>Reflets de verre <input type="range" min="0" max="1" step="0.05" value={num(editing.tokens["glass"], 0)} oninput={(e) => (editing!.tokens["glass"] = e.currentTarget.value)} /></label>
         <label>Vitesse des animations <input type="range" min="0" max="2" step="0.1" value={num(editing.tokens["motion-speed"], 1)} oninput={(e) => (editing!.tokens["motion-speed"] = e.currentTarget.value)} /></label>
         <label>Taille du texte <input type="range" min="12" max="18" value={num(editing.tokens["font-size-base"], 14)} oninput={(e) => (editing!.tokens["font-size-base"] = `${e.currentTarget.value}px`)} /></label>
         <label>Police
-          <select value={editing.tokens["font-ui"] ?? FONTS[0]} onchange={(e) => (editing!.tokens["font-ui"] = e.currentTarget.value)}>
-            {#each FONTS as f (f)}<option value={f}>{f.split(",")[0].replaceAll('"', "")}</option>{/each}
-          </select>
+          <Select value={editing.tokens["font-ui"] ?? FONTS[0]} options={FONTS.map((f) => ({ value: f, label: f.split(",")[0].replaceAll('"', "") }))} onchange={(v) => (editing!.tokens["font-ui"] = v)} />
         </label>
       </div>
       <fieldset>
         <legend>Arrière-plan</legend>
         <div class="row">
-          <select aria-label="Animation générée" value={editing.background.type === "generated" ? editing.background.src : ""} onchange={(e) => (editing!.background = { type: "generated", src: e.currentTarget.value, tint: editing!.background.tint ?? null })}>
-            {#if editing.background.type !== "generated"}<option value="">{editing.background.type === "image" ? "Image" : "Vidéo"} : {editing.background.src}</option>{/if}
-            {#each GENERATED as [id, label] (id)}<option value={id}>Animation : {label}</option>{/each}
-          </select>
+          <Select
+            label="Animation générée"
+            value={editing.background.type === "generated" ? editing.background.src : ""}
+            placeholder={`${editing.background.type === "image" ? "Image" : "Vidéo"} : ${editing.background.src}`}
+            options={GENERATED.map(([id, label]) => ({ value: id, label: `Animation : ${label}` }))}
+            onchange={(v) => (editing!.background = { type: "generated", src: v, tint: editing!.background.tint ?? null })}
+          />
           {#if editing.background.type === "generated"}
             <label class="color"><input type="color" value={(editing.background.tint ?? "#8b6cff").slice(0, 7)} oninput={(e) => (editing!.background.tint = e.currentTarget.value)} /> <span>Teinte</span></label>
           {/if}

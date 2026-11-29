@@ -167,10 +167,10 @@
   .zones { flex: 1; min-height: 0; display: flex; gap: 0; }
   .panel, .center {
     background: var(--surface);
-    backdrop-filter: blur(var(--blur));
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     min-height: 0;
     display: flex;
     flex-direction: column;

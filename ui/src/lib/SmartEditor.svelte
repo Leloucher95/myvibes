@@ -3,6 +3,16 @@
   import Modal from "./ui/Modal.svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
+  import Select from "./ui/Select.svelte";
+
+  const SORTS = [
+    { value: "random", label: "hasard" },
+    { value: "added", label: "ajout récent" },
+    { value: "plays", label: "plus écoutés" },
+    { value: "title", label: "titre" },
+    { value: "artist", label: "artiste" },
+    { value: "year", label: "année" },
+  ];
   import { lib, refreshPlaylists, type Playlist, type Rules } from "./library.svelte";
   import { toast } from "./toast.svelte";
 
@@ -67,20 +77,13 @@
     <label class="name">Nom <input type="text" bind:value={name} required /></label>
     <p class="line">
       Inclure les titres qui respectent
-      <select bind:value={rules.match} aria-label="Type de correspondance">
-        <option value="all">toutes</option>
-        <option value="any">au moins une</option>
-      </select>
+      <Select bind:value={rules.match} label="Type de correspondance" options={[{ value: "all", label: "toutes" }, { value: "any", label: "au moins une" }]} />
       des règles :
     </p>
     {#each rules.rules as r, i (i)}
       <div class="rule">
-        <select value={r.field} onchange={(e) => setField(i, e.currentTarget.value)} aria-label="Champ">
-          {#each FIELDS as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
-        </select>
-        <select bind:value={r.op} aria-label="Condition">
-          {#each OPS[kindOf(r.field)] as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
-        </select>
+        <Select value={r.field} label="Champ" options={FIELDS.map((f) => ({ value: f.id, label: f.label }))} onchange={(v) => setField(i, v)} />
+        <Select bind:value={r.op} label="Condition" options={OPS[kindOf(r.field)].map((o) => ({ value: o.id, label: o.label }))} />
         {#if kindOf(r.field) === "text"}
           <input type="text" bind:value={r.value} aria-label="Valeur" required />
         {:else}
@@ -94,14 +97,7 @@
     </div>
     <div class="line">
       Trier par
-      <select bind:value={rules.sort} aria-label="Tri">
-        <option value="random">hasard</option>
-        <option value="added">ajout récent</option>
-        <option value="plays">plus écoutés</option>
-        <option value="title">titre</option>
-        <option value="artist">artiste</option>
-        <option value="year">année</option>
-      </select>
+      <Select bind:value={rules.sort} label="Tri" options={SORTS} />
       limiter à <input class="lim" type="number" min="1" max="10000" bind:value={rules.limit} aria-label="Nombre maximum de titres" /> titres
     </div>
     <div class="actions">

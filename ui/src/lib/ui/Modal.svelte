@@ -32,10 +32,11 @@
     max-height: calc(100vh - 64px);
     overflow: auto;
     z-index: 51;
-    background: var(--c-surface);
+    background: color-mix(in srgb, var(--c-surface) var(--raised), transparent);
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     padding: var(--space-5);
     display: flex;
     flex-direction: column;

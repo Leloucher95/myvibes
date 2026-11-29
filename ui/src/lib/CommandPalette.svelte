@@ -112,10 +112,11 @@
     transform: translateX(-50%);
     width: min(560px, calc(100vw - 48px));
     z-index: 51;
-    background: var(--c-surface);
+    background: color-mix(in srgb, var(--c-surface) var(--raised), transparent);
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     overflow: hidden;
   }
   :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: 15px; }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Search, Download, Pause, Play, X, RotateCcw, Trash2, ChevronUp, ChevronDown, Wrench, ShieldAlert, ListPlus, RefreshCw } from "@lucide/svelte";
   import Button from "../ui/Button.svelte";
+  import Select from "../ui/Select.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import Modal from "../ui/Modal.svelte";
   import { dl, dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, needsYtdlpUpdate, MODES, STATUS_LABEL, chosen, type Analysis, type Mode, type Version, type Job } from "../downloads.svelte";
@@ -143,9 +144,7 @@
       <Search size={16} aria-hidden="true" />
       <input type="search" bind:value={query} placeholder="Artiste - Titre, ou lien http(s)" aria-label="Morceau ou lien à télécharger" required />
     </label>
-    <select bind:value={mode} aria-label="Mode de qualité" title={MODES.find((m) => m.id === mode)?.help}>
-      {#each MODES as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
-    </select>
+    <Select bind:value={mode} label="Mode de qualité" title={MODES.find((m) => m.id === mode)?.help} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
     <Button type="submit" variant="primary" disabled={busy || !dlPrefs.warningAccepted}>{busy ? "Analyse…" : hasList && wholePlaylist ? "Ajouter la playlist" : "Rechercher"}</Button>
   </form>
   <p class="help dim">{MODES.find((m) => m.id === mode)?.help}. Seuil minimal : {dlPrefs.floor === "0" ? "aucun" : dlPrefs.floor === "2" ? "qualité standard" : dlPrefs.floor === "3" ? "sans perte" : "Hi-Res"} (Réglages).</p>

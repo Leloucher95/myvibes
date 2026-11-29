@@ -2,6 +2,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { FolderOpen, RefreshCw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
+  import Select from "./ui/Select.svelte";
   import { dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, FLOORS } from "./downloads.svelte";
 
   const tools = $derived(dlState.tools);
@@ -25,19 +26,13 @@
     </div>
 
     <label for="floor">Seuil minimal de qualité</label>
-    <select id="floor" value={dlPrefs.floor} onchange={(e) => savePref("floor", e.currentTarget.value)}>
-      {#each FLOORS as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
-    </select>
+    <Select id="floor" value={dlPrefs.floor} options={FLOORS} onchange={(v) => savePref("floor", v)} />
 
     <label for="par">Téléchargements simultanés</label>
-    <select id="par" value={dlPrefs.parallel} onchange={(e) => savePref("parallel", e.currentTarget.value)}>
-      {#each ["1", "2", "3", "4"] as n (n)}<option value={n}>{n}</option>{/each}
-    </select>
+    <Select id="par" value={dlPrefs.parallel} options={["1", "2", "3", "4"].map((n) => ({ value: n, label: n }))} onchange={(v) => savePref("parallel", v)} />
 
     <label for="cand">Versions comparées par recherche</label>
-    <select id="cand" value={dlPrefs.candidates} onchange={(e) => savePref("candidates", e.currentTarget.value)}>
-      {#each ["2", "4", "6", "8"] as n (n)}<option value={n}>{n}</option>{/each}
-    </select>
+    <Select id="cand" value={dlPrefs.candidates} options={["2", "4", "6", "8"].map((n) => ({ value: n, label: n }))} onchange={(v) => savePref("candidates", v)} />
   </div>
   <label class="check"><input type="checkbox" checked={dlPrefs.autoStart} onchange={(e) => savePref("autoStart", e.currentTarget.checked)} /> Lancer automatiquement le téléchargement de la meilleure version admise</label>
   <label class="check"><input type="checkbox" checked={dlPrefs.include8d} onchange={(e) => savePref("include8d", e.currentTarget.checked)} /> Proposer les versions 8D / binaurales déclarées (effet ajouté sur du stéréo, non vérifiable)</label>
@@ -62,7 +57,7 @@
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   h2 { font-size: 16px; margin-bottom: var(--space-1); }
   .grid { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-2) var(--space-4); align-items: center; }
-  .grid select { justify-self: start; }
+  .grid :global(.sel) { justify-self: start; }
   .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .path { flex: 1; min-width: 0; }
   .check { display: flex; align-items: center; gap: var(--space-2); }

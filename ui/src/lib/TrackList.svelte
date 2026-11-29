@@ -240,10 +240,11 @@
   .fav.on { color: var(--c-accent); }
   :global(.menu) {
     min-width: 220px;
-    background: var(--c-surface-2);
+    background: color-mix(in srgb, var(--c-surface-2) var(--raised), transparent);
+    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-m);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow), var(--edge);
     padding: var(--space-1);
     z-index: 60;
     max-height: 60vh;

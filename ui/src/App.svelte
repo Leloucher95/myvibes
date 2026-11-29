@@ -100,6 +100,7 @@
     border-top-left-radius: var(--radius-l);
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
-    backdrop-filter: blur(var(--blur));
+    backdrop-filter: var(--backdrop);
+    box-shadow: var(--edge);
   }
 </style>

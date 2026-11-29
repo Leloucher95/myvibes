@@ -39,7 +39,7 @@
     transition: background var(--dur-fast), color var(--dur-fast);
   }
   .item:hover { background: var(--surface-2); color: var(--c-text); }
-  .current { background: var(--surface-2); color: var(--c-text); font-weight: 600; }
+  .current { background: var(--surface-2); box-shadow: var(--edge); color: var(--c-text); font-weight: 600; }
   .current :global(svg) { color: var(--c-accent); }
   .kbd { margin-top: auto; font-size: 11px; padding: var(--space-2) var(--space-3); }
 </style>

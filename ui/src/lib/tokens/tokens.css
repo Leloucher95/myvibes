@@ -33,6 +33,7 @@
 
   --blur: 0px;
   --surface-opacity: 1;
+  --glass: 0; /* 0 = flat panels; 1 = glass: lit edges, richer colour behind the panels */
   --motion-speed: 1;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 
@@ -41,6 +42,15 @@
   --dur-med: calc(220ms * var(--motion-speed));
   --surface: color-mix(in srgb, var(--c-surface) calc(var(--surface-opacity) * 100%), transparent);
   --surface-2: color-mix(in srgb, var(--c-surface-2) calc(var(--surface-opacity) * 100%), transparent);
+  /* Floating layers (menus, dialogs, toasts) stay more opaque than panels: text sits on them. */
+  --raised: calc((var(--surface-opacity) + 2) / 3 * 100%);
+  --backdrop: blur(var(--blur)) saturate(calc(1 + var(--glass) * 0.6));
+  /* Glass volume: bright top rim, faint opposite rim, inner glow above and shade below. */
+  --edge:
+    inset 0 1px 0 rgb(255 255 255 / calc(var(--glass) * 0.42)),
+    inset 0 -1px 0 rgb(255 255 255 / calc(var(--glass) * 0.12)),
+    inset 0 10px 20px -14px rgb(255 255 255 / calc(var(--glass) * 0.3)),
+    inset 0 -10px 20px -14px rgb(0 0 0 / calc(var(--glass) * 0.3));
   --titlebar-h: 36px;
   --playerbar-h: 84px;
   --sidebar-w: 216px;

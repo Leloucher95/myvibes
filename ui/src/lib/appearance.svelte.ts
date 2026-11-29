@@ -20,7 +20,7 @@ export const themesApi = {
 export const TOKEN_KEYS = [
   "c-bg", "c-surface", "c-surface-2", "c-border", "c-text", "c-text-dim", "c-accent", "c-accent-text",
   "c-danger", "c-success", "c-warning", "c-focus", "radius-s", "radius-m", "radius-l", "blur",
-  "surface-opacity", "motion-speed", "font-ui", "font-display", "font-size-base", "shadow",
+  "surface-opacity", "glass", "motion-speed", "font-ui", "font-display", "font-size-base", "shadow",
 ] as const;
 
 export type Profile = "eco" | "equilibre" | "immersif";

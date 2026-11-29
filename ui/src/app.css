@@ -12,7 +12,7 @@ body {
 #app { height: 100%; }
 [hidden] { display: none !important; }
 h1, h2, h3 { font-family: var(--font-display); margin: 0; font-weight: 600; }
-button, input, select, textarea { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius-s); }
 ::selection { background: var(--c-accent); color: var(--c-accent-text); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -21,7 +21,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .dim { color: var(--c-text-dim); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-input[type="text"], input[type="search"], input[type="number"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], textarea {
   background: var(--surface-2);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-s);
@@ -29,10 +29,9 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
   min-height: var(--hit);
   user-select: text;
 }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+input:focus-visible, textarea:focus-visible { outline-offset: 0; }
 /* Native controls (range, checkbox, radio) follow the theme. */
 input { accent-color: var(--c-accent); }
-select option { background: var(--c-surface); color: var(--c-text); }
 /* Performance profiles (see appearance.svelte.ts). !important beats the theme's inline tokens. */
-html.no-blur { --blur: 0px !important; }
+html.no-blur { --blur: 0px !important; --backdrop: none !important; }
 html.perf-eco { --motion-speed: 0 !important; }
