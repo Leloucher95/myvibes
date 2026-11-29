@@ -1,30 +1,14 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal } from "@lucide/svelte";
+  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal, Maximize2 } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Slider from "./ui/Slider.svelte";
+  import SeekBar from "./SeekBar.svelte";
+  import { openImmersive } from "./immersive.svelte";
   import Cover from "./Cover.svelte";
   import { player } from "./api";
   import { ps } from "./player.svelte";
-  import { formatTime } from "./format";
   import { ui } from "./uiState.svelte";
 
-  let dragging = $state<number | null>(null);
-  // After a seek, the asked position stays shown until Rust reports it (no flash back to the old
-  // one); dropped after 2 s if the engine never gets there. Nothing is simulated meanwhile.
-  let target = $state<number | null>(null);
-  let targetTimer: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => {
-    if (target !== null && Math.abs(ps.position - target) < 1) target = null;
-  });
-  const shown = $derived(dragging ?? target ?? ps.position);
-
-  function seek(secs: number) {
-    dragging = null;
-    target = secs;
-    clearTimeout(targetTimer);
-    targetTimer = setTimeout(() => (target = null), 2000);
-    player({ type: "seek", secs });
-  }
   const hasTrack = $derived(ps.current !== null);
   const nextRepeat = { off: "all", all: "one", one: "off" } as const;
   const repeatLabel = { off: "Répétition désactivée", all: "Répéter la file", one: "Répéter le morceau" } as const;
@@ -57,20 +41,7 @@
         {#if ps.repeat === "one"}<Repeat1 size={16} />{:else}<Repeat size={16} />{/if}
       </IconButton>
     </div>
-    <div class="seek">
-      <span class="time dim">{formatTime(shown)}</span>
-      <Slider
-        label="Position dans le morceau"
-        value={shown}
-        max={Math.max(ps.duration, 0.1)}
-        step={0.5}
-        disabled={!hasTrack}
-        valueText="{formatTime(shown)} sur {formatTime(ps.duration)}"
-        oninput={(v) => (dragging = v)}
-        oncommit={seek}
-      />
-      <span class="time dim">{formatTime(ps.duration)}</span>
-    </div>
+    <div class="seek"><SeekBar /></div>
   </div>
 
   <div class="right">
@@ -78,6 +49,7 @@
     <IconButton label="Paroles" active={ui.lyricsOpen && !ui.queueOpen} onclick={() => { ui.lyricsOpen = !(ui.lyricsOpen && !ui.queueOpen); ui.queueOpen = false; }}><MicVocal size={18} /></IconButton>
     <IconButton label="File d'attente" active={ui.queueOpen} onclick={() => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; }}><ListMusic size={18} /></IconButton>
     <IconButton label="Mini-lecteur" onclick={() => ui.openMini()}><PictureInPicture2 size={18} /></IconButton>
+    <IconButton label="Mode immersif (F11)" onclick={openImmersive}><Maximize2 size={18} /></IconButton>
     <IconButton label={ps.muted ? "Réactiver le son" : "Couper le son"} onclick={() => player({ type: "mute", muted: !ps.muted })}>
       {#if ps.muted || ps.volume === 0}<VolumeX size={18} />{:else if ps.volume < 0.5}<Volume1 size={18} />{:else}<Volume2 size={18} />{/if}
     </IconButton>
@@ -104,7 +76,6 @@
   .center { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
   .buttons { display: flex; align-items: center; gap: var(--space-2); }
   .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; }
-  .time { font-size: 11px; font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
   .volume { width: 110px; }
   .warn { color: var(--c-warning); font-size: 12px; margin-right: var(--space-2); }

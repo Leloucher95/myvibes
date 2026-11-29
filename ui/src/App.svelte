@@ -6,6 +6,8 @@
   import QueuePanel from "./lib/QueuePanel.svelte";
   import LyricsPanel from "./lib/LyricsPanel.svelte";
   import PerfOverlay from "./lib/PerfOverlay.svelte";
+  import ImmersiveMode from "./lib/ImmersiveMode.svelte";
+  import { imm, initImmersive } from "./lib/immersive.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
   import Library from "./lib/views/Library.svelte";
@@ -45,6 +47,7 @@
     initAppearance();
     initScene();
     initCombos();
+    initImmersive();
     initLayout();
     initPlayer();
     initLibrary();
@@ -79,6 +82,7 @@
   </div>
   <PlayerBar />
   <Toasts />
+  {#if imm.open}<ImmersiveMode />{/if}
   {#if ui.perfOpen}<PerfOverlay />{/if}
 </div>
 <CommandPalette bind:open={paletteOpen} />

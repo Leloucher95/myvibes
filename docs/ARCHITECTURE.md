@@ -20,9 +20,10 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Installation des outils | `ureq` + `sha2` + `zip` (yt-dlp/FFmpeg vérifiés par SHA-256) | 3.5 / 0.11 / 9.9 |
 | Touches multimédia / panneau média Windows | `souvlaki` | 0.9.3 |
 | Mises à jour signées | `tauri-plugin-updater` (minisign, `scripts/release.ps1`) | 2.14.1 |
+| Mode immersif | overlay 3 zones (`ImmersiveMode.svelte`, `immersive.svelte.ts`), largeurs bornées et sauvegardées, plein écran natif restauré à la sortie | — |
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |
-| Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur, en cache | — |
+| Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur : titres nettoyés, candidats notés (titre, artiste, durée, versions), choix ou rejet mémorisé par morceau, décalage par morceau, en cache | — |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
 
