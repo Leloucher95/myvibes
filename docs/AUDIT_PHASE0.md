@@ -101,7 +101,19 @@ Aucun code dangereux trouvé : pas de cookies, pas d'`Invoke-Expression`, pas de
 encodé, pas de contournement d'authentification ; les erreurs « connexion requise »,
 « restriction d'âge », « membres » sont signalées et jamais contournées.
 
-## 5. Point juridique à trancher (décision du propriétaire)
+## 5. Politique des sources
+
+**Décision du propriétaire (29/11/2026)** : YouTube est **activé** comme source de
+téléchargement. Myvibes est destiné à un usage personnel ; un avertissement explicite
+(responsabilité de l'utilisateur, droits d'auteur, conditions des plateformes) est
+affiché avant le premier téléchargement et reste consultable dans les réglages.
+Restent interdits sans exception : cookies / connexion à un compte, contenus privés,
+réservés aux membres ou soumis à restriction d'âge, DRM, abonnements. Les sources
+explicitement téléchargeables (SoundCloud avec téléchargement activé, Bandcamp gratuit,
+Internet Archive, Jamendo, licences CC) sont marquées comme telles dans les résultats.
+Le mode classique (vidéo MP4) n'est pas repris : hors périmètre d'un lecteur musical.
+
+Contexte de la décision (analyse initiale) :
 
 Le cahier exige « des sources qui autorisent le téléchargement ». Les conditions
 d'utilisation de YouTube interdisent le téléchargement hors de leurs propres fonctions,
@@ -109,7 +121,7 @@ et l'usage d'un runtime JS (Deno) pour résoudre les protections de YouTube est
 précisément la zone que certains ayants droit considèrent comme une mesure technique.
 Le moteur actuel ne distingue pas ces cas.
 
-Proposition pour Myvibes :
+Proposition initiale (non retenue pour YouTube) :
 - **Par défaut** : sources dont le contenu est explicitement téléchargeable (SoundCloud
   avec téléchargement activé par l'artiste, Bandcamp gratuit / « name your price »,
   Internet Archive, Jamendo, licences Creative Commons signalées par yt-dlp `license`),
@@ -117,7 +129,6 @@ Proposition pour Myvibes :
 - **YouTube et sources générales** : désactivées par défaut, activables par l'utilisateur
   après un avertissement clair sur sa responsabilité ; aucune aide au contournement
   au-delà de ce que fait yt-dlp lui-même.
-- Le mode classique (vidéo MP4) n'est pas repris : hors périmètre d'un lecteur musical.
 
 ## 6. Tests de non-régression pour la phase 4
 

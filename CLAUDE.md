@@ -38,7 +38,9 @@ qui n'a pas été mesuré.
 5. **Honnêteté audio** : jamais d'étiquette Dolby Atmos / Hi-Res / spatial sans preuve
    lue dans le flux (ffprobe / symphonia). Un titre de vidéo n'est pas une preuve.
 6. **Légal** : aucun contournement de DRM, d'authentification, d'abonnement ou de
-   protection de plateforme.
+   protection de plateforme ; jamais de cookies ni de compte. YouTube est une source
+   autorisée (usage personnel, décision du propriétaire) avec avertissement obligatoire
+   avant le premier téléchargement — voir `docs/AUDIT_PHASE0.md` §5.
 7. **Données utilisateur** : migrations SQLite versionnées et testées ; ne jamais
    déplacer, renommer ou supprimer un fichier audio de l'utilisateur sans accord.
 8. **Accessibilité** : tout est utilisable au clavier, focus visible, contraste AA.
