@@ -42,6 +42,19 @@ describe("draw", () => {
     });
   }
 
+  it("vu: the needle reads the measured level whatever the intensity", () => {
+    const run = (intensity: number) => {
+      const moves: unknown[][] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (t, k: string) => (k in t ? t[k] : (...args: unknown[]) => (k === "lineTo" || k === "arc" ? moves.push([k, ...args]) : 0)),
+        set: (t, k: string, v) => ((t[k] = v), true),
+      }) as unknown as CanvasRenderingContext2D;
+      draw(ctx, frame(0.5), 320, 160, { ...opts("vu"), intensity }, newState());
+      return moves;
+    };
+    expect(run(2)).toEqual(run(1));
+  });
+
   it("never keeps more particles than the detail level allows", () => {
     const { ctx } = fakeCtx();
     const st = newState();

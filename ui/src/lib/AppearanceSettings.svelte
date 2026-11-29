@@ -159,7 +159,7 @@
     <Button variant="ghost" onclick={doImport}><Upload size={14} /> Importer</Button>
   </div>
 
-  <h3 class="withhelp">Profil de performance <Help id="perf.profile" /></h3>
+  <div class="withhelp"><h3>Profil de performance</h3><Help id="perf.profile" /></div>
   <div class="profiles" role="radiogroup" aria-label="Profil de performance">
     <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === "auto"} onchange={() => setProfile("auto")} /> Automatique <span class="dim small">({look.detected || "détection"} → {PROFILES.find((p) => p.id === look.profile)?.label})</span></label>
     {#each PROFILES as p (p.id)}
@@ -258,7 +258,8 @@
   .sliders label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
   .tk { display: flex; flex-direction: column; gap: var(--space-1); }
   .tk .tkname { display: flex; align-items: center; gap: var(--space-1); }
-  .withhelp { display: flex; align-items: center; gap: var(--space-1); }
+  .withhelp { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); }
+  .withhelp h3 { margin-top: 0; }
   fieldset { border: 1px solid var(--c-border); border-radius: var(--radius-m); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
   legend { font-size: 12px; color: var(--c-text-dim); padding: 0 var(--space-1); }
 </style>

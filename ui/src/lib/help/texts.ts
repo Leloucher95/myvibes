@@ -30,7 +30,7 @@ export const HELP = {
     short: "L'ampleur du dessin : plus haut, les formes montent davantage.",
     beginner: "Augmentez si le visualiseur bouge trop peu sur une musique calme. Diminuez s'il reste collé en haut sur une musique forte. Le son lui-même ne change pas.",
     intermediate: "L'intensité multiplie la hauteur des barres, l'amplitude de l'onde et la course de l'aiguille. Trop haute, les formes touchent le bord et les nuances disparaissent ; trop basse, les passages doux ne se voient plus. Aucun effet sur les performances.",
-    advanced: "Facteur de 0,5 à 2 appliqué aux valeurs mesurées (comprises entre 0 et 1), puis écrêtage à 1. Avec le vumètre, le niveau affiché n'est donc plus une lecture exacte en dB dès que l'intensité diffère de 1. Purement visuel : ni le volume ni l'égaliseur ne sont modifiés.",
+    advanced: "Facteur de 0,5 à 2 appliqué aux valeurs mesurées (comprises entre 0 et 1), puis écrêtage à 1. Le vumètre n'est pas concerné : son aiguille lit toujours le niveau mesuré. Purement visuel : ni le volume ni l'égaliseur ne sont modifiés.",
   },
   "viz.speed": {
     title: "Vitesse",

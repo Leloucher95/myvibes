@@ -6,40 +6,15 @@
 
   let { id }: { id: HelpId } = $props();
   const t = $derived(HELP[id]);
-
-  let open = $state(false);
-  let pinned = false; // opened by click or keyboard: stays until dismissed
-  let over = false; // the mouse is on the button or on the bubble
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const HOVER_DELAY = 250; // long enough not to open while the pointer only passes over
-
-  // Mouse hover previews the help; touch and keyboard use the click.
-  function hover(e: PointerEvent, inside: boolean) {
-    if (e.pointerType !== "mouse") return;
-    over = inside;
-    clearTimeout(timer);
-    if (!pinned) timer = setTimeout(() => (open = over), HOVER_DELAY);
-  }
-
-  function toggle(next: boolean) {
-    clearTimeout(timer);
-    // A click on a bubble that hover opened pins it instead of closing it.
-    if (!next && !pinned && over) return void (pinned = true);
-    open = pinned = next;
-  }
-
-  function dismiss() {
-    clearTimeout(timer);
-    open = pinned = false;
-  }
 </script>
 
-<Popover.Root bind:open={() => open, toggle}>
-  <Popover.Trigger class="help-btn" aria-label={`Aide : ${t.title}`} onpointerenter={(e) => hover(e, true)} onpointerleave={(e) => hover(e, false)}>
+<!-- Mouse hover previews the help without taking the keyboard focus; a click (or Enter) pins it. -->
+<Popover.Root>
+  <Popover.Trigger class="help-btn" aria-label={`Aide : ${t.title}`} openOnHover openDelay={250} closeDelay={150}>
     <Info size={14} aria-hidden="true" />
   </Popover.Trigger>
   <Popover.Portal>
-    <Popover.Content class="help-pop" sideOffset={6} collisionPadding={12} onEscapeKeydown={dismiss} onInteractOutside={dismiss} onpointerenter={(e) => hover(e, true)} onpointerleave={(e) => hover(e, false)}>
+    <Popover.Content class="help-pop" aria-label={`Aide : ${t.title}`} sideOffset={6} collisionPadding={12}>
       <p class="help-title">{t.title}</p>
       <p class="help-short">{t.short}</p>
       <RadioGroup.Root class="help-levels" orientation="horizontal" aria-label="Niveau d'explication" value={help.level} onValueChange={(v) => setHelpLevel(v as HelpLevel)}>
@@ -47,7 +22,7 @@
           <RadioGroup.Item class="help-level" value={l.id}>{l.label}</RadioGroup.Item>
         {/each}
       </RadioGroup.Root>
-      <p class="help-text">{t[help.level]}</p>
+      <p class="help-text" aria-live="polite">{t[help.level]}</p>
     </Popover.Content>
   </Popover.Portal>
 </Popover.Root>

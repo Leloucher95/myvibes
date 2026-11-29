@@ -25,7 +25,7 @@ export const TOKEN_KEYS = [
 
 export type Profile = "eco" | "equilibre" | "immersif";
 export const PROFILES: { id: Profile; label: string; help: string }[] = [
-  { id: "eco", label: "Économie", help: "Fond fixe, aucune animation, flou désactivé : consommation minimale" },
+  { id: "eco", label: "Économie", help: "Fond fixe, visualiseur simplifié, flou désactivé : consommation minimale" },
   { id: "equilibre", label: "Équilibré", help: "Animations à 30 images/s, flou léger" },
   { id: "immersif", label: "Immersif", help: "Tous les effets ; réduits automatiquement si le PC ralentit" },
 ];

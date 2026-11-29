@@ -33,5 +33,5 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; }
 /* Native controls (range, checkbox, radio) follow the theme. */
 input { accent-color: var(--c-accent); }
 /* Performance profiles (see appearance.svelte.ts). !important beats the theme's inline tokens. */
-html.no-blur { --blur: 0px !important; --backdrop: none !important; }
+html.no-blur { --blur: 0px !important; --backdrop: none !important; --raised: 100% !important; }
 html.perf-eco { --motion-speed: 0 !important; }

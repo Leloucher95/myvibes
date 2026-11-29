@@ -35,14 +35,25 @@ export function sanitizeFrame(v: unknown): Frame | null {
 type Listener = (f: Frame | null) => void;
 
 /** Several visualizers, one request to the engine: it analyses only while someone listens. */
-export function createHub(start: () => void, stop: () => void) {
+export function createHub(start: () => void, stop: () => void, later: (f: () => void) => void = (f) => f()) {
   const listeners = new Set<Listener>();
+  let running = false;
   return {
     add(cb: Listener) {
-      if (!listeners.size) start();
       listeners.add(cb);
+      if (!running) {
+        running = true;
+        start();
+      }
       return () => {
-        if (listeners.delete(cb) && !listeners.size) stop();
+        if (!listeners.delete(cb) || listeners.size) return;
+        // Not at once: changing screen removes a visualizer and adds the next one in the same tick,
+        // and an "off" then "on" pair of async commands could reach the engine out of order.
+        later(() => {
+          if (listeners.size || !running) return;
+          running = false;
+          stop();
+        });
       };
     },
     push(v: unknown) {
@@ -62,6 +73,7 @@ const hub = createHub(
     unlisten?.then((f) => f());
     player({ type: "analysis", on: false });
   },
+  (f) => setTimeout(f, 300),
 );
 
 /** Frames while mounted; null means nothing is playing. Returns the function that stops listening. */

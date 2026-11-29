@@ -157,7 +157,8 @@ const vu: Style = (ctx, f, w, h, o, st) => {
   ctx.fillText("−60", ...at(needle(0), r + 12));
   ctx.fillText("0 dB", ...at(needle(1), r + 12));
   // Peak hold: falls back slowly so short peaks can be read.
-  st.peaks[0] = Math.max(amp(f.peak, o), (st.peaks[0] ?? 0) - 0.006 * o.speed);
+  // Labelled in dB: level and peak are drawn as measured, the intensity setting does not apply here.
+  st.peaks[0] = Math.max(f.peak, (st.peaks[0] ?? 0) - 0.006 * o.speed);
   ctx.fillStyle = o.accent;
   ctx.beginPath();
   ctx.arc(...at(needle(st.peaks[0]), r - 14), 2.5, 0, TAU);
@@ -166,7 +167,7 @@ const vu: Style = (ctx, f, w, h, o, st) => {
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(px, py);
-  ctx.lineTo(...at(needle(amp(f.level, o)), r - 4));
+  ctx.lineTo(...at(needle(f.level), r - 4));
   ctx.stroke();
   ctx.fillStyle = o.text;
   ctx.beginPath();

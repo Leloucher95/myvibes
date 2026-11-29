@@ -1,10 +1,11 @@
 <script lang="ts">
   import { RotateCcw } from "@lucide/svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import Button from "./ui/Button.svelte";
   import Select from "./ui/Select.svelte";
   import Help from "./ui/Help.svelte";
   import Visualizer from "./Visualizer.svelte";
-  import { look, PROFILES } from "./appearance.svelte";
+  import { fxNow, look, PROFILES } from "./appearance.svelte";
   import type { HelpId } from "./help/texts";
   import { COLOR_MODES, DEFAULT_VIZ, DETAILS, STYLES, type VizSettings } from "./viz/settings";
   import { setViz, viz } from "./viz/store.svelte";
@@ -20,6 +21,8 @@
     { key: "reactivity", label: "Réactivité", help: "viz.reactivity", min: 0, max: 1 },
   ];
 
+  const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
+  const animate = $derived(fxNow().animate);
   const profile = $derived(PROFILES.find((p) => p.id === look.profile)?.label ?? "");
   const options = <T extends string>(list: readonly { id: T; label: string }[]) => list.map((x) => ({ value: x.id, label: x.label }));
 </script>
@@ -29,6 +32,12 @@
   <p class="dim">Le visualiseur dessine le signal réellement joué, mesuré par le moteur audio. Il reste immobile quand rien n'est en lecture.</p>
 
   <div class="preview"><Visualizer /></div>
+  {#if !animate}
+    <p class="dim small" role="note">Animations désactivées (profil Économie, réduction automatique ou réglage « Animations ») : le visualiseur affiche le style simplifié, quels que soient le style et le détail choisis ici.</p>
+  {/if}
+  {#if reducedMotion.current}
+    <label class="check"><input type="checkbox" checked={s.force} onchange={(e) => setViz({ force: e.currentTarget.checked })} /> Animer le visualiseur même si Windows réduit les animations</label>
+  {/if}
 
   <div class="fields">
     <div class="name"><label for="viz-style">Style</label><Help id="viz.style" /></div>
@@ -46,7 +55,7 @@
     <div class="name"><label for="viz-detail">Niveau de détail</label><Help id="viz.detail" /></div>
     <div>
       <Select id="viz-detail" value={s.detail} options={options(DETAILS)} onchange={(v) => setViz({ detail: v as VizSettings["detail"] })} />
-      {#if s.detail === "high" && look.profile !== "immersif"}
+      {#if animate && s.detail === "high" && look.profile !== "immersif"}
         <p class="dim small">Le profil de performance « {profile} » limite le détail à « Normal ».</p>
       {/if}
     </div>
@@ -61,7 +70,7 @@
     </div>
   </div>
 
-  <div><Button variant="ghost" onclick={() => setViz({ ...DEFAULT_VIZ, force: s.force })}><RotateCcw size={14} /> Réinitialiser le visualiseur</Button></div>
+  <div><Button variant="ghost" onclick={() => setViz({ ...DEFAULT_VIZ })}><RotateCcw size={14} /> Réinitialiser le visualiseur</Button></div>
 </div>
 
 <style>
@@ -69,6 +78,7 @@
   .block p { margin: 0; }
   h2 { font-size: 16px; }
   .small { font-size: 12px; margin-top: var(--space-1); }
+  .check { display: flex; align-items: center; gap: var(--space-2); }
   .preview { height: 140px; border-radius: var(--radius-m); background: var(--surface-2); box-shadow: var(--edge); overflow: hidden; padding: var(--space-3); }
   .fields { display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
   .name { display: flex; align-items: center; gap: var(--space-1); }

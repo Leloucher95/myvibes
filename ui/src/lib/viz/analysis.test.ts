@@ -26,6 +26,21 @@ describe("analysis hub", () => {
     expect(calls).toEqual(["start"]);
   });
 
+  it("does not stop the engine when a new visualizer replaces the last one", () => {
+    // Going from one screen to another unmounts a visualizer and mounts the next in the same tick.
+    const calls: string[] = [];
+    let flush = () => {};
+    const hub = createHub(() => calls.push("start"), () => calls.push("stop"), (f) => (flush = f));
+    const a = hub.add(() => {});
+    a();
+    const b = hub.add(() => {});
+    flush();
+    expect(calls).toEqual(["start"]);
+    b();
+    flush();
+    expect(calls).toEqual(["start", "stop"]);
+  });
+
   it("hands sanitized frames to every listener, null when nothing plays", () => {
     const hub = createHub(() => {}, () => {});
     const seen: unknown[] = [];

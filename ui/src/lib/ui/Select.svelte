@@ -45,7 +45,7 @@
   <Select.Portal>
     <Select.Content class="sel-pop" sideOffset={6} align="start">
       <Select.Viewport>
-        {#each items as o (o.value)}
+        {#each items as o, i (i)}
           <Select.Item class="sel-item" value={o.value} label={o.label}>
             {#snippet children({ selected })}
               <span class="sel-value">{o.label}</span>

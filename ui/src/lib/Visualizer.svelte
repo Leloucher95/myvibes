@@ -85,8 +85,10 @@
   });
 
   // A change of style starts from a clean state (no particles or peaks left from the previous one).
+  // (a primitive: `eff` is a new object each time any setting changes)
+  const shownStyle = $derived(eff.style);
   $effect(() => {
-    void eff.style;
+    void shownStyle;
     st = newState();
   });
 
