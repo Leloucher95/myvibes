@@ -22,6 +22,7 @@
   const settings: [string, string, string[]][] = [
     ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
     ["background", "Réglages › Arrière-plan : scène, vidéo, préréglages", ["fond", "video", "scene", "wallpaper", "preset", "combinaison", "flou", "animation"]],
+    ["typography", "Réglages › Typographie : polices, taille, épaisseur", ["police", "font", "texte", "taille", "paroles", "titres", "interligne", "espacement"]],
     ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
     ["visualizer", "Réglages › Visualiseur : style, intensité, couleurs", ["visualiseur", "barres", "onde", "spectre", "vumetre", "particules", "animation"]],
     ["help", "Réglages › Explications : niveau débutant, intermédiaire, avancé", ["aide", "explication", "debutant", "avance", "info"]],

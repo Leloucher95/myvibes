@@ -151,6 +151,20 @@ export const HELP = {
     intermediate: "Les préréglages fournis sont des points de départ par style de musique. Pour garder vos propres réglages, donnez-leur un nom et enregistrez-les : ils apparaissent ensuite dans la liste, précédés d'une étoile, et se suppriment d'un clic.",
     advanced: "Les préréglages fournis sont définis sur dix bandes et recalculés par interpolation sur cinq ; ils remettent basses et aigus à zéro et règlent le préampli à l'opposé de leur plus forte hausse. Un préréglage personnel mémorise tout : bandes, basses, aigus, préampli et nombre de bandes.",
   },
+  "typo.spacing": {
+    title: "Espacement des lettres",
+    short: "L'écart entre les caractères du texte.",
+    beginner: "Un peu plus d'espace peut rendre un petit texte plus facile à lire. Trop d'espace disloque les mots et fait couper les titres plus tôt. À zéro, la police garde son dessin d'origine.",
+    intermediate: "Les polices sont dessinées pour être lues à l'espacement prévu : restez près de zéro pour le texte courant. Une légère hausse aide les textes en petites tailles ou en capitales ; une valeur négative resserre les grands titres.",
+    advanced: "Valeur en em (proportionnelle à la taille du texte), de −0,02 à +0,10, appliquée à tout le texte de l'interface, champs et boutons compris. Les titres de morceaux tronqués par des points de suspension le sont d'autant plus tôt que l'espacement est grand.",
+  },
+  "typo.line": {
+    title: "Hauteur de ligne",
+    short: "L'espace vertical entre deux lignes de texte.",
+    beginner: "Plus haut, le texte respire et se lit plus facilement sur plusieurs lignes. Plus bas, on affiche davantage de contenu, mais les lignes se serrent.",
+    intermediate: "Ce réglage change surtout les paragraphes : descriptions, aides, messages. Les listes de titres gardent leur hauteur de rangée. Les paroles ont leur propre interligne, réglé pour la lecture à distance.",
+    advanced: "Multiple sans unité de la taille du texte, de 1,20 à 1,80 (1,40 par défaut), appliqué à l'élément racine du contenu et hérité. Les composants à hauteur fixe (rangées de la bibliothèque, barre de lecture) ne changent pas de taille.",
+  },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;

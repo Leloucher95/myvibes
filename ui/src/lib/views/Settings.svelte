@@ -9,6 +9,7 @@
   import BackgroundSettings from "../BackgroundSettings.svelte";
   import AudioSettings from "../AudioSettings.svelte";
   import VisualizerSettings from "../VisualizerSettings.svelte";
+  import TypographySettings from "../TypographySettings.svelte";
   import Select from "../ui/Select.svelte";
   import { help, setHelpLevel } from "../help/store.svelte";
   import { LEVELS, type HelpLevel } from "../help/texts";
@@ -61,6 +62,8 @@
   <div id="set-appearance" class="anchor"><AppearanceSettings /></div>
 
   <div id="set-background" class="anchor"><BackgroundSettings /></div>
+
+  <div id="set-typography" class="anchor"><TypographySettings /></div>
 
   <div id="set-audio" class="anchor"><AudioSettings /></div>
 

@@ -221,6 +221,7 @@
     padding: var(--space-2);
     border-radius: var(--radius-s);
     font: inherit;
+    font-family: var(--font-lyrics, var(--font-ui));
     font-size: var(--lyrics-size);
     font-weight: 600;
     line-height: 1.35;
@@ -235,7 +236,7 @@
   ol button:hover { background: var(--surface-2); }
   ol button.past { opacity: 0.6; }
   ol button.on { color: var(--c-text); transform: scale(1.04); }
-  .plain { white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
+  .plain { font-family: var(--font-lyrics, var(--font-ui)); white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
   .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
