@@ -3,6 +3,7 @@
   import { FolderOpen, RefreshCw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import Select from "./ui/Select.svelte";
+  import Help from "./ui/Help.svelte";
   import { dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, FLOORS } from "./downloads.svelte";
 
   const tools = $derived(dlState.tools);
@@ -28,7 +29,7 @@
     <label for="floor">Seuil minimal de qualité</label>
     <Select id="floor" value={dlPrefs.floor} options={FLOORS} onchange={(v) => savePref("floor", v)} />
 
-    <label for="par">Téléchargements simultanés</label>
+    <div class="name"><label for="par">Téléchargements simultanés</label><Help id="downloads.parallel" /></div>
     <Select id="par" value={dlPrefs.parallel} options={["1", "2", "3", "4"].map((n) => ({ value: n, label: n }))} onchange={(v) => savePref("parallel", v)} />
 
     <label for="cand">Versions comparées par recherche</label>
@@ -58,6 +59,7 @@
   h2 { font-size: 16px; margin-bottom: var(--space-1); }
   .grid { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-2) var(--space-4); align-items: center; }
   .grid :global(.sel) { justify-self: start; }
+  .name { display: flex; align-items: center; gap: var(--space-1); }
   .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .path { flex: 1; min-width: 0; }
   .check { display: flex; align-items: center; gap: var(--space-2); }

@@ -165,6 +165,13 @@ export const HELP = {
     intermediate: "Ce réglage change surtout les paragraphes : descriptions, aides, messages. Les listes de titres gardent leur hauteur de rangée. Les paroles ont leur propre interligne, réglé pour la lecture à distance.",
     advanced: "Multiple sans unité de la taille du texte, de 1,20 à 1,80 (1,40 par défaut), appliqué à l'élément racine du contenu et hérité. Les composants à hauteur fixe (rangées de la bibliothèque, barre de lecture) ne changent pas de taille.",
   },
+  "downloads.parallel": {
+    title: "Téléchargements simultanés",
+    short: "Le nombre de morceaux téléchargés en même temps ; les autres attendent leur tour.",
+    beginner: "Avec 1, les morceaux arrivent l'un après l'autre. Avec plus, une longue liste se termine plus vite si votre connexion suit. Si Internet devient lent pour le reste de la maison, baissez ce nombre.",
+    intermediate: "Chaque téléchargement en cours partage la connexion, et chaque fichier est ensuite converti et vérifié, ce qui occupe le processeur et le disque. Sur une connexion ou un ordinateur modestes, 1 ou 2 suffisent : en mettre plus ne fait pas gagner de temps. Un nombre élevé peut aussi amener une source à ralentir ou refuser des demandes.",
+    advanced: "De 1 à 4 tâches actives à la fois (analyse, téléchargement ou vérification) ; les suivantes restent « En attente » et partent par ordre de priorité. Chaque tâche lance son propre yt-dlp, puis FFmpeg et FFprobe. La vitesse et le temps restant affichés sont ceux rapportés par yt-dlp ; rien n'est affiché quand il ne les donne pas.",
+  },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;
