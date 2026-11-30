@@ -153,6 +153,37 @@ fn hits() -> &'static std::sync::Mutex<std::collections::HashMap<String, RemoteS
     HITS.get_or_init(Default::default)
 }
 
+/// Held while a scene downloads; a second request for the same scene gets None.
+pub struct Claim(String);
+
+pub fn claim(id: &str) -> Option<Claim> {
+    busy().lock().ok()?.insert(id.to_string()).then(|| Claim(id.to_string()))
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        if let Ok(mut b) = busy().lock() {
+            b.remove(&self.0);
+        }
+    }
+}
+
+fn busy() -> &'static std::sync::Mutex<std::collections::HashSet<String>> {
+    static BUSY: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> = std::sync::OnceLock::new();
+    BUSY.get_or_init(Default::default)
+}
+
+/// What the user reads when a scene cannot be fetched. No address: it means nothing to them.
+pub fn download_error(e: crate::downloads::tools::FetchError) -> String {
+    use crate::downloads::tools::FetchError::*;
+    match e {
+        Status(429) => "La source limite les téléchargements pour le moment : réessayez dans quelques minutes.".into(),
+        Status(_) => "Vidéo indisponible à la source (déplacée ou retirée).".into(),
+        TooBig => "Fichier trop volumineux pour un arrière-plan.".into(),
+        Other(_) => "Téléchargement interrompu : vérifiez la connexion Internet, puis réessayez.".into(),
+    }
+}
+
 pub fn remember(scenes: &[RemoteScene]) {
     if let Ok(mut h) = hits().lock() {
         h.extend(scenes.iter().map(|s| (s.id.clone(), s.clone())));
@@ -164,7 +195,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(600)))
         .max_redirects(0)
-        .user_agent("Myvibes/0.1 (desktop music player; background scenes)")
+        .user_agent(concat!("Myvibes/", env!("CARGO_PKG_VERSION"), " (desktop music player; background scenes)"))
         .build()
         .into()
 }
@@ -299,7 +330,10 @@ pub async fn scene_download(id: String, app: AppHandle) -> CmdResult<Scene> {
         .or_else(|| hits().lock().ok().and_then(|h| h.get(&id).cloned()))
         .ok_or("Scène introuvable : relancez la recherche.")?;
     let dir = scenes_dir(&app);
+    // Two downloads of one scene would write in the same temporary folder and delete each other's files.
+    let claim = claim(&id).ok_or("Téléchargement déjà en cours pour cette scène.")?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _claim = claim;
         let agent = agent();
         install_remote(&dir, &remote, &|url, dest| {
             let video = dest.file_stem().is_some_and(|s| s == "media");
@@ -309,6 +343,7 @@ pub async fn scene_download(id: String, app: AppHandle) -> CmdResult<Scene> {
                 }
             })
             .map(|_| ())
+            .map_err(download_error)
         })
     })
     .await
@@ -436,7 +471,38 @@ mod tests {
                     && s.page_url.starts_with("https://commons.wikimedia.org/wiki/File:")
             );
             assert!(s.size > 0 && s.size <= MAX_REMOTE_BYTES, "{} is {} bytes", s.id, s.size);
+            assert!(s.video_url.ends_with(".webm") || s.video_url.ends_with(".mp4"), "{}", s.video_url);
+            let poster = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../ui/public/scenes")
+                .join(format!("{}.jpg", &s.id["commons:".len()..]));
+            assert!(poster.is_file(), "poster missing for {}", s.id);
         }
+    }
+
+    #[test]
+    fn one_download_per_scene_at_a_time() {
+        let first = claim("commons:test-claim").expect("free");
+        assert!(claim("commons:test-claim").is_none(), "a second download of the same scene must be refused");
+        assert!(claim("commons:other-claim").is_some());
+        drop(first);
+        assert!(claim("commons:test-claim").is_some(), "free again once the first one ended");
+    }
+
+    #[test]
+    fn download_errors_are_french_and_carry_no_address() {
+        use crate::downloads::tools::FetchError;
+        let all = [
+            FetchError::Status(429),
+            FetchError::Status(404),
+            FetchError::TooBig,
+            FetchError::Other("https://upload.wikimedia.org/x.webm: timeout".into()),
+        ];
+        let texts: Vec<String> = all.into_iter().map(download_error).collect();
+        assert!(texts[0].contains("réessayez dans quelques minutes"));
+        assert!(texts[1].contains("indisponible"));
+        assert!(texts[2].contains("volumineux"));
+        assert!(texts[3].contains("connexion"));
+        assert!(texts.iter().all(|t| !t.contains("http")), "{texts:?}");
     }
 
     #[test]

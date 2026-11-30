@@ -61,9 +61,9 @@ pub fn parse_pixabay(v: &Value) -> Vec<RemoteScene> {
         .collect()
 }
 
-pub fn cache_file(dir: &Path, query: &str, page: u32) -> PathBuf {
+pub fn cache_file(dir: &Path, query: &str, page: u32, lang: &str) -> PathBuf {
     use sha2::{Digest, Sha256};
-    let hash = Sha256::digest(format!("{}|{page}", query.trim().to_lowercase()).as_bytes());
+    let hash = Sha256::digest(format!("{}|{page}|{lang}", query.trim().to_lowercase()).as_bytes());
     dir.join(format!("{}.json", hash.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>()))
 }
 
@@ -82,13 +82,14 @@ pub struct SearchResult {
 }
 
 // Errors never quote the request address: it carries the key.
-fn ask_pixabay(key: &str, query: &str, page: u32) -> Result<String, String> {
+fn ask_pixabay(key: &str, query: &str, page: u32, lang: &str) -> Result<String, String> {
     let agent: ureq::Agent =
         ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).http_status_as_error(false).build().into();
     let mut resp = agent
         .get("https://pixabay.com/api/videos/")
         .query("key", key)
         .query("q", query)
+        .query("lang", lang)
         .query("safesearch", "true")
         .query("min_width", "1280")
         .query("per_page", "24")
@@ -97,7 +98,7 @@ fn ask_pixabay(key: &str, query: &str, page: u32) -> Result<String, String> {
         .map_err(|_| "Pixabay est injoignable : vérifiez la connexion Internet.")?;
     match resp.status().as_u16() {
         200 => resp.body_mut().read_to_string().map_err(|_| "Réponse de Pixabay illisible.".into()),
-        400 | 401 | 403 => Err("Pixabay a refusé la demande : vérifiez votre clé.".into()),
+        400 | 401 | 403 => Err("Pixabay a refusé la demande : vérifiez votre clé, ou relancez la recherche.".into()),
         429 => Err("Quota Pixabay atteint : réessayez dans une minute.".into()),
         s => Err(format!("Pixabay a répondu par une erreur ({s}).")),
     }
@@ -105,7 +106,9 @@ fn ask_pixabay(key: &str, query: &str, page: u32) -> Result<String, String> {
 
 /// Searches Pixabay videos. Needs the user's key; without it only the bundled catalogue is offered.
 #[tauri::command]
-pub async fn scene_search(query: String, page: u32, app: AppHandle) -> CmdResult<SearchResult> {
+pub async fn scene_search(query: String, page: u32, lang: Option<String>, app: AppHandle) -> CmdResult<SearchResult> {
+    // Words typed by the user are French; the category shortcuts are English (Pixabay's main index).
+    let lang = if lang.as_deref() == Some("fr") { "fr" } else { "en" };
     let query: String = query.trim().chars().take(100).collect();
     if query.is_empty() {
         return Err("Saisissez un ou plusieurs mots à chercher.".into());
@@ -116,19 +119,16 @@ pub async fn scene_search(query: String, page: u32, app: AppHandle) -> CmdResult
     let data = state.data_dir.clone();
     let page = page.clamp(1, 20);
     tauri::async_runtime::spawn_blocking(move || {
-        let file = cache_file(&data.join("scenes-cache"), &query, page);
+        let file = cache_file(&data.join("scenes-cache"), &query, page, lang);
         let cached = fresh(&file, SystemTime::now());
-        let text = if cached {
-            std::fs::read_to_string(&file).map_err(err)?
-        } else {
-            let text = ask_pixabay(key.trim(), &query, page)?;
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-                let _ = std::fs::write(&file, &text);
-            }
-            text
-        };
+        let text =
+            if cached { std::fs::read_to_string(&file).map_err(err)? } else { ask_pixabay(key.trim(), &query, page, lang)? };
         let v: Value = serde_json::from_str(&text).map_err(|_| "Réponse de Pixabay illisible.")?;
+        // Kept only once it has been read: an unreadable answer must not be served again for a day.
+        if !cached && let Some(dir) = file.parent() {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(&file, &text);
+        }
         let mut scenes = parse_pixabay(&v);
         for s in &mut scenes {
             s.installed = data.join("scenes").join(s.id.replace(':', "-")).is_dir();
@@ -213,9 +213,10 @@ mod tests {
     fn cache_is_fresh_for_a_day() {
         let dir = std::env::temp_dir().join(format!("myvibes-scene-cache-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let f = cache_file(&dir, " Forest ", 1);
-        assert_eq!(f, cache_file(&dir, "forest", 1));
-        assert_ne!(f, cache_file(&dir, "forest", 2));
+        let f = cache_file(&dir, " Forest ", 1, "en");
+        assert_eq!(f, cache_file(&dir, "forest", 1, "en"));
+        assert_ne!(f, cache_file(&dir, "forest", 2, "en"));
+        assert_ne!(f, cache_file(&dir, "forest", 1, "fr"), "the same words in another language are another search");
         assert!(!fresh(&f, SystemTime::now()));
         std::fs::write(&f, "{}").unwrap();
         assert!(fresh(&f, SystemTime::now()));

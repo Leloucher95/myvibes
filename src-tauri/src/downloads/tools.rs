@@ -152,7 +152,21 @@ fn agent() -> ureq::Agent {
 
 /// Downloads `url` to `dest`, returning the SHA-256 of what was written.
 fn fetch(url: &str, dest: &Path, progress: &dyn Fn(u64, u64)) -> Result<String, String> {
-    fetch_with(&agent(), url, dest, None, progress)
+    fetch_with(&agent(), url, dest, None, progress).map_err(|e| match e {
+        FetchError::Status(s) => format!("{url} : réponse {s} du serveur"),
+        FetchError::TooBig => "Fichier trop volumineux.".into(),
+        FetchError::Other(e) => format!("{url} : {e}"),
+    })
+}
+
+/// Why a download failed, so that each caller words it for its own screen.
+#[derive(Debug)]
+pub(crate) enum FetchError {
+    /// The server answered, but not with the file (HTTP status).
+    Status(u16),
+    TooBig,
+    /// Network or disk error, as reported.
+    Other(String),
 }
 
 /// Same, with the caller's agent and an optional size limit (announced or received: the download stops).
@@ -162,39 +176,40 @@ pub(crate) fn fetch_with(
     dest: &Path,
     max_bytes: Option<u64>,
     progress: &dyn Fn(u64, u64),
-) -> Result<String, String> {
+) -> Result<String, FetchError> {
+    let other = |e: &dyn std::fmt::Display| FetchError::Other(e.to_string());
     let too_big = |n: u64| max_bytes.is_some_and(|m| n > m);
-    let mut resp = agent.get(url).call().map_err(|e| format!("{url} : {e}"))?;
+    let mut resp = agent.get(url).call().map_err(|e| other(&e))?;
     if resp.status() != 200 {
-        return Err(format!("{url} : réponse {} du serveur", resp.status()));
+        return Err(FetchError::Status(resp.status().as_u16()));
     }
     let total = resp.body().content_length().unwrap_or(0);
     if too_big(total) {
-        return Err("Fichier trop volumineux pour un arrière-plan.".into());
+        return Err(FetchError::TooBig);
     }
     let mut reader = resp.body_mut().as_reader();
     let tmp = dest.with_extension("part");
-    let mut file = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::create(&tmp).map_err(|e| other(&e))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
     let mut done = 0u64;
     loop {
-        let n = reader.read(&mut buf).map_err(|e| e.to_string())?;
+        let n = reader.read(&mut buf).map_err(|e| other(&e))?;
         if n == 0 {
             break;
         }
         hasher.update(&buf[..n]);
-        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+        file.write_all(&buf[..n]).map_err(|e| other(&e))?;
         done += n as u64;
         if too_big(done) {
             drop(file);
             let _ = std::fs::remove_file(&tmp);
-            return Err("Fichier trop volumineux pour un arrière-plan.".into());
+            return Err(FetchError::TooBig);
         }
         progress(done, total);
     }
     drop(file);
-    std::fs::rename(&tmp, dest).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dest).map_err(|e| other(&e))?;
     Ok(hex(&hasher.finalize()))
 }
 

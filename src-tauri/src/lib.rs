@@ -47,8 +47,26 @@ async fn app_info(app: AppHandle, state: tauri::State<'_, AppState>) -> CmdResul
     })
 }
 
+/// Settings the interface never reads back: it only learns whether they are set (see `scene_key_status`).
+fn secret_setting(key: &str) -> bool {
+    key == "scenes.pixabayKey"
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_api_key_is_not_readable_from_the_interface() {
+        assert!(super::secret_setting("scenes.pixabayKey"));
+        assert!(!super::secret_setting("scene.choice"));
+        assert!(!super::secret_setting("viz.settings"));
+    }
+}
+
 #[tauri::command]
 async fn get_setting(key: String, state: tauri::State<'_, AppState>) -> CmdResult<Option<String>> {
+    if secret_setting(&key) {
+        return Ok(None);
+    }
     let db = state.db.lock().map_err(err)?;
     Ok(db::get_setting(&db, &key))
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getSetting, setSetting } from "./api";
+import { getSetting, on, setSetting } from "./api";
 import type { ThemeEntry } from "./appearance.svelte";
 import type { Credit, RemoteScene } from "./sceneLib";
 
@@ -29,7 +29,8 @@ export const scenesApi = {
   catalog: () => invoke<RemoteScene[]>("scenes_catalog"),
   /** By id only: the download address never leaves the Rust side. */
   download: (id: string) => invoke<Scene>("scene_download", { id }),
-  search: (query: string, page: number) => invoke<{ scenes: RemoteScene[]; total: number; cached: boolean }>("scene_search", { query, page }),
+  /** `lang`: "fr" for words typed by the user, "en" for the category shortcuts. */
+  search: (query: string, page: number, lang: "fr" | "en") => invoke<{ scenes: RemoteScene[]; total: number; cached: boolean }>("scene_search", { query, page, lang }),
   keyStatus: () => invoke<[boolean, string]>("scene_key_status"),
 };
 
@@ -87,7 +88,25 @@ export function parseChoice(raw: string | null): SceneChoice {
 /** Path of the cover to paint the background with, or null (other choice, or no cover to show). */
 export const coverBackdrop = (choice: SceneChoice, coverPath: string | null | undefined) => (choice.kind === "cover" && coverPath ? coverPath : null);
 
-export const sceneState = $state({ choice: { kind: "theme" } as SceneChoice, scenes: [] as Scene[] });
+export const sceneState = $state({
+  choice: { kind: "theme" } as SceneChoice,
+  scenes: [] as Scene[],
+  /** Remote id → 0..1 while it downloads. Kept here so the progress survives leaving the settings. */
+  downloads: {} as Record<string, number>,
+});
+
+/** Downloads a catalogue scene or search hit and makes it the background. Throws the engine's message. */
+export async function downloadScene(remoteId: string) {
+  if (remoteId in sceneState.downloads) return;
+  sceneState.downloads[remoteId] = 0;
+  try {
+    const s = await scenesApi.download(remoteId);
+    await refreshScenes();
+    await setScene({ kind: "file", sceneId: s.id });
+  } finally {
+    delete sceneState.downloads[remoteId];
+  }
+}
 
 export async function setScene(c: SceneChoice) {
   sceneState.choice = c;
@@ -104,5 +123,8 @@ export async function refreshScenes() {
 
 export async function initScene() {
   sceneState.choice = parseChoice(await getSetting("scene.choice"));
+  on<{ id: string; done: number; total: number }>("scenes://progress", (p) => {
+    if (p.id in sceneState.downloads) sceneState.downloads[p.id] = p.total > 0 ? p.done / p.total : 0;
+  });
   await refreshScenes();
 }
