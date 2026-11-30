@@ -70,6 +70,10 @@ pub enum Cmd {
     Eq {
         settings: EqSettings,
     },
+    /// Before/after comparison: bypass the equalizer without changing or saving its settings.
+    EqBypass {
+        on: bool,
+    },
     /// Start/stop analysing the signal (only while a visualizer is visible).
     Analysis {
         on: bool,
@@ -447,6 +451,7 @@ impl Worker {
             }
             Cmd::Repeat { mode } => self.queue.repeat = mode,
             Cmd::Eq { settings } => self.eq.set(settings),
+            Cmd::EqBypass { on } => self.eq.bypass.store(on, Ordering::Relaxed),
             Cmd::Analysis { on } => self.tap.on.store(on, Ordering::Relaxed),
             Cmd::Device { name } => {
                 self.device_name = name;

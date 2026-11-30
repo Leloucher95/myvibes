@@ -44,6 +44,7 @@ export type PlayerCmd =
   | { type: "shuffle"; on: boolean }
   | { type: "repeat"; mode: Repeat }
   | { type: "analysis"; on: boolean }
+  | { type: "eqBypass"; on: boolean }
   | { type: "eq"; settings: { enabled: boolean; preamp: number; bass: number; treble: number; bands: { freq: number; gain: number; q: number }[] } }
   | { type: "device"; name: string | null };
 

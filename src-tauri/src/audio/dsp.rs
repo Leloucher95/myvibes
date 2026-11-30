@@ -63,6 +63,8 @@ impl EqSettings {
 pub struct SharedEq {
     pub settings: Mutex<EqSettings>,
     pub version: AtomicU64,
+    /// Before/after comparison: the signal passes untouched while set. Never saved.
+    pub bypass: AtomicBool,
 }
 
 impl SharedEq {
@@ -218,7 +220,7 @@ impl<S: Source> Iterator for Equalizer<S> {
         }
         let ch = self.ch;
         self.ch = (self.ch + 1) % self.channels.max(1);
-        if !self.enabled {
+        if !self.enabled || self.shared.bypass.load(Ordering::Relaxed) {
             return Some(x);
         }
         let n = self.coefs.len();
@@ -458,6 +460,28 @@ mod tests {
         let input = sine(440.0, 48_000, 0.2);
         let out = through_eq(input.clone(), EqSettings { enabled: false, preamp: 6.0, ..Default::default() });
         assert_eq!(out, input);
+    }
+
+    #[test]
+    fn bypassed_eq_is_bit_exact() {
+        let shared = Arc::new(SharedEq::default());
+        shared.set(EqSettings {
+            enabled: true,
+            preamp: 0.0,
+            bass: 0.0,
+            treble: 0.0,
+            bands: vec![EqBand { freq: 1000.0, gain: 6.0, q: 1.0 }],
+        });
+        let input = sine(1000.0, 48_000, 0.2);
+        let pass = |shared: &Arc<SharedEq>| -> Vec<f32> {
+            let src = SamplesBuffer::new(ChannelCount::new(1).unwrap(), SampleRate::new(48_000).unwrap(), input.clone());
+            Equalizer::new(src, shared.clone()).collect()
+        };
+        assert_ne!(pass(&shared), input);
+        shared.bypass.store(true, Ordering::Relaxed);
+        assert_eq!(pass(&shared), input);
+        shared.bypass.store(false, Ordering::Relaxed);
+        assert_ne!(pass(&shared), input);
     }
 
     #[test]
