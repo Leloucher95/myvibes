@@ -1,6 +1,7 @@
 <script lang="ts">
   import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
-  import { resolveScene, sceneState, pickLayer, isRealPlayError } from "./scene.svelte";
+  import { resolveScene, sceneState, pickLayer, isRealPlayError, coverBackdrop } from "./scene.svelte";
+  import { ps } from "./player.svelte";
   import { win } from "./windowState.svelte";
   import { fileSrc } from "./api";
 
@@ -22,6 +23,28 @@
     videoFailed = false;
   });
   const bg = $derived(pickLayer(resolved, { videoOff, videoFailed }));
+
+  // Cover as background: reduced to a few pixels and stretched, so the browser's own smoothing
+  // gives the soft colours. No blur filter, nothing to redraw until the track changes.
+  const coverPath = $derived(coverBackdrop(sceneState.choice, ps.current?.cover));
+  // The canvas is only displayed, its pixels are never read back (a local file would taint it).
+  let softCanvas = $state<HTMLCanvasElement>();
+  let soft = $state(false);
+  $effect(() => {
+    const src = fileSrc(coverPath);
+    const target = softCanvas;
+    if (!src || !target) return void (soft = false);
+    const img = new Image();
+    img.onload = () => {
+      target.getContext("2d")?.drawImage(img, 0, 0, target.width, target.height);
+      soft = true;
+    };
+    img.onerror = () => (soft = false); // unreadable cover: the theme's background stays
+    img.src = src;
+    return () => {
+      img.onload = img.onerror = null;
+    };
+  });
 
   function css(name: string) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
@@ -199,7 +222,10 @@
 </script>
 
 <div class="bg" aria-hidden="true">
-  {#if bg.type === "image" && media}
+  <canvas class="soft" width="24" height="24" bind:this={softCanvas} hidden={!soft}></canvas>
+  {#if soft}
+    <!-- the cover canvas above is the whole background -->
+  {:else if bg.type === "image" && media}
     <img src={media} alt="" />
   {:else if bg.type === "video" && media}
     {#if videoOff || videoFailed}
@@ -217,5 +243,6 @@
   .bg { position: fixed; inset: 0; z-index: -1; background: var(--c-bg); overflow: hidden; }
   img, video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* Keeps text readable over any image: the theme's background color, partly opaque. */
+  .soft { image-rendering: auto; transform: scale(1.15); z-index: 0; }
   .scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--c-bg) 45%, transparent); }
 </style>

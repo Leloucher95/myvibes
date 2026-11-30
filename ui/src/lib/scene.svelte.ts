@@ -11,7 +11,9 @@ export type SceneChoice =
   | { kind: "theme" }
   | { kind: "generated"; preset: string; tint: string | null }
   | { kind: "themeBg"; themeId: string }
-  | { kind: "file"; sceneId: string };
+  | { kind: "file"; sceneId: string }
+  /** The cover of the track being played, as soft colours; the theme's background when there is none. */
+  | { kind: "cover" };
 
 /** What the background layer draws. Paths are file system paths (turned into URLs by the view). */
 export interface ResolvedBg { type: "generated" | "image" | "video"; preset: string | null; tint: string | null; path: string | null; fallbackPath: string | null }
@@ -69,6 +71,22 @@ export function pickLayer(r: ResolvedBg, o: { videoOff: boolean; videoFailed: bo
 /** `play()` rejects with AbortError when a new load or a pause interrupts it: not a broken file. */
 export const isRealPlayError = (e: unknown) => !(e instanceof DOMException && e.name === "AbortError");
 
+const KINDS = ["theme", "generated", "themeBg", "file", "cover"];
+
+/** The saved choice, or "follow the theme" when it is missing or unreadable. */
+export function parseChoice(raw: string | null): SceneChoice {
+  try {
+    const c = JSON.parse(raw ?? "");
+    if (c && KINDS.includes(c.kind)) return c;
+  } catch {
+    /* no or invalid saved choice */
+  }
+  return { kind: "theme" };
+}
+
+/** Path of the cover to paint the background with, or null (other choice, or no cover to show). */
+export const coverBackdrop = (choice: SceneChoice, coverPath: string | null | undefined) => (choice.kind === "cover" && coverPath ? coverPath : null);
+
 export const sceneState = $state({ choice: { kind: "theme" } as SceneChoice, scenes: [] as Scene[] });
 
 export async function setScene(c: SceneChoice) {
@@ -85,11 +103,6 @@ export async function refreshScenes() {
 }
 
 export async function initScene() {
-  try {
-    const c = JSON.parse((await getSetting("scene.choice")) ?? "");
-    if (c && ["theme", "generated", "themeBg", "file"].includes(c.kind)) sceneState.choice = c;
-  } catch {
-    /* no or invalid saved choice: follow the theme */
-  }
+  sceneState.choice = parseChoice(await getSetting("scene.choice"));
   await refreshScenes();
 }

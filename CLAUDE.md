@@ -72,6 +72,9 @@ qui n'a pas été mesuré.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
   aucun mouvement sans mesure. Nouveau réglage obscur = entrée dans `ui/src/lib/help/texts.ts`
   (trois niveaux, aucun chiffre de performance non mesuré) et `<Help id=… />` à côté.
+- Scènes téléchargées : l'interface demande une scène par identifiant, jamais par adresse ; toute
+  nouvelle source passe par `scenes::allowed_url` et ses conditions d'utilisation sont notées dans
+  `docs/SCENES_LICENCES.md`. Pexels est exclu (son API interdit l'usage en fond d'écran).
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
 - Listes déroulantes : `ui/Select.svelte` (jamais de `<select>` natif, son menu ignore le thème).

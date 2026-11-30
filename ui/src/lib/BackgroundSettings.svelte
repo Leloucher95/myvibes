@@ -69,6 +69,7 @@
 
   <div class="grid" role="group" aria-label="Choix de l'arrière-plan">
     <button class="opt" aria-pressed={same(sceneState.choice, { kind: "theme" })} onclick={() => pick({ kind: "theme" })}>Celui du thème</button>
+    <button class="opt" aria-pressed={same(sceneState.choice, { kind: "cover" })} onclick={() => pick({ kind: "cover" })} title="Les couleurs de la pochette, adoucies ; le fond du thème quand le titre n'a pas de pochette">Pochette du titre en cours</button>
     {#each PRESETS as p (p)}
       <button class="opt" aria-pressed={isPreset(p)} onclick={() => pick({ kind: "generated", preset: p, tint: p === "none" ? null : tint })}>{PRESET_LABEL[p]}</button>
     {/each}
