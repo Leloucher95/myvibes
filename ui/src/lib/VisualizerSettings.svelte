@@ -76,15 +76,15 @@
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-3); }
   .block p { margin: 0; }
-  h2 { font-size: 16px; }
-  .small { font-size: 12px; margin-top: var(--space-1); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); margin-top: var(--space-1); }
   .check { display: flex; align-items: center; gap: var(--space-2); }
   .preview { height: 140px; border-radius: var(--radius-m); background: var(--surface-2); box-shadow: var(--edge); overflow: hidden; padding: var(--space-3); }
   .fields { display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
   .name { display: flex; align-items: center; gap: var(--space-1); }
   .range { display: flex; align-items: center; gap: var(--space-3); }
   .range input { flex: 1; min-width: 0; }
-  .val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-dim); font-size: 12px; }
+  .val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-dim); font-size: calc(var(--font-size-base) * 12 / 14); }
   .colors { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   input[type="color"] { width: var(--hit); height: var(--hit); padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-s); background: var(--surface-2); cursor: pointer; }
 </style>

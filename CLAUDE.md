@@ -72,6 +72,8 @@ qui n'a pas été mesuré.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
   aucun mouvement sans mesure. Nouveau réglage obscur = entrée dans `ui/src/lib/help/texts.ts`
   (trois niveaux, aucun chiffre de performance non mesuré) et `<Help id=… />` à côté.
+- Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
+  `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
 - Listes déroulantes : `ui/Select.svelte` (jamais de `<select>` natif, son menu ignore le thème).
 - Mesures dans l'app : Ctrl+Maj+M (processeur et mémoire de Myvibes et de ses processus
   WebView2, images/s de l'interface et de l'arrière-plan) : à relever sur la machine de référence.

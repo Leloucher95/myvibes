@@ -22,6 +22,8 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Mises à jour signées | `tauri-plugin-updater` (minisign, `scripts/release.ps1`) | 2.14.1 |
 | Mode immersif | overlay 3 zones (`ImmersiveMode.svelte`, `immersive.svelte.ts`), largeurs bornées et sauvegardées, plein écran natif restauré à la sortie | — |
 | Visualiseurs | le moteur envoie `player://analysis` (48 bandes, 128 points d'onde, niveaux RMS/crête, graves/médiums/aigus) tant qu'un visualiseur est affiché ; `ui/src/lib/viz` : abonnement partagé, réglages, 8 styles en canvas 2D | — |
+| Typographie | réglage utilisateur (`typo.ts`, `typo.svelte.ts`) appliqué en variables CSS sur `<body>` ; le thème écrit les siennes sur `<html>`. Polices proposées seulement après détection (comparaison de largeurs) | — |
+| Comparaison avant/après de l'égaliseur | `SharedEq.bypass` + commande `eqBypass`, jamais enregistrée, remise à zéro au démarrage de l'interface | — |
 | Aide contextuelle | `ui/src/lib/help/texts.ts` (données, 3 niveaux) + `ui/Help.svelte` (bits-ui Popover) | — |
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |

@@ -5,14 +5,16 @@ body {
   color: var(--c-text);
   font-family: var(--font-ui);
   font-size: var(--font-size-base);
-  line-height: 1.4;
+  font-weight: var(--font-weight);
+  letter-spacing: var(--letter-spacing);
+  line-height: var(--line-height);
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
 #app { height: 100%; }
 [hidden] { display: none !important; }
 h1, h2, h3 { font-family: var(--font-display); margin: 0; font-weight: 600; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius-s); }
 ::selection { background: var(--c-accent); color: var(--c-accent-text); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }

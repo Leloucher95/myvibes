@@ -113,7 +113,7 @@
   .viz { position: relative; width: 100%; height: 100%; min-height: 80px; display: grid; place-items: center; }
   /* Out of the flow: a canvas has an intrinsic size that would otherwise stretch its container. */
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .idle { position: absolute; margin: 0; padding: 0 var(--space-3); text-align: center; font-size: 12px; }
+  .idle { position: absolute; margin: 0; padding: 0 var(--space-3); text-align: center; font-size: calc(var(--font-size-base) * 12 / 14); }
   .paused { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
   .paused p { margin: 0; }
 </style>

@@ -28,6 +28,7 @@
   }
   .btn:hover:not(:disabled) { border-color: var(--c-accent); }
   .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn[aria-pressed="true"] { border-color: var(--c-accent); color: var(--c-accent); }
   .primary { background: var(--c-accent); color: var(--c-accent-text); border-color: var(--c-accent); font-weight: 600; }
   .primary:hover:not(:disabled) { filter: brightness(1.1); }
   .ghost { background: transparent; border-color: transparent; box-shadow: none; }

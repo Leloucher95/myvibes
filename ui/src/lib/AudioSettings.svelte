@@ -1,9 +1,13 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { onDestroy } from "svelte";
   import { Save, Trash2, RotateCcw } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Select from "./ui/Select.svelte";
+  import Help from "./ui/Help.svelte";
+  import { FREQS, bandName, bandNote, fmtDb } from "./eq";
+  import { imm } from "./immersive.svelte";
   import { player, getSetting, setSetting } from "./api";
   import { ps } from "./player.svelte";
   import { toast } from "./toast.svelte";
@@ -11,10 +15,6 @@
   interface Band { freq: number; gain: number; q: number }
   interface Eq { enabled: boolean; preamp: number; bass: number; treble: number; bands: Band[] }
 
-  const FREQS: Record<string, number[]> = {
-    "10": [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
-    "5": [60, 250, 1000, 4000, 12000],
-  };
   // Gains for the 10-band layout; 5-band presets are derived by interpolation.
   const PRESETS: Record<string, number[]> = {
     Plat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -46,6 +46,21 @@
   let defaultDevice = $state<string | null>(null);
   let device = $state("");
   let presetName = $state("");
+  let hot = $state<number | null>(null); // index of the band under the pointer or the focus
+  let comparing = $state(false);
+
+  // Before/after: the engine lets the signal through untouched; nothing is changed or saved.
+  function compare(on: boolean) {
+    comparing = on;
+    player({ type: "eqBypass", on });
+  }
+  // Also when the immersive mode covers this screen: it stays mounted but can no longer be reached.
+  $effect(() => {
+    if ((!eq.enabled || imm.open) && comparing) compare(false);
+  });
+  onDestroy(() => {
+    if (comparing) player({ type: "eqBypass", on: false });
+  });
 
   (async () => {
     const saved = await getSetting("audio.eq");
@@ -127,30 +142,48 @@
     <Select label="Nombre de bandes" value={layout} options={[{ value: "10", label: "10 bandes" }, { value: "5", label: "5 bandes" }]} onchange={(v) => setLayout(v as "10" | "5")} />
     <!-- Used as a menu: it applies the preset and goes back to its placeholder. -->
     <Select label="Préréglage" bind:value={presetPick} placeholder="Préréglages…" options={[...Object.keys(PRESETS).map((p) => ({ value: p, label: p })), ...Object.keys(custom).map((p) => ({ value: p, label: `★ ${p}` }))]} onchange={(v) => { applyPreset(v); presetPick = ""; }} />
+    <Help id="eq.presets" />
     <IconButton label="Remettre à plat" onclick={() => applyPreset("Plat")}><RotateCcw size={14} /></IconButton>
+    <Button aria-pressed={comparing} disabled={!eq.enabled} onclick={() => compare(!comparing)}>{comparing ? "Vous écoutez sans égaliseur" : "Comparer sans égaliseur"}</Button>
+    <Help id="eq.compare" />
   </div>
 
   <div class="eq" class:off={!eq.enabled}>
     <div class="col pre">
       <span class="v">{eq.preamp > 0 ? "+" : ""}{eq.preamp.toFixed(1)}</span>
-      <input type="range" min="-24" max="12" step="0.5" bind:value={eq.preamp} oninput={push} aria-label="Préamplification en décibels" />
+      <input type="range" min="-24" max="12" step="0.5" bind:value={eq.preamp} oninput={push} aria-label="Préamplification en décibels" title="Préamplification : niveau général avant l'égalisation" />
       <span class="f">Préampli</span>
     </div>
     {#each eq.bands as b, i (b.freq)}
-      <div class="col">
+      <!-- svelte-ignore a11y_no_static_element_interactions (only shows the band's note; the slider itself is the control) -->
+      <div class="col" onpointerenter={() => (hot = i)} onfocusin={() => (hot = i)}>
         <span class="v">{b.gain > 0 ? "+" : ""}{b.gain.toFixed(1)}</span>
-        <input type="range" min="-15" max="15" step="0.5" bind:value={eq.bands[i].gain} oninput={push} aria-label="Bande {label(b.freq)} hertz, en décibels" />
+        <input type="range" min="-15" max="15" step="0.5" bind:value={eq.bands[i].gain} oninput={push} aria-label="Bande {bandName(b.freq)} ({bandNote(b.freq)}), en décibels" title="{bandName(b.freq)} : {bandNote(b.freq)}" />
         <span class="f">{label(b.freq)}</span>
       </div>
     {/each}
   </div>
+  <div class="notes">
+    <p class="name small">
+      <span>{#if hot !== null && eq.bands[hot]}<b>{bandName(eq.bands[hot].freq)} : {fmtDb(eq.bands[hot].gain)}</b> <span class="dim">({bandNote(eq.bands[hot].freq)})</span>{:else}<span class="dim">Survolez ou sélectionnez une bande pour voir ce qu'elle change.</span>{/if}</span>
+      <Help id="eq.bands" />
+    </p>
+    <p class="name small">
+      <span><b>Préampli : {fmtDb(eq.preamp)}</b> <span class="dim">(niveau général avant l'égalisation ; trop haut, le son sature)</span></span>
+      <Help id="eq.preamp" />
+    </p>
+  </div>
   <div class="shelves">
-    <label>Basses (100 Hz) <span class="dim">{eq.bass > 0 ? "+" : ""}{eq.bass.toFixed(1)} dB</span>
-      <input type="range" min="-15" max="15" step="0.5" bind:value={eq.bass} oninput={push} />
-    </label>
-    <label>Aigus (8 kHz) <span class="dim">{eq.treble > 0 ? "+" : ""}{eq.treble.toFixed(1)} dB</span>
-      <input type="range" min="-15" max="15" step="0.5" bind:value={eq.treble} oninput={push} />
-    </label>
+    <div class="shelf">
+      <div class="name"><label for="eq-bass">Basses : {fmtDb(eq.bass)}</label><Help id="eq.bass" /></div>
+      <span class="dim">(renforce ou atténue tous les graves, autour de 100 Hz et en dessous)</span>
+      <input id="eq-bass" type="range" min="-15" max="15" step="0.5" bind:value={eq.bass} oninput={push} />
+    </div>
+    <div class="shelf">
+      <div class="name"><label for="eq-treble">Aigus : {fmtDb(eq.treble)}</label><Help id="eq.treble" /></div>
+      <span class="dim">(renforce ou atténue tous les aigus, autour de 8 kHz et au-dessus)</span>
+      <input id="eq-treble" type="range" min="-15" max="15" step="0.5" bind:value={eq.treble} oninput={push} />
+    </div>
   </div>
   {#if clipRisk}
     <p class="warn small">Risque de saturation : baissez la préamplification à {(-maxBoost).toFixed(1)} dB. (Un limiteur empêche toute distorsion forte, mais la saturation reste audible.)</p>
@@ -167,12 +200,12 @@
       {/each}
     </ul>
   {/if}
-  <p class="dim small">Les réglages s'appliquent en direct, sans couper la lecture. Désactivé, l'égaliseur laisse passer le signal intact.</p>
+  <p class="dim small">Les réglages s'appliquent en direct, sans couper la lecture. Désactivé, l'égaliseur laisse passer le signal intact. Aucune courbe n'est idéale pour tout le monde : le résultat dépend du casque, des enceintes, de la musique et de vos goûts.</p>
 </div>
 
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
-  h2 { font-size: 16px; margin-bottom: var(--space-1); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
   .row { display: flex; align-items: center; gap: var(--space-2); }
   .row :global(.sel), .row input { flex: 1; max-width: 420px; }
   .check { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
@@ -182,11 +215,14 @@
   .col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 40px; }
   .col.pre { padding-right: var(--space-3); border-right: 1px solid var(--c-border); }
   .col input[type="range"] { writing-mode: vertical-lr; direction: rtl; height: 140px; width: 24px; }
-  .v, .f { font-size: 11px; font-variant-numeric: tabular-nums; }
+  .v, .f { font-size: calc(var(--font-size-base) * 11 / 14); font-variant-numeric: tabular-nums; }
   .f { color: var(--c-text-dim); }
   .shelves { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
-  .shelves label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; }
-  .small { font-size: 12px; margin: 0; }
+  .shelf { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); }
+  .name { display: flex; align-items: center; gap: var(--space-1); }
+  .notes { display: flex; flex-direction: column; }
+  .eqhead { flex-wrap: wrap; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
   .warn { color: var(--c-warning); }
   .presets { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .presets li { display: flex; align-items: center; gap: 2px; background: var(--surface-2); border-radius: var(--radius-s); padding-left: var(--space-2); }

@@ -30,6 +30,11 @@
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-size-base: 14px;
+  /* Set by the user's typography settings (on <body>), not by themes. --font-lyrics is absent
+     until chosen: lyrics then follow --font-ui. */
+  --font-weight: 400;
+  --letter-spacing: 0em;
+  --line-height: 1.4;
 
   --blur: 0px;
   --surface-opacity: 1;

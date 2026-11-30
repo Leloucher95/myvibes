@@ -30,6 +30,6 @@
 <style>
   section { height: 100%; display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; }
   header { display: flex; align-items: center; justify-content: space-between; }
-  h1 { font-size: 28px; }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
   .list { flex: 1; min-height: 0; }
 </style>

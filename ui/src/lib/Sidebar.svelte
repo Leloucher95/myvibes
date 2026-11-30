@@ -41,5 +41,6 @@
   .item:hover { background: var(--surface-2); color: var(--c-text); }
   .current { background: var(--surface-2); box-shadow: var(--edge); color: var(--c-text); font-weight: 600; }
   .current :global(svg) { color: var(--c-accent); }
-  .kbd { margin-top: auto; font-size: 11px; padding: var(--space-2) var(--space-3); }
+  .item :global(svg) { flex: none; }
+  .kbd { margin-top: auto; font-size: calc(var(--font-size-base) * 11 / 14); padding: var(--space-2) var(--space-3); }
 </style>

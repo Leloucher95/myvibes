@@ -72,11 +72,11 @@
   .now { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
   .meta { min-width: 0; }
   .title { font-weight: 600; }
-  .artist { font-size: 12px; }
+  .artist { font-size: calc(var(--font-size-base) * 12 / 14); }
   .center { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
   .buttons { display: flex; align-items: center; gap: var(--space-2); }
   .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
   .volume { width: 110px; }
-  .warn { color: var(--c-warning); font-size: 12px; margin-right: var(--space-2); }
+  .warn { color: var(--c-warning); font-size: calc(var(--font-size-base) * 12 / 14); margin-right: var(--space-2); }
 </style>

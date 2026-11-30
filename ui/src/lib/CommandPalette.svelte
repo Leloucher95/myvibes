@@ -22,6 +22,7 @@
   const settings: [string, string, string[]][] = [
     ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
     ["background", "Réglages › Arrière-plan : scène, vidéo, préréglages", ["fond", "video", "scene", "wallpaper", "preset", "combinaison", "flou", "animation"]],
+    ["typography", "Réglages › Typographie : polices, taille, épaisseur", ["police", "font", "texte", "taille", "paroles", "titres", "interligne", "espacement"]],
     ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
     ["visualizer", "Réglages › Visualiseur : style, intensité, couleurs", ["visualiseur", "barres", "onde", "spectre", "vumetre", "particules", "animation"]],
     ["help", "Réglages › Explications : niveau débutant, intermédiaire, avancé", ["aide", "explication", "debutant", "avance", "info"]],
@@ -121,9 +122,9 @@
     box-shadow: var(--shadow), var(--edge);
     overflow: hidden;
   }
-  :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: 15px; }
+  :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: calc(var(--font-size-base) * 15 / 14); }
   :global(.plist) { max-height: 50vh; overflow: auto; padding: var(--space-2); }
-  :global(.pgroup) { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); padding: var(--space-2) var(--space-3) var(--space-1); }
+  :global(.pgroup) { font-size: calc(var(--font-size-base) * 11 / 14); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); padding: var(--space-2) var(--space-3) var(--space-1); }
   :global(.pitem) { padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; }
   :global(.pitem[data-selected]) { background: var(--c-accent); color: var(--c-accent-text); }
   :global(.pempty) { padding: var(--space-4); color: var(--c-text-dim); }

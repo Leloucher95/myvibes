@@ -182,9 +182,10 @@
     gap: var(--space-3);
     padding: 0 var(--space-3);
   }
-  .head { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); height: 32px; border-bottom: 1px solid var(--c-border); }
+  .head { font-size: calc(var(--font-size-base) * 11 / 14); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); height: 32px; border-bottom: 1px solid var(--c-border); }
   .track {
     height: 100%;
+    line-height: 1.3; /* fixed-height rows: the user's line height must not push the second line out */
     border-radius: var(--radius-s);
     cursor: pointer;
     transition: background-color var(--dur-fast) ease-out;
@@ -228,11 +229,11 @@
   .missing { opacity: 0.45; }
   .main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
   .meta { display: flex; flex-direction: column; min-width: 0; }
-  .a, .album, .q, .time { font-size: 12px; }
+  .a, .album, .q, .time { font-size: calc(var(--font-size-base) * 12 / 14); }
   .q { white-space: nowrap; overflow: hidden; }
   .r { text-align: right; }
   .time { font-variant-numeric: tabular-nums; }
-  .q b { font-size: 10px; font-weight: 600; margin-left: var(--space-1); padding: 1px 4px; border-radius: 4px; border: 1px solid currentColor; }
+  .q b { font-size: calc(var(--font-size-base) * 10 / 14); font-weight: 600; margin-left: var(--space-1); padding: 1px 4px; border-radius: 4px; border: 1px solid currentColor; }
   .hires { color: var(--c-accent); }
   .sur { color: var(--c-success); }
   .fav { border: 0; background: transparent; color: var(--c-text-dim); cursor: pointer; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }

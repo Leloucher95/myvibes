@@ -209,7 +209,7 @@
   .pad { padding: 0 var(--space-4); }
   .empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
   .empty p, footer p { margin: 0; }
-  .small { font-size: 12px; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--c-danger); }
   ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) 40%; overflow: auto; flex: 1; }
   ol button {
@@ -221,6 +221,7 @@
     padding: var(--space-2);
     border-radius: var(--radius-s);
     font: inherit;
+    font-family: var(--font-lyrics, var(--font-ui));
     font-size: var(--lyrics-size);
     font-weight: 600;
     line-height: 1.35;
@@ -235,11 +236,11 @@
   ol button:hover { background: var(--surface-2); }
   ol button.past { opacity: 0.6; }
   ol button.on { color: var(--c-text); transform: scale(1.04); }
-  .plain { white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
+  .plain { font-family: var(--font-lyrics, var(--font-ui)); white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
   .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-  .link { border: 0; background: none; color: var(--c-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: 12px; }
+  .link { border: 0; background: none; color: var(--c-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: calc(var(--font-size-base) * 12 / 14); }
   .cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); max-height: 50vh; overflow: auto; }
   .cands button { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: var(--space-2) var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-s); background: var(--surface-2); color: var(--c-text); font: inherit; cursor: pointer; }
   .cands button:hover { border-color: var(--c-accent); }

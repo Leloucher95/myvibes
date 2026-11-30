@@ -233,8 +233,8 @@
 
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
-  h2 { font-size: 16px; margin-bottom: var(--space-1); }
-  h3 { font-size: 14px; margin-top: var(--space-3); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
+  h3 { font-size: var(--font-size-base); margin-top: var(--space-3); }
   .themes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
   .themes li { display: flex; flex-direction: column; gap: 2px; }
   .theme { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-m); border: 1px solid var(--c-border); background: var(--surface-2); cursor: pointer; text-align: left; min-width: 0; }
@@ -247,19 +247,19 @@
   .end { justify-content: flex-end; }
   .profiles { display: flex; flex-direction: column; gap: var(--space-1); }
   .pf { display: flex; align-items: center; gap: var(--space-2); }
-  .small { font-size: 12px; margin: 0; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
   .warn { color: var(--c-warning); }
   .editor { display: flex; flex-direction: column; gap: var(--space-3); }
-  .full { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  .full { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
   .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-  .color { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+  .color { display: flex; align-items: center; gap: var(--space-2); font-size: calc(var(--font-size-base) * 13 / 14); }
   .color input { width: 36px; height: 28px; padding: 0; border: 1px solid var(--c-border); border-radius: var(--radius-s); background: none; cursor: pointer; }
   .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); }
-  .sliders label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  .sliders label { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
   .tk { display: flex; flex-direction: column; gap: var(--space-1); }
   .tk .tkname { display: flex; align-items: center; gap: var(--space-1); }
   .withhelp { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); }
   .withhelp h3 { margin-top: 0; }
   fieldset { border: 1px solid var(--c-border); border-radius: var(--radius-m); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
-  legend { font-size: 12px; color: var(--c-text-dim); padding: 0 var(--space-1); }
+  legend { font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); padding: 0 var(--space-1); }
 </style>

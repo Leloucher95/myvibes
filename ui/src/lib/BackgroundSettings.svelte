@@ -131,9 +131,9 @@
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   .block p { margin: 0; }
-  h2 { font-size: 16px; margin-bottom: var(--space-1); }
-  h3 { font-size: 14px; margin: var(--space-3) 0 0; }
-  .small { font-size: 12px; }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
+  h3 { font-size: var(--font-size-base); margin: var(--space-3) 0 0; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .opt {
     display: inline-flex;
@@ -154,7 +154,7 @@
   .pickscene { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .row input[type="text"] { flex: 1 1 220px; }
-  .tint { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+  .tint { display: inline-flex; align-items: center; gap: var(--space-2); font-size: calc(var(--font-size-base) * 13 / 14); }
   .tint input { width: 36px; height: 28px; padding: 0; border: 1px solid var(--c-border); border-radius: var(--radius-s); background: none; cursor: pointer; }
   .check { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
   .combos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }

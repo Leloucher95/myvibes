@@ -109,7 +109,7 @@
 
 <style>
   form { display: flex; flex-direction: column; gap: var(--space-3); }
-  .name { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  .name { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
   .line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0; }
   .rule { display: grid; grid-template-columns: 160px 170px 1fr auto; gap: var(--space-2); align-items: center; }
   .lim { width: 90px; }

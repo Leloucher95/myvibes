@@ -5,7 +5,8 @@
   import IconButton from "../ui/IconButton.svelte";
   import Modal from "../ui/Modal.svelte";
   import { dl, dlState, dlPrefs, loadPrefs, savePref, refreshTools, updateYtdlp, needsYtdlpUpdate, MODES, STATUS_LABEL, chosen, type Analysis, type Mode, type Version, type Job } from "../downloads.svelte";
-  import { formatTime, timeAgo } from "../format";
+  import { formatBytes, formatTime, timeAgo } from "../format";
+  import { progressLine, queueSummary } from "../dlText";
   import { toast } from "../toast.svelte";
 
   let query = $state("");
@@ -86,7 +87,6 @@
     batchText = "";
   }
 
-  const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} Go` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} Mo` : b > 0 ? `${Math.round(b / 1e3)} Ko` : "");
   const busyJob = (j: Job) => ["analyzing", "downloading", "verifying"].includes(j.status);
 </script>
 
@@ -121,7 +121,7 @@
           pages officielles, en vérifiant leurs empreintes SHA-256.
         </p>
         {#if dlState.toolsProgress}
-          <p class="dim">{dlState.toolsProgress.what} : {size(dlState.toolsProgress.done)} / {size(dlState.toolsProgress.total)}</p>
+          <p class="dim">{dlState.toolsProgress.what} : {formatBytes(dlState.toolsProgress.done) || "0 Ko"}{formatBytes(dlState.toolsProgress.total) ? ` / ${formatBytes(dlState.toolsProgress.total)}` : ""}</p>
         {/if}
         <Button variant="primary" disabled={tools.installing || dlState.toolsProgress !== null} onclick={install}>Installer les outils</Button>
       </div>
@@ -189,13 +189,13 @@
   {/if}
 
   <h2>File ({active.length})</h2>
-  {#if active.length === 0}<p class="dim">Rien en cours.</p>{/if}
+  <p class="dim" role="status">{queueSummary(active, Number(dlPrefs.parallel) || 1)}</p>
   <ul class="jobs">
     {#each active as j (j.id)}
       <li>
         <div class="jmeta">
           <span class="vt ellipsis">{j.artist && j.title ? `${j.artist} — ${j.title}` : j.input}</span>
-          <span class="dim small">{STATUS_LABEL[j.status]}{j.format ? ` · ${j.format}` : ""}{j.status === "downloading" && j.speed > 0 ? ` · ${size(j.speed)}/s · reste ${formatTime(j.eta)}` : ""}</span>
+          <span class="dim small">{progressLine(j)}</span>
           {#if j.status === "downloading" || j.status === "verifying"}
             <div class="bar" role="progressbar" aria-valuenow={Math.round(j.progress)} aria-valuemin="0" aria-valuemax="100" aria-label="Progression">
               <span style:width="{j.progress}%"></span>
@@ -226,7 +226,7 @@
         <li class={j.status}>
           <div class="jmeta">
             <span class="vt ellipsis">{j.artist && j.title ? `${j.artist} — ${j.title}` : j.input}</span>
-            <span class="small"><b>{STATUS_LABEL[j.status]}</b>{j.format ? ` · ${j.format}` : ""}</span>
+            <span class="small"><b>{STATUS_LABEL[j.status]}</b>{j.format ? ` · ${j.format}` : ""}{j.status === "done" && formatBytes(j.size) ? ` · ${formatBytes(j.size)}` : ""}{j.finishedAt ? ` · ${timeAgo(j.finishedAt)}` : ""}</span>
             {#if j.error}<span class="small err">{j.error}</span>{/if}
             {#if needsYtdlpUpdate(j)}
               <div><Button disabled={tools?.updating} onclick={() => updateAndRetry(j)}><RefreshCw size={14} /> Mettre à jour yt-dlp et réessayer</Button></div>
@@ -257,8 +257,8 @@
 <style>
   .dl { display: flex; flex-direction: column; gap: var(--space-3); max-width: 980px; }
   header { display: flex; align-items: center; justify-content: space-between; }
-  h1 { font-size: 28px; }
-  h2 { font-size: 16px; margin-top: var(--space-3); }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-top: var(--space-3); }
   .warning { display: flex; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--c-warning); border-radius: var(--radius-m); background: var(--surface-2); }
   .warning :global(svg) { color: var(--c-warning); flex: none; }
   .warning p { margin: var(--space-1) 0 var(--space-3); }
@@ -266,10 +266,10 @@
   .search { display: flex; gap: var(--space-2); }
   .q { flex: 1; display: flex; align-items: center; gap: var(--space-2); color: var(--c-text-dim); }
   .q input { flex: 1; }
-  .help { margin: 0; font-size: 12px; }
-  .check { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+  .help { margin: 0; font-size: calc(var(--font-size-base) * 12 / 14); }
+  .check { display: flex; align-items: center; gap: var(--space-2); font-size: calc(var(--font-size-base) * 13 / 14); }
   .err { color: var(--c-danger); }
-  .small { font-size: 12px; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .analysis { display: flex; flex-direction: column; gap: var(--space-2); }
   .reason { margin: 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-m); }
   .versions, .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -278,7 +278,7 @@
   .versions li.off { opacity: 0.6; }
   .vmeta, .jmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .vt { font-weight: 600; }
-  .fmt { font-size: 12px; color: var(--c-accent); }
+  .fmt { font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-accent); }
   .excl { color: var(--c-warning); }
   .why summary { cursor: pointer; color: var(--c-accent); width: fit-content; }
   .why dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; }

@@ -7,6 +7,13 @@ export function formatTime(secs: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
 }
 
+/** « 12,4 Mo ». Empty when the size is unknown (0, negative or not a number). */
+export function formatBytes(b: number): string {
+  if (!Number.isFinite(b) || b <= 0) return "";
+  const fr = (n: number, digits: number) => n.toFixed(digits).replace(".", ",");
+  return b >= 1e9 ? `${fr(b / 1e9, 2)} Go` : b >= 1e6 ? `${fr(b / 1e6, 1)} Mo` : `${Math.max(1, Math.round(b / 1e3))} Ko`;
+}
+
 export function formatDuration(totalSecs: number): string {
   const h = Math.floor(totalSecs / 3600);
   const m = Math.round((totalSecs % 3600) / 60);
