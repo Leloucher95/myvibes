@@ -26,6 +26,7 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Comparaison avant/après de l'égaliseur | `SharedEq.bypass` + commande `eqBypass`, jamais enregistrée, remise à zéro au démarrage de l'interface | — |
 | Aide contextuelle | `ui/src/lib/help/texts.ts` (données, 3 niveaux) + `ui/Help.svelte` (bits-ui Popover) | — |
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
+| Bibliothèque de scènes | catalogue compilé dans l'app (`scene_catalog.json`, vidéos libres de Wikimedia Commons vérifiées, voir `docs/SCENES_LICENCES.md`), téléchargement à la demande par identifiant (liste d'hôtes autorisés, 64 Mo au plus, dossier temporaire renommé à la fin), recherche Pixabay facultative avec la clé de l'utilisateur (`scene_search.rs`, réponses gardées 24 h). Pexels et Mixkit exclus (conditions d'utilisation) | `ureq` 3 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |
 | Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur : titres nettoyés, candidats notés (titre, artiste, durée, versions), choix ou rejet mémorisé par morceau, décalage par morceau, en cache | — |
 | Modules isolés (phase 9) | `wasmtime` | 51 |

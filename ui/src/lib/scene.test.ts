@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveScene, pickLayer, isRealPlayError, type Scene, type ResolvedBg } from "./scene.svelte";
+import { resolveScene, pickLayer, isRealPlayError, coverBackdrop, parseChoice, type Scene, type ResolvedBg } from "./scene.svelte";
 import type { ThemeEntry } from "./appearance.svelte";
 
 const theme = (id: string, background: ThemeEntry["background"], backgroundPath: string | null = null): ThemeEntry => ({
@@ -63,5 +63,24 @@ describe("isRealPlayError", () => {
   it("ignores a play() interrupted by a new load or a pause", () => {
     expect(isRealPlayError(new DOMException("interrupted", "AbortError"))).toBe(false);
     expect(isRealPlayError(new DOMException("unsupported", "NotSupportedError"))).toBe(true);
+  });
+});
+
+describe("cover backdrop", () => {
+  it("uses the cover only when that background is chosen and a cover exists", () => {
+    expect(coverBackdrop({ kind: "cover" }, "C:\covers\a.jpg")).toBe("C:\covers\a.jpg");
+    expect(coverBackdrop({ kind: "cover" }, null)).toBeNull();
+    expect(coverBackdrop({ kind: "theme" }, "C:\covers\a.jpg")).toBeNull();
+  });
+
+  it("keeps the theme's background underneath (track without a cover, nothing playing)", () => {
+    expect(resolveScene({ kind: "cover" }, a, themes, [])).toEqual(resolveScene({ kind: "theme" }, a, themes, []));
+  });
+
+  it("reads a saved choice, whatever was stored", () => {
+    expect(parseChoice('{"kind":"cover"}')).toEqual({ kind: "cover" });
+    expect(parseChoice('{"kind":"lasers"}')).toEqual({ kind: "theme" });
+    expect(parseChoice("{oops")).toEqual({ kind: "theme" });
+    expect(parseChoice(null)).toEqual({ kind: "theme" });
   });
 });

@@ -7,6 +7,7 @@
   import { sceneState, setScene, refreshScenes, scenesApi, PRESETS, type SceneChoice, type Scene } from "./scene.svelte";
   import { comboState, saveCombo, applyCombo, deleteCombo } from "./combos.svelte";
   import { toast } from "./toast.svelte";
+  import SceneLibrary from "./SceneLibrary.svelte";
 
   const PRESET_LABEL: Record<string, string> = { none: "Aucun", aurora: "Aurore", particles: "Particules", waves: "Vagues", grid: "Grille", stars: "Étoiles" };
   const IMAGES = ["jpg", "jpeg", "png", "webp", "avif"];
@@ -68,6 +69,7 @@
 
   <div class="grid" role="group" aria-label="Choix de l'arrière-plan">
     <button class="opt" aria-pressed={same(sceneState.choice, { kind: "theme" })} onclick={() => pick({ kind: "theme" })}>Celui du thème</button>
+    <button class="opt" aria-pressed={same(sceneState.choice, { kind: "cover" })} onclick={() => pick({ kind: "cover" })} title="Les couleurs de la pochette, adoucies ; le fond du thème quand le titre n'a pas de pochette">Pochette du titre en cours</button>
     {#each PRESETS as p (p)}
       <button class="opt" aria-pressed={isPreset(p)} onclick={() => pick({ kind: "generated", preset: p, tint: p === "none" ? null : tint })}>{PRESET_LABEL[p]}</button>
     {/each}
@@ -101,6 +103,8 @@
     </label>
   </div>
   <p class="dim small">Vos images et vidéos sont copiées dans le dossier de Myvibes : l'original n'est ni déplacé ni modifié, et supprimer une scène n'efface que cette copie.</p>
+
+  <SceneLibrary />
 
   <h3>Effets</h3>
   <label class="check"><input type="checkbox" checked={look.fx.video} onchange={(e) => setFx({ ...look.fx, video: e.currentTarget.checked })} /> Vidéos d'arrière-plan <span class="dim small">(lit les fonds vidéo ; sinon leur image fixe est affichée, ce qui économise le processeur)</span></label>
