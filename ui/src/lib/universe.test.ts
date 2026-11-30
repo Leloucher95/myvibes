@@ -1,10 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUT_NAMES, applyLook, immersiveLayout, resolveLook } from "./universe";
+import { LAYOUT_NAMES, applyLook, immersiveLayout, layoutName, resolveLook } from "./universe";
 import { PRESETS } from "./layout.svelte";
 import { CATEGORIES } from "./sceneLib";
 import { clampLayout } from "./immersive.svelte";
 
+// The real bundled theme files.
+const bundled = Object.values(import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, { id: string; look: Record<string, string> }>);
+
 describe("universe", () => {
+  it("understands every bundled theme's look as written (mirror of the Rust whitelist)", () => {
+    expect(bundled).toHaveLength(12);
+    for (const t of bundled) expect(resolveLook(t.look), t.id).toEqual(t.look);
+  });
+
+  it("leaves the theme of a fresh install on the full home, the three zones and the usual visualizer", () => {
+    const first = bundled.find((t) => t.id === "live-wallpaper")!;
+    expect(resolveLook(first.look)).toMatchObject({ layout: "equilibre", immersive: "three", visualizer: "bars" });
+  });
+
+  it("names the home layout of a theme, « Équilibré » when it suggests none", () => {
+    expect(layoutName(resolveLook({ layout: "lecteur" }))).toBe("Lecteur");
+    expect(layoutName(resolveLook(undefined))).toBe("Équilibré");
+  });
+
   it("has a default for everything a theme leaves out", () => {
     expect(resolveLook(undefined)).toEqual({ material: "flat", player: "bar", mini: "clean", visualizer: null, layout: null, immersive: "three", scene: null });
   });

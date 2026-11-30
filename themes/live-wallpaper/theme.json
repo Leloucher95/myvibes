@@ -27,9 +27,9 @@
     "material": "glass",
     "player": "floating",
     "mini": "glass",
-    "visualizer": "minimal",
-    "layout": "minimal",
-    "immersive": "player-only",
+    "visualizer": "bars",
+    "layout": "equilibre",
+    "immersive": "three",
     "scene": "nature"
   }
 }

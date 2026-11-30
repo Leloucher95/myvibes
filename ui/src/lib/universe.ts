@@ -38,6 +38,9 @@ export function resolveLook(raw: Record<string, string> | undefined | null): Loo
   };
 }
 
+/** Home layout a theme shows while the user has not picked one (the standard one if it names none). */
+export const layoutName = (l: Look): string => (l.layout ? LAYOUT_NAMES[l.layout] : "Équilibré");
+
 /** Writes the look on the root element; `tokens/materials.css` and the component variants read it. */
 export function applyLook(l: Look, el: { setAttribute(k: string, v: string): void; removeAttribute(k: string): void } = document.documentElement) {
   for (const [name, value, fallback] of [["material", l.material, "flat"], ["player", l.player, "bar"], ["mini", l.mini, "clean"]]) {

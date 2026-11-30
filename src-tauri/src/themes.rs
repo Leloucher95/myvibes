@@ -218,9 +218,14 @@ fn builtin_dir(app: &AppHandle) -> Option<PathBuf> {
 }
 
 /// Reads `<dir>/<id>/theme.json`, validates it and resolves its assets inside that folder only.
-fn read_theme(folder: &Path, builtin: bool) -> Result<ThemeEntry, String> {
+/// `stored`: a theme already installed keeps working when another version of the app wrote
+/// universe choices this one does not know (they are dropped); an import stays strict.
+fn read_theme(folder: &Path, builtin: bool, stored: bool) -> Result<ThemeEntry, String> {
     let raw = std::fs::read_to_string(folder.join("theme.json")).map_err(err)?;
-    let theme: Theme = serde_json::from_str(&raw).map_err(|e| format!("theme.json : {e}"))?;
+    let mut theme: Theme = serde_json::from_str(&raw).map_err(|e| format!("theme.json : {e}"))?;
+    if stored {
+        theme.look.retain(|k, v| LOOK.iter().any(|(key, values)| key == k && values.contains(&v.as_str())));
+    }
     validate(&theme)?;
     let root = folder.canonicalize().map_err(err)?;
     let asset = |name: &str| -> Option<String> {
@@ -238,7 +243,7 @@ fn scan_dir(dir: &Path, builtin: bool, out: &mut Vec<ThemeEntry>) {
     };
     for e in rd.flatten() {
         if e.path().is_dir() {
-            match read_theme(&e.path(), builtin) {
+            match read_theme(&e.path(), builtin, true) {
                 Ok(t) if !out.iter().any(|x| x.theme.id == t.theme.id) => out.push(t),
                 Ok(_) => {}
                 Err(er) => log::warn!("theme {} ignored: {er}", e.path().display()),
@@ -281,7 +286,7 @@ pub async fn theme_save(theme: Theme, copy_assets_from: Option<String>, app: App
         }
     }
     std::fs::write(dir.join("theme.json"), serde_json::to_string_pretty(&theme).map_err(err)?).map_err(err)?;
-    read_theme(&dir, false)
+    read_theme(&dir, false, false)
 }
 
 /// Copies an image or video chosen by the user into a user theme folder; returns the file name.
@@ -322,7 +327,7 @@ pub async fn theme_delete(id: String, app: AppHandle) -> CmdResult<()> {
 #[tauri::command]
 pub async fn theme_import(folder: String, app: AppHandle) -> CmdResult<ThemeEntry> {
     let src = PathBuf::from(folder);
-    let entry = read_theme(&src, false)?;
+    let entry = read_theme(&src, false, false)?;
     let mut theme = entry.theme;
     let existing = themes_list(app.clone()).await?;
     while existing.iter().any(|t| t.theme.id == theme.id) {
@@ -361,6 +366,19 @@ mod tests {
             background: Background { kind: bg.0.into(), src: bg.1.into(), fallback: None, tint: None },
             look: BTreeMap::new(),
         }
+    }
+
+    #[test]
+    fn stored_theme_survives_an_unknown_look() {
+        // Saved by another version of the app: its unknown choices are dropped, not the whole theme.
+        let dir = std::env::temp_dir().join(format!("myvibes-theme-look-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let json = r##"{"id":"t","name":"T","version":1,"tokens":{},"background":{"type":"generated","src":"none"},"look":{"material":"lava","player":"deck","gadget":"x"}}"##;
+        std::fs::write(dir.join("theme.json"), json).unwrap();
+        let stored = read_theme(&dir, false, true).unwrap();
+        assert_eq!(stored.theme.look, BTreeMap::from([("player".to_string(), "deck".to_string())]));
+        assert!(read_theme(&dir, false, false).is_err(), "an import stays strict");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

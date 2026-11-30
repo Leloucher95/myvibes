@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount } from "svelte";
   import TitleBar from "./lib/TitleBar.svelte";
   import Sidebar from "./lib/Sidebar.svelte";
   import PlayerBar from "./lib/PlayerBar.svelte";
@@ -19,8 +19,8 @@
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
   import { currentLook, initAppearance } from "./lib/appearance.svelte";
-  import { initLayout, layoutState, selectLayout } from "./lib/layout.svelte";
-  import { LAYOUT_NAMES } from "./lib/universe";
+  import { initLayout, suggestLayout } from "./lib/layout.svelte";
+  import { layoutName } from "./lib/universe";
 
   let paletteOpen = $state(false);
 
@@ -65,13 +65,7 @@
   });
 
   // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
-  $effect(() => {
-    const key = currentLook().layout;
-    if (!layoutState.loaded || layoutState.chosen || !key) return;
-    untrack(() => {
-      if (!layoutState.editing && layoutState.activeName !== LAYOUT_NAMES[key]) selectLayout(LAYOUT_NAMES[key], false);
-    });
-  });
+  $effect(() => suggestLayout(layoutName(currentLook())));
 </script>
 
 <svelte:window onkeydown={onKey} />

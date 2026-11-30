@@ -121,6 +121,12 @@ export async function saveLayout(name: string) {
   await setSetting("layout.active", name);
 }
 
+/** Shows the layout the active theme suggests (never saved), unless the user picked one. */
+export function suggestLayout(name: string) {
+  if (!layoutState.loaded || layoutState.chosen || layoutState.editing || layoutState.activeName === name) return;
+  selectLayout(name, false);
+}
+
 /** Forgets the user's pick: the layout the active theme suggests applies again (see App.svelte). */
 export function followThemeLayout() {
   layoutState.chosen = false;

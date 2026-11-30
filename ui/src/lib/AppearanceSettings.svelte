@@ -65,7 +65,7 @@
   // Home layout, immersive zones and visualizer style go back to what each theme suggests.
   async function followTheme() {
     await Promise.all([followThemeLayout(), resetLayout(), setViz({ followTheme: true })]);
-    toast("La disposition et le visualiseur suivent de nouveau le thème.", "success");
+    toast("L'accueil, les zones du mode immersif et le visualiseur suivent de nouveau le thème.", "success");
   }
 
   // Live preview while editing; the saved theme comes back on cancel.
