@@ -24,5 +24,14 @@
     "type": "generated",
     "src": "particles",
     "tint": "#00e5ff"
+  },
+  "look": {
+    "material": "neon",
+    "player": "deck",
+    "mini": "modular",
+    "visualizer": "bars",
+    "layout": "equilibre",
+    "immersive": "three",
+    "scene": "gaming"
   }
 }

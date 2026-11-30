@@ -24,5 +24,14 @@
     "type": "generated",
     "src": "stars",
     "tint": "#ff9ad5"
+  },
+  "look": {
+    "material": "flat",
+    "player": "floating",
+    "mini": "modular",
+    "visualizer": "particles",
+    "layout": "equilibre",
+    "immersive": "three",
+    "scene": "anime"
   }
 }

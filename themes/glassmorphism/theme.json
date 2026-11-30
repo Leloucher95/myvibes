@@ -27,5 +27,14 @@
     "type": "generated",
     "src": "aurora",
     "tint": "#ff79c6"
+  },
+  "look": {
+    "material": "glass",
+    "player": "floating",
+    "mini": "glass",
+    "visualizer": "spectrum",
+    "layout": "equilibre",
+    "immersive": "three",
+    "scene": "abstrait"
   }
 }

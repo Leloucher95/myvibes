@@ -22,5 +22,14 @@
     "type": "generated",
     "src": "aurora",
     "tint": "#7c5cff"
+  },
+  "look": {
+    "material": "glass",
+    "player": "floating",
+    "mini": "glass",
+    "visualizer": "minimal",
+    "layout": "minimal",
+    "immersive": "player-only",
+    "scene": "nature"
   }
 }

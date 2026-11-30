@@ -30,5 +30,14 @@
     "type": "generated",
     "src": "aurora",
     "tint": "#5e5ce6"
+  },
+  "look": {
+    "material": "glass",
+    "player": "floating",
+    "mini": "glass",
+    "visualizer": "spectrum",
+    "layout": "equilibre",
+    "immersive": "three",
+    "scene": "ciels"
   }
 }

@@ -46,6 +46,38 @@ const TOKENS: &[(&str, Kind)] = &[
     ("shadow", Kind::Shadow),
 ];
 
+/// What a theme may choose for its universe, and among what. Anything else is rejected.
+pub const LOOK: &[(&str, &[&str])] = &[
+    ("material", &["flat", "glass", "holo", "neon", "paper", "analog", "oled"]),
+    ("player", &["bar", "floating", "deck"]),
+    ("mini", &["clean", "glass", "holo", "modular", "analog", "dark"]),
+    ("visualizer", &["bars", "wave", "circle", "spectrum", "vu", "particles", "holo", "minimal"]),
+    ("layout", &["equilibre", "lecteur", "bibliotheque", "minimal"]),
+    ("immersive", &["three", "player-lyrics", "player-only", "library-player"]),
+    (
+        "scene",
+        &[
+            "nature",
+            "forets",
+            "cascades",
+            "oceans",
+            "montagnes",
+            "pluie",
+            "ciels",
+            "fantasy",
+            "feerique",
+            "cyberpunk",
+            "futuriste",
+            "gaming",
+            "anime",
+            "retro",
+            "abstrait",
+            "amoled",
+            "villes",
+        ],
+    ),
+];
+
 const GENERATED: &[&str] = &["none", "aurora", "particles", "waves", "grid", "stars"];
 pub(crate) const IMAGE_EXT: &[&str] = &["jpg", "jpeg", "png", "webp", "avif"];
 pub(crate) const VIDEO_EXT: &[&str] = &["mp4", "webm"];
@@ -74,6 +106,9 @@ pub struct Theme {
     pub version: u32,
     pub tokens: BTreeMap<String, String>,
     pub background: Background,
+    /// The theme's universe: choices among what Myvibes provides (see `LOOK`). Words only, never code.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub look: BTreeMap<String, String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -130,6 +165,12 @@ pub fn validate(t: &Theme) -> Result<(), String> {
     }
     if t.name.trim().is_empty() || t.name.len() > 60 {
         return Err("Nom de thème invalide.".into());
+    }
+    for (k, v) in &t.look {
+        let allowed = LOOK.iter().find(|(key, _)| key == k).map(|(_, values)| *values);
+        if !allowed.is_some_and(|values| values.contains(&v.as_str())) {
+            return Err(format!("Choix d'univers inconnu : {k} = {v}"));
+        }
     }
     for (k, v) in &t.tokens {
         let kind = TOKENS.iter().find(|(n, _)| n == k).map(|(_, kind)| *kind).ok_or(format!("Jeton inconnu : {k}"))?;
@@ -318,6 +359,7 @@ mod tests {
             version: 1,
             tokens: tokens.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             background: Background { kind: bg.0.into(), src: bg.1.into(), fallback: None, tint: None },
+            look: BTreeMap::new(),
         }
     }
 
@@ -336,6 +378,56 @@ mod tests {
             ("generated", "aurora"),
         );
         validate(&t).unwrap();
+    }
+
+    fn with_look(pairs: &[(&str, &str)]) -> Theme {
+        let mut t = theme(&[], ("generated", "none"));
+        t.look = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        t
+    }
+
+    #[test]
+    fn accepts_a_whitelisted_look() {
+        validate(&with_look(&[
+            ("material", "holo"),
+            ("player", "floating"),
+            ("mini", "holo"),
+            ("visualizer", "vu"),
+            ("layout", "lecteur"),
+            ("immersive", "player-lyrics"),
+            ("scene", "cyberpunk"),
+        ]))
+        .unwrap();
+        validate(&with_look(&[])).unwrap();
+    }
+
+    #[test]
+    fn rejects_unknown_look_keys_and_values() {
+        for (k, v) in [
+            ("material", "lava"),
+            ("script", "x"),
+            ("player", "bar; }"),
+            ("visualizer", ""),
+            ("scene", "../x"),
+            ("Material", "holo"),
+        ] {
+            assert!(validate(&with_look(&[(k, v)])).is_err(), "{k}={v} accepted");
+        }
+    }
+
+    #[test]
+    fn bundled_themes_define_a_universe() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes");
+        let mut ids = Vec::new();
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let t: Theme = serde_json::from_str(&std::fs::read_to_string(e.path().join("theme.json")).unwrap()).unwrap();
+            for (key, _) in LOOK {
+                assert!(t.look.contains_key(*key), "{} has no `{key}`", t.id);
+            }
+            ids.push(t.id);
+        }
+        assert!(ids.iter().any(|i| i == "vert"), "the « Vert (style Apple) » theme is missing");
+        assert!(ids.len() >= 12);
     }
 
     #[test]
@@ -363,6 +455,6 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes");
         let mut out = Vec::new();
         scan_dir(&dir, true, &mut out);
-        assert_eq!(out.len(), 11, "the 11 starter themes must all load");
+        assert_eq!(out.len(), 12, "the 12 bundled themes must all load");
     }
 }

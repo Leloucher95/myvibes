@@ -25,5 +25,14 @@
     "type": "generated",
     "src": "waves",
     "tint": "#d96c3f"
+  },
+  "look": {
+    "material": "analog",
+    "player": "deck",
+    "mini": "analog",
+    "visualizer": "vu",
+    "layout": "lecteur",
+    "immersive": "library-player",
+    "scene": "retro"
   }
 }
