@@ -42,7 +42,7 @@
     padding-left: var(--space-3);
     flex: none;
   }
-  .brand { display: flex; align-items: center; gap: var(--space-2); font-size: 12px; color: var(--c-text-dim); font-weight: 600; letter-spacing: 0.02em; }
+  .brand { display: flex; align-items: center; gap: var(--space-2); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); font-weight: 600; letter-spacing: 0.02em; }
   .controls { display: flex; height: 100%; }
   .controls button {
     width: 46px;

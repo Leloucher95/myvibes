@@ -56,37 +56,37 @@
 
     <label for="typo-other">Autre police installée</label>
     <form class="row" onsubmit={add}>
-      <input id="typo-other" type="text" bind:value={other} placeholder="Nom exact, par exemple Inter" aria-describedby={otherError ? "typo-other-err" : undefined} aria-invalid={otherError ? "true" : undefined} />
+      <input id="typo-other" type="text" bind:value={other} oninput={() => (otherError = "")} placeholder="Nom exact, par exemple Inter" aria-describedby={otherError ? "typo-other-err" : undefined} aria-invalid={otherError ? "true" : undefined} />
       <Button type="submit"><Plus size={14} /> Ajouter</Button>
     </form>
     {#if otherError}<p id="typo-other-err" class="err small wide" role="alert">{otherError}</p>{/if}
 
     <label for="typo-size">Taille du texte</label>
     <div class="range">
-      <input id="typo-size" type="range" min="12" max="20" step="1" value={s.size ?? themeSize} oninput={(e) => setTypo({ size: num(e) }, false)} onchange={(e) => setTypo({ size: num(e) })} />
+      <input id="typo-size" type="range" min="12" max="18" step="1" value={s.size ?? themeSize} aria-valuetext={s.size === null ? "celle du thème" : `${s.size} pixels`} oninput={(e) => setTypo({ size: num(e) }, false)} onchange={(e) => setTypo({ size: num(e) })} />
       <span class="val">{s.size === null ? "thème" : `${s.size} px`}</span>
     </div>
 
     <label for="typo-weight">Épaisseur</label>
     <div class="range">
-      <input id="typo-weight" type="range" min="300" max="700" step="100" value={s.weight} oninput={(e) => setTypo({ weight: num(e) }, false)} onchange={(e) => setTypo({ weight: num(e) })} />
+      <input id="typo-weight" type="range" min="300" max="700" step="100" value={s.weight} aria-valuetext={WEIGHTS[s.weight]} oninput={(e) => setTypo({ weight: num(e) }, false)} onchange={(e) => setTypo({ weight: num(e) })} />
       <span class="val">{WEIGHTS[s.weight]}</span>
     </div>
 
     <div class="name"><label for="typo-spacing">Espacement des lettres</label><Help id="typo.spacing" /></div>
     <div class="range">
-      <input id="typo-spacing" type="range" min="-0.02" max="0.1" step="0.01" value={s.spacing} oninput={(e) => setTypo({ spacing: num(e) }, false)} onchange={(e) => setTypo({ spacing: num(e) })} />
+      <input id="typo-spacing" type="range" min="-0.02" max="0.1" step="0.01" value={s.spacing} aria-valuetext={em(s.spacing)} oninput={(e) => setTypo({ spacing: num(e) }, false)} onchange={(e) => setTypo({ spacing: num(e) })} />
       <span class="val">{em(s.spacing)}</span>
     </div>
 
     <div class="name"><label for="typo-line">Hauteur de ligne</label><Help id="typo.line" /></div>
     <div class="range">
-      <input id="typo-line" type="range" min="1.2" max="1.8" step="0.05" value={s.line} oninput={(e) => setTypo({ line: num(e) }, false)} onchange={(e) => setTypo({ line: num(e) })} />
+      <input id="typo-line" type="range" min="1.2" max="1.8" step="0.05" value={s.line} aria-valuetext={s.line.toFixed(2).replace(".", ",")} oninput={(e) => setTypo({ line: num(e) }, false)} onchange={(e) => setTypo({ line: num(e) })} />
       <span class="val">{s.line.toFixed(2).replace(".", ",")}</span>
     </div>
   </div>
 
-  <div class="preview" aria-label="Aperçu">
+  <div class="preview" role="group" aria-label="Aperçu">
     <p class="ptitle">Titre d'un album</p>
     <p>Le texte courant de l'interface : listes de titres, réglages, messages. Portez ce vieux whisky au juge blond qui fume.</p>
     <p class="plyric">Une ligne de paroles, telle qu'elle s'affiche pendant la lecture</p>
@@ -98,8 +98,8 @@
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-3); }
   .block p { margin: 0; }
-  h2 { font-size: 16px; }
-  .small { font-size: 12px; }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--c-danger); }
   .fields { display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
   .wide { grid-column: 2; }
@@ -108,7 +108,7 @@
   .row input { flex: 1; min-width: 0; }
   .range { display: flex; align-items: center; gap: var(--space-3); }
   .range input { flex: 1; min-width: 0; }
-  .val { width: 72px; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-dim); font-size: 12px; }
+  .val { width: 72px; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-dim); font-size: calc(var(--font-size-base) * 12 / 14); }
   .preview { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface-2); box-shadow: var(--edge); max-width: 65ch; }
   .ptitle { font-family: var(--font-display); font-size: 1.5em; font-weight: 600; }
   .plyric { font-family: var(--font-lyrics, var(--font-ui)); font-size: 1.3em; font-weight: 600; }

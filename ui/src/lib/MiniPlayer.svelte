@@ -50,7 +50,7 @@
   }
   .body { flex: 1; min-width: 0; }
   .t { font-weight: 600; }
-  .a { font-size: 12px; }
+  .a { font-size: calc(var(--font-size-base) * 12 / 14); }
   .ctrl { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); }
   .side { display: flex; flex-direction: column; align-self: stretch; justify-content: space-between; }
   .progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c-accent); }

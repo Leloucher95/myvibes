@@ -40,5 +40,5 @@
 
 <style>
   .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
-  .time { font-size: 11px; font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
+  .time { font-size: calc(var(--font-size-base) * 11 / 14); font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
 </style>

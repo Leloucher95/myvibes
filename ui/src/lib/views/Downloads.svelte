@@ -257,8 +257,8 @@
 <style>
   .dl { display: flex; flex-direction: column; gap: var(--space-3); max-width: 980px; }
   header { display: flex; align-items: center; justify-content: space-between; }
-  h1 { font-size: 28px; }
-  h2 { font-size: 16px; margin-top: var(--space-3); }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-top: var(--space-3); }
   .warning { display: flex; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--c-warning); border-radius: var(--radius-m); background: var(--surface-2); }
   .warning :global(svg) { color: var(--c-warning); flex: none; }
   .warning p { margin: var(--space-1) 0 var(--space-3); }
@@ -266,10 +266,10 @@
   .search { display: flex; gap: var(--space-2); }
   .q { flex: 1; display: flex; align-items: center; gap: var(--space-2); color: var(--c-text-dim); }
   .q input { flex: 1; }
-  .help { margin: 0; font-size: 12px; }
-  .check { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+  .help { margin: 0; font-size: calc(var(--font-size-base) * 12 / 14); }
+  .check { display: flex; align-items: center; gap: var(--space-2); font-size: calc(var(--font-size-base) * 13 / 14); }
   .err { color: var(--c-danger); }
-  .small { font-size: 12px; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .analysis { display: flex; flex-direction: column; gap: var(--space-2); }
   .reason { margin: 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-m); }
   .versions, .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -278,7 +278,7 @@
   .versions li.off { opacity: 0.6; }
   .vmeta, .jmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .vt { font-weight: 600; }
-  .fmt { font-size: 12px; color: var(--c-accent); }
+  .fmt { font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-accent); }
   .excl { color: var(--c-warning); }
   .why summary { cursor: pointer; color: var(--c-accent); width: fit-content; }
   .why dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); margin: var(--space-2) 0; }

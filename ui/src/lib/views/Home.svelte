@@ -233,35 +233,35 @@
 <style>
   .home { display: flex; flex-direction: column; gap: var(--space-3); }
   header { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  header h1 { margin-right: auto; font-size: 28px; }
-  .hint { margin: 0; font-size: 12px; }
-  .hidden-list { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: 12px; }
+  header h1 { margin-right: auto; font-size: calc(var(--font-size-base) * 28 / 14); }
+  .hint { margin: 0; font-size: calc(var(--font-size-base) * 12 / 14); }
+  .hidden-list { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: calc(var(--font-size-base) * 12 / 14); }
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--row); gap: var(--space-3); }
   .widget { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface-2); border-radius: var(--radius-l); border: 1px solid transparent; box-shadow: var(--edge); display: flex; flex-direction: column; }
   .editing .widget { border: 1px dashed var(--c-accent); }
   .editing .widget:focus-visible { outline: 2px solid var(--c-focus); }
-  .whead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); background: var(--c-accent); color: var(--c-accent-text); font-size: 12px; font-weight: 600; cursor: grab; touch-action: none; }
+  .whead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); background: var(--c-accent); color: var(--c-accent-text); font-size: calc(var(--font-size-base) * 12 / 14); font-weight: 600; cursor: grab; touch-action: none; }
   .whead :global(button) { color: var(--c-accent-text); }
   .resize { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--c-accent) 50%); z-index: 2; touch-action: none; }
   .wbody { flex: 1; min-height: 0; padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); overflow: hidden; }
-  h2 { font-size: 14px; margin: 0; }
-  .small { font-size: 12px; margin: 0; }
+  h2 { font-size: var(--font-size-base); margin: 0; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
   .np { display: flex; align-items: center; gap: var(--space-4); height: 100%; min-width: 0; }
   .npm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .npm .t { font-size: 18px; font-weight: 600; font-family: var(--font-display); }
+  .npm .t { font-size: calc(var(--font-size-base) * 18 / 14); font-weight: 600; font-family: var(--font-display); }
   .ctrl { display: flex; gap: var(--space-1); margin-top: var(--space-2); }
   .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: var(--space-2); overflow-x: auto; flex: 1; }
   .card { display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; text-align: left; padding: var(--space-1); border-radius: var(--radius-m); cursor: pointer; max-width: 140px; }
   .card:hover { background: var(--surface); }
-  .ct { font-weight: 600; font-size: 13px; }
-  .cs { font-size: 12px; }
+  .ct { font-weight: 600; font-size: calc(var(--font-size-base) * 13 / 14); }
+  .cs { font-size: calc(var(--font-size-base) * 12 / 14); }
   .mini { list-style: none; margin: 0; padding: 0; overflow: auto; }
   .mini button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-2); border: 0; background: transparent; padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); cursor: pointer; text-align: left; }
   .mini button:hover { background: var(--surface); }
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   .kpis div { display: flex; flex-direction: column; min-width: 0; }
-  .kpis b { font-size: 18px; font-family: var(--font-display); }
-  .kpis span { font-size: 12px; }
+  .kpis b { font-size: calc(var(--font-size-base) * 18 / 14); font-family: var(--font-display); }
+  .kpis span { font-size: calc(var(--font-size-base) * 12 / 14); }
   .row { display: flex; gap: var(--space-2); align-items: center; }
   .wrap { flex-wrap: wrap; }
   .row input { flex: 1; }

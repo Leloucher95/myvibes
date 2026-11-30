@@ -7,6 +7,7 @@
   import Select from "./ui/Select.svelte";
   import Help from "./ui/Help.svelte";
   import { FREQS, bandName, bandNote, fmtDb } from "./eq";
+  import { imm } from "./immersive.svelte";
   import { player, getSetting, setSetting } from "./api";
   import { ps } from "./player.svelte";
   import { toast } from "./toast.svelte";
@@ -53,8 +54,9 @@
     comparing = on;
     player({ type: "eqBypass", on });
   }
+  // Also when the immersive mode covers this screen: it stays mounted but can no longer be reached.
   $effect(() => {
-    if (!eq.enabled && comparing) compare(false);
+    if ((!eq.enabled || imm.open) && comparing) compare(false);
   });
   onDestroy(() => {
     if (comparing) player({ type: "eqBypass", on: false });
@@ -203,7 +205,7 @@
 
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
-  h2 { font-size: 16px; margin-bottom: var(--space-1); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
   .row { display: flex; align-items: center; gap: var(--space-2); }
   .row :global(.sel), .row input { flex: 1; max-width: 420px; }
   .check { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
@@ -213,14 +215,14 @@
   .col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 40px; }
   .col.pre { padding-right: var(--space-3); border-right: 1px solid var(--c-border); }
   .col input[type="range"] { writing-mode: vertical-lr; direction: rtl; height: 140px; width: 24px; }
-  .v, .f { font-size: 11px; font-variant-numeric: tabular-nums; }
+  .v, .f { font-size: calc(var(--font-size-base) * 11 / 14); font-variant-numeric: tabular-nums; }
   .f { color: var(--c-text-dim); }
   .shelves { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
-  .shelf { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; }
+  .shelf { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); }
   .name { display: flex; align-items: center; gap: var(--space-1); }
   .notes { display: flex; flex-direction: column; }
   .eqhead { flex-wrap: wrap; }
-  .small { font-size: 12px; margin: 0; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
   .warn { color: var(--c-warning); }
   .presets { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .presets li { display: flex; align-items: center; gap: 2px; background: var(--surface-2); border-radius: var(--radius-s); padding-left: var(--space-2); }

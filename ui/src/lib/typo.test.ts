@@ -10,7 +10,8 @@ describe("typography settings", () => {
 
   it("clamps numbers", () => {
     const t = parseTypo('{"size":99,"weight":450,"spacing":5,"line":0}');
-    expect([t.size, t.weight, t.spacing, t.line]).toEqual([20, 500, 0.1, 1.2]);
+    // 18 px at most: beyond that, fixed-height rows (library, player bar) no longer hold two lines.
+    expect([t.size, t.weight, t.spacing, t.line]).toEqual([18, 500, 0.1, 1.2]);
     expect(parseTypo('{"size":"big"}').size).toBeNull();
   });
 

@@ -27,5 +27,5 @@
     box-shadow: var(--edge);
   }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-4) var(--space-2); }
-  h2 { font-size: 16px; }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
 </style>

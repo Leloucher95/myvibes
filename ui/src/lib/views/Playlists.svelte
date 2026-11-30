@@ -138,13 +138,13 @@
 
 <style>
   section { height: 100%; display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; }
-  h1 { font-size: 28px; }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
   .top { display: flex; align-items: center; gap: var(--space-3); }
   .top h1 { margin-right: auto; }
   .detail header { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
   .info { flex: 1; min-width: 0; }
   .info p { margin: 0; }
-  .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .kind { font-size: calc(var(--font-size-base) * 11 / 14); text-transform: uppercase; letter-spacing: 0.06em; }
   .actions { display: flex; align-items: center; gap: var(--space-2); }
   .list { flex: 1; min-height: 0; }
   .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: var(--space-4); }
@@ -152,7 +152,7 @@
   .card:hover { background: var(--surface-2); }
   .card :global(.cover) { width: 100% !important; height: auto !important; aspect-ratio: 1; }
   .ct { font-weight: 600; margin-top: var(--space-1); display: flex; align-items: center; gap: var(--space-1); }
-  .cs { font-size: 12px; }
+  .cs { font-size: calc(var(--font-size-base) * 12 / 14); }
   .row { display: flex; gap: var(--space-2); }
   .row input { flex: 1; }
   .end { justify-content: flex-end; }

@@ -70,9 +70,9 @@
 
 <style>
   form { display: flex; flex-direction: column; gap: var(--space-3); }
-  label { display: flex; flex-direction: column; gap: var(--space-1); font-size: 12px; color: var(--c-text-dim); }
+  label { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
   label input { color: var(--c-text); font-size: var(--font-size-base); }
   .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-  .path { font-size: 11px; word-break: break-all; user-select: text; }
+  .path { font-size: calc(var(--font-size-base) * 11 / 14); word-break: break-all; user-select: text; }
   .actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 </style>

@@ -22,7 +22,9 @@ export function progressLine(j: Job): string {
   if (j.status === "downloading") {
     const total = formatBytes(j.size);
     if (total) parts.push(`${formatBytes((j.size * j.progress) / 100) || "0 Ko"} sur ${total}`);
-    if (total && j.speed > 0 && j.eta > 0 && Number.isFinite(j.speed) && Number.isFinite(j.eta)) parts.push(`${formatBytes(j.speed)}/s`, `reste ${formatTime(j.eta)}`);
+    const speed = formatBytes(j.speed);
+    if (speed) parts.push(`${speed}/s`);
+    if (speed && j.eta > 0 && Number.isFinite(j.eta)) parts.push(`reste ${formatTime(j.eta)}`);
   }
   return parts.join(" · ");
 }

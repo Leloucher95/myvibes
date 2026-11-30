@@ -122,9 +122,9 @@
     box-shadow: var(--shadow), var(--edge);
     overflow: hidden;
   }
-  :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: 15px; }
+  :global(.pinput) { width: 100%; border: 0 !important; border-bottom: 1px solid var(--c-border) !important; border-radius: 0 !important; background: transparent !important; padding: var(--space-4) !important; font-size: calc(var(--font-size-base) * 15 / 14); }
   :global(.plist) { max-height: 50vh; overflow: auto; padding: var(--space-2); }
-  :global(.pgroup) { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); padding: var(--space-2) var(--space-3) var(--space-1); }
+  :global(.pgroup) { font-size: calc(var(--font-size-base) * 11 / 14); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); padding: var(--space-2) var(--space-3) var(--space-1); }
   :global(.pitem) { padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; }
   :global(.pitem[data-selected]) { background: var(--c-accent); color: var(--c-accent-text); }
   :global(.pempty) { padding: var(--space-4); color: var(--c-text-dim); }

@@ -83,7 +83,7 @@
     border-radius: calc(var(--radius-s) - 2px);
     background: transparent;
     color: var(--c-text-dim);
-    font-size: 12px;
+    font-size: calc(var(--font-size-base) * 12 / 14);
     cursor: pointer;
     transition: color var(--dur-fast), background var(--dur-fast);
   }

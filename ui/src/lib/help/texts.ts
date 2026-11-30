@@ -114,7 +114,7 @@ export const HELP = {
     short: "Le niveau général du son avant l'égaliseur.",
     beginner: "Si vous montez des bandes, baissez le préampli d'autant : cela évite que le son sature et grésille. À 0 dB, il ne change rien. Pour écouter plus fort, utilisez plutôt le volume.",
     intermediate: "Renforcer une bande ajoute du niveau. Quand le total dépasse le maximum, les crêtes sont coupées et le son devient dur. Les préréglages fournis baissent le préampli de la valeur de leur plus forte hausse. Un message vous prévient quand il y a un risque.",
-    advanced: "Gain de −24 à +12 dB appliqué avant les filtres. La marge conseillée vaut l'opposé de la plus forte hausse (bandes, basses ou aigus). En sortie, un plafond dur écrête à pleine échelle : il empêche le repliement, pas la distorsion d'écrêtage.",
+    advanced: "Gain de −24 à +12 dB appliqué avant les filtres. La marge conseillée vaut l'opposé de la plus forte hausse (bandes, basses ou aigus). En sortie, un plafond dur écrête à pleine échelle : il empêche tout dépassement, pas la distorsion d'écrêtage.",
   },
   "eq.bass": {
     title: "Basses",
@@ -141,7 +141,7 @@ export const HELP = {
     title: "Comparer sans égaliseur",
     short: "Fait entendre le son d'origine, sans toucher à vos réglages.",
     beginner: "Appuyez pour entendre la musique sans l'égaliseur, appuyez de nouveau pour revenir à vos réglages. C'est le moyen le plus sûr de savoir si une correction améliore vraiment le son.",
-    intermediate: "Un son plus fort paraît presque toujours meilleur : si votre réglage augmente le niveau, baissez le préampli pour comparer à volume proche. La comparaison s'arrête d'elle-même quand vous quittez cet écran.",
+    intermediate: "Un son plus fort paraît presque toujours meilleur : si votre réglage augmente le niveau, baissez le préampli pour comparer à volume proche. La comparaison s'arrête d'elle-même quand vous quittez cet écran ou passez en mode immersif.",
     advanced: "Contournement exact : pendant la comparaison, les échantillons traversent l'égaliseur sans aucune modification, préampli compris. L'état n'est pas enregistré et les réglages ne sont pas modifiés.",
   },
   "eq.presets": {
@@ -156,7 +156,7 @@ export const HELP = {
     short: "L'écart entre les caractères du texte.",
     beginner: "Un peu plus d'espace peut rendre un petit texte plus facile à lire. Trop d'espace disloque les mots et fait couper les titres plus tôt. À zéro, la police garde son dessin d'origine.",
     intermediate: "Les polices sont dessinées pour être lues à l'espacement prévu : restez près de zéro pour le texte courant. Une légère hausse aide les textes en petites tailles ou en capitales ; une valeur négative resserre les grands titres.",
-    advanced: "Valeur en em (proportionnelle à la taille du texte), de −0,02 à +0,10, appliquée à tout le texte de l'interface, champs et boutons compris. Les titres de morceaux tronqués par des points de suspension le sont d'autant plus tôt que l'espacement est grand.",
+    advanced: "Valeur en em calculée sur la taille de base du texte, de −0,02 à +0,10, appliquée au texte de l'interface, champs et boutons compris ; les quelques intitulés qui ont leur propre espacement (en-têtes de colonnes) ne changent pas. Les titres de morceaux tronqués par des points de suspension le sont d'autant plus tôt que l'espacement est grand.",
   },
   "typo.line": {
     title: "Hauteur de ligne",
@@ -169,8 +169,8 @@ export const HELP = {
     title: "Téléchargements simultanés",
     short: "Le nombre de morceaux téléchargés en même temps ; les autres attendent leur tour.",
     beginner: "Avec 1, les morceaux arrivent l'un après l'autre. Avec plus, une longue liste se termine plus vite si votre connexion suit. Si Internet devient lent pour le reste de la maison, baissez ce nombre.",
-    intermediate: "Chaque téléchargement en cours partage la connexion, et chaque fichier est ensuite converti et vérifié, ce qui occupe le processeur et le disque. Sur une connexion ou un ordinateur modestes, 1 ou 2 suffisent : en mettre plus ne fait pas gagner de temps. Un nombre élevé peut aussi amener une source à ralentir ou refuser des demandes.",
-    advanced: "De 1 à 4 tâches actives à la fois (analyse, téléchargement ou vérification) ; les suivantes restent « En attente » et partent par ordre de priorité. Chaque tâche lance son propre yt-dlp, puis FFmpeg et FFprobe. La vitesse et le temps restant affichés sont ceux rapportés par yt-dlp ; rien n'est affiché quand il ne les donne pas.",
+    intermediate: "Chaque téléchargement en cours partage la connexion, et chaque fichier est ensuite converti et vérifié, ce qui occupe le processeur et le disque. Sur une connexion ou un ordinateur modestes, commencez par 1 ou 2 et n'augmentez que si la file avance réellement plus vite. Un nombre élevé peut aussi amener une source à ralentir ou refuser des demandes.",
+    advanced: "De 1 à 4 tâches actives à la fois (analyse, téléchargement ou vérification) ; les suivantes restent « En attente » et partent par ordre de priorité. Chaque tâche lance ses propres yt-dlp (plusieurs pendant l'analyse des versions), puis FFmpeg et FFprobe. La vitesse et le temps restant affichés sont ceux rapportés par yt-dlp ; rien n'est affiché quand il ne les donne pas.",
   },
 } satisfies Record<string, HelpText>;
 

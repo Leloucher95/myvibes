@@ -158,8 +158,8 @@
 
 <style>
   section { display: flex; flex-direction: column; gap: var(--space-5); max-width: 860px; }
-  h1 { font-size: 28px; }
-  h2 { font-size: 16px; margin-bottom: var(--space-1); }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
   .anchor { scroll-margin-top: var(--space-4); border-radius: var(--radius-m); transition: box-shadow var(--dur-med) ease-out; }
   .anchor:global(.flash) { box-shadow: 0 0 0 2px var(--c-accent); }
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -171,7 +171,7 @@
   .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .end { justify-content: flex-end; }
   .helplevel { align-items: center; gap: var(--space-3); }
-  .small { font-size: 12px; word-break: break-all; }
+  .small { font-size: calc(var(--font-size-base) * 12 / 14); word-break: break-all; }
   .update { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--c-accent); border-radius: var(--radius-m); background: var(--surface-2); }
   .notes { white-space: pre-line; }
   .dupes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); user-select: text; }

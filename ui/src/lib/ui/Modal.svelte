@@ -42,6 +42,6 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  :global(.modal-title) { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin: 0; }
+  :global(.modal-title) { font-family: var(--font-display); font-size: calc(var(--font-size-base) * 18 / 14); font-weight: 600; margin: 0; }
   :global(.modal-desc) { color: var(--c-text-dim); margin: 0; }
 </style>

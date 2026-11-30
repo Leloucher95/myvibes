@@ -31,7 +31,7 @@ describe("queueSummary", () => {
 describe("progressLine", () => {
   it("invents nothing when yt-dlp gave no size, speed or time", () => {
     expect(progressLine(job({}))).toBe("Téléchargement");
-    expect(progressLine(job({ eta: NaN, speed: 1000, size: NaN }))).toBe("Téléchargement");
+    expect(progressLine(job({ eta: NaN, speed: NaN, size: NaN }))).toBe("Téléchargement");
   });
   it("shows downloaded and total size when the total is known", () => {
     expect(progressLine(job({ size: 31_000_000, progress: 40, format: "FLAC 16/44.1" }))).toBe("Téléchargement · FLAC 16/44.1 · 12,4 Mo sur 31,0 Mo");
@@ -39,5 +39,11 @@ describe("progressLine", () => {
   it("shows speed and remaining time only together", () => {
     expect(progressLine(job({ size: 31_000_000, progress: 40, speed: 2_000_000, eta: 75 }))).toBe("Téléchargement · 12,4 Mo sur 31,0 Mo · 2,0 Mo/s · reste 1:15");
     expect(progressLine(job({ status: "queued", size: 31_000_000, speed: 5 }))).toBe("En attente");
+  });
+  it("shows a known speed even when the total size is not known", () => {
+    // Otherwise a live download with no announced size looks stalled.
+    expect(progressLine(job({ speed: 2_000_000 }))).toBe("Téléchargement · 2,0 Mo/s");
+    expect(progressLine(job({ speed: 2_000_000, eta: 75 }))).toBe("Téléchargement · 2,0 Mo/s · reste 1:15");
+    expect(progressLine(job({ speed: 0, eta: 75 }))).toBe("Téléchargement");
   });
 });

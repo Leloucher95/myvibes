@@ -148,13 +148,13 @@
 <style>
   .lib { height: 100%; display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
   header { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-  h1 { font-size: 28px; }
+  h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
   .title { flex: 1; min-width: 0; }
   .title p { margin: 0; }
   .search { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); color: var(--c-text-dim); }
   .search input { width: 340px; }
-  .scan { margin: 0; font-size: 12px; }
-  .count { margin: var(--space-2) 0; font-size: 12px; }
+  .scan { margin: 0; font-size: calc(var(--font-size-base) * 12 / 14); }
+  .count { margin: var(--space-2) 0; font-size: calc(var(--font-size-base) * 12 / 14); }
   :global(.tabs) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   :global(.tablist) { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--c-border); }
   :global(.tab) { border: 0; background: transparent; padding: var(--space-2) var(--space-3); color: var(--c-text-dim); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -167,5 +167,5 @@
   .card:hover { background: var(--surface-2); }
   .card :global(.cover) { width: 100% !important; height: auto !important; aspect-ratio: 1; }
   .ct { font-weight: 600; margin-top: var(--space-1); }
-  .cs { font-size: 12px; }
+  .cs { font-size: calc(var(--font-size-base) * 12 / 14); }
 </style>

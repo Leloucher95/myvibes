@@ -3,7 +3,7 @@ export interface TypoSettings {
   ui: string;
   display: string;
   lyrics: string;
-  /** px, 12–20. */
+  /** px, 12–18 (beyond that, fixed-height rows no longer hold two lines). */
   size: number | null;
   /** 300–700 by hundreds (body text; headings keep their own weight). */
   weight: number;
@@ -59,7 +59,7 @@ export function parseTypo(raw: string | null): TypoSettings {
     ui: font(v.ui),
     display: font(v.display),
     lyrics: font(v.lyrics),
-    size: typeof v.size === "number" && Number.isFinite(v.size) ? Math.round(clamp(v.size, 12, 20, 14)) : null,
+    size: typeof v.size === "number" && Number.isFinite(v.size) ? Math.round(clamp(v.size, 12, 18, 14)) : null,
     weight: Math.round(clamp(v.weight, 300, 700, d.weight) / 100) * 100,
     spacing: Math.round(clamp(v.spacing, -0.02, 0.1, d.spacing) * 100) / 100,
     line: Math.round(clamp(v.line, 1.2, 1.8, d.line) * 100) / 100,

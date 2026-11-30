@@ -87,11 +87,11 @@
     border: 1px solid var(--c-border);
     border-radius: var(--radius-m);
     box-shadow: var(--shadow);
-    font-size: 12px;
+    font-size: calc(var(--font-size-base) * 12 / 14);
     font-variant-numeric: tabular-nums;
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-1); }
   p { margin: 2px 0; }
-  .small { font-size: 11px; }
+  .small { font-size: calc(var(--font-size-base) * 11 / 14); }
   .err { color: var(--c-danger); }
 </style>

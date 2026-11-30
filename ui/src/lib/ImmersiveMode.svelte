@@ -186,16 +186,16 @@
   .queue button { width: 100%; display: flex; flex-direction: column; text-align: left; padding: var(--space-2); border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text); font: inherit; cursor: pointer; transition: background-color var(--dur-fast) ease-out; }
   .queue button:hover { background: var(--surface-2); }
   .queue button.current .t { color: var(--c-accent); font-weight: 600; }
-  .a { font-size: 12px; }
+  .a { font-size: calc(var(--font-size-base) * 12 / 14); }
   .left input { margin: 0 var(--space-3) var(--space-2); }
   .list { flex: 1; min-height: 0; padding: 0 var(--space-2); }
-  .right h2 { font-size: 16px; padding: 0 var(--space-4) var(--space-2); margin: 0; }
+  .right h2 { font-size: calc(var(--font-size-base) * 16 / 14); padding: 0 var(--space-4) var(--space-2); margin: 0; }
   /* Cover above the text: the centre column is often narrow. */
   .now { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); max-width: 100%; text-align: center; }
   .meta { min-width: 0; max-width: 100%; }
-  .meta h1 { font-family: var(--font-display); font-size: 30px; margin: 0 0 var(--space-1); }
+  .meta h1 { font-family: var(--font-display); font-size: calc(var(--font-size-base) * 30 / 14); margin: 0 0 var(--space-1); }
   .meta p { margin: 0; }
-  .artist { font-size: 18px; }
+  .artist { font-size: calc(var(--font-size-base) * 18 / 14); }
   .controls { display: flex; align-items: center; gap: var(--space-3); }
   .seekwrap { width: min(560px, 100%); }
   .volume { width: 160px; }
