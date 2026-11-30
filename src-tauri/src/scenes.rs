@@ -15,9 +15,159 @@ pub struct Scene {
     pub kind: String,
     pub path: String,
     pub fallback_path: Option<String>,
+    /// Source and licence of a downloaded scene; None for the user's own files.
+    #[serde(default)]
+    pub credit: Option<Credit>,
+    /// Id it was downloaded under (`commons:…`, `pixabay:…`).
+    #[serde(default)]
+    pub remote_id: Option<String>,
 }
 
 use crate::themes::{IMAGE_EXT, VIDEO_EXT};
+
+/// Where a downloaded scene comes from and under which licence (shown next to it, prompt §4 and §18).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Credit {
+    pub source: String,
+    pub author: String,
+    pub license: String,
+    pub license_url: String,
+    pub page_url: String,
+}
+
+/// A scene that can be downloaded: from the bundled catalogue or from a search.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteScene {
+    /// `commons:<slug>` or `pixabay:<number>`.
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub category: Option<String>,
+    pub author: String,
+    pub license: String,
+    pub license_url: String,
+    pub page_url: String,
+    /// Never handed to the UI: it asks for a download by id, the URL stays on this side.
+    #[serde(skip_serializing)]
+    pub video_url: String,
+    #[serde(default)]
+    pub poster_url: String,
+    pub height: u32,
+    pub size: u64,
+    pub duration: u32,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub installed: bool,
+}
+
+pub const MAX_REMOTE_BYTES: u64 = 64 * 1024 * 1024;
+
+const ALLOWED_HOSTS: &[&str] = &["upload.wikimedia.org", "thumb.wikimedia.org", "cdn.pixabay.com"];
+
+/// The bundled catalogue: free videos from Wikimedia Commons, each checked (licence, author, file)
+/// on the date written in the file. Nothing is downloaded until the user asks for a scene.
+pub fn catalog() -> &'static [RemoteScene] {
+    static CATALOG: std::sync::OnceLock<Vec<RemoteScene>> = std::sync::OnceLock::new();
+    CATALOG.get_or_init(|| {
+        #[derive(Deserialize)]
+        struct File {
+            source: String,
+            scenes: Vec<RemoteScene>,
+        }
+        let file: File = serde_json::from_str(include_str!("scene_catalog.json")).expect("scene_catalog.json is valid");
+        file.scenes
+            .into_iter()
+            .map(|mut s| {
+                s.id = format!("commons:{}", s.id);
+                s.source = file.source.clone();
+                s
+            })
+            .collect()
+    })
+}
+
+/// HTTPS on one of the known hosts, nothing else (an exact host match also rejects `user@host` and `host:port`).
+pub fn allowed_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    ALLOWED_HOSTS.contains(&rest.split(['/', '?', '#']).next().unwrap_or(""))
+}
+
+/// Downloads a scene into `<dir>/<id>/`. The files arrive in a hidden temporary folder that is renamed
+/// at the end: an interrupted download leaves nothing listed and nothing in the way of a retry.
+pub fn install_remote(dir: &Path, r: &RemoteScene, fetch: &dyn Fn(&str, &Path) -> Result<(), String>) -> Result<Scene, String> {
+    let id = r.id.replace(':', "-");
+    if !valid_id(&id) {
+        return Err("Identifiant invalide".into());
+    }
+    let path = r.video_url.split(['?', '#']).next().unwrap_or("");
+    let ext = Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .filter(|e| VIDEO_EXT.contains(&e.as_str()))
+        .ok_or("Format vidéo non pris en charge (WebM ou MP4 attendu).")?;
+    if !allowed_url(&r.video_url) {
+        return Err("Téléchargement refusé : l'adresse ne vient pas d'une source autorisée.".into());
+    }
+    let dest = dir.join(&id);
+    if let Some(s) = read_scene(&dest) {
+        return Ok(s);
+    }
+    let tmp = dir.join(format!(".tmp-{id}"));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let done = (|| {
+        std::fs::create_dir_all(&tmp).map_err(err)?;
+        fetch(&r.video_url, &tmp.join(format!("media.{ext}")))?;
+        // The poster doubles as the still image shown if the video cannot play. Doing without it is fine.
+        let poster = tmp.join("fallback.jpg");
+        if !allowed_url(&r.poster_url) || fetch(&r.poster_url, &poster).is_err() {
+            let _ = std::fs::remove_file(&poster);
+            let _ = std::fs::remove_file(poster.with_extension("part"));
+        }
+        let credit = Credit {
+            source: r.source.clone(),
+            author: r.author.clone(),
+            license: r.license.clone(),
+            license_url: r.license_url.clone(),
+            page_url: r.page_url.clone(),
+        };
+        let meta = serde_json::json!({ "name": r.name, "credit": credit, "remoteId": r.id });
+        std::fs::write(tmp.join("scene.json"), meta.to_string()).map_err(err)?;
+        let _ = std::fs::remove_dir_all(&dest);
+        std::fs::rename(&tmp, &dest).map_err(err)
+    })();
+    if done.is_err() {
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+    done?;
+    read_scene(&dest).ok_or_else(|| "Scène illisible".into())
+}
+
+/// Search hits of this session, so that a download is asked by id and the URL never comes from the UI.
+fn hits() -> &'static std::sync::Mutex<std::collections::HashMap<String, RemoteScene>> {
+    static HITS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, RemoteScene>>> =
+        std::sync::OnceLock::new();
+    HITS.get_or_init(Default::default)
+}
+
+pub fn remember(scenes: &[RemoteScene]) {
+    if let Ok(mut h) = hits().lock() {
+        h.extend(scenes.iter().map(|s| (s.id.clone(), s.clone())));
+    }
+}
+
+fn agent() -> ureq::Agent {
+    // No redirect is followed: the allow-list is checked on the address asked for, it must be the one served.
+    ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(600)))
+        .max_redirects(0)
+        .user_agent("Myvibes/0.1 (desktop music player; background scenes)")
+        .build()
+        .into()
+}
 
 const MAX_BYTES: u64 = 300 * 1024 * 1024;
 
@@ -85,17 +235,19 @@ fn read_scene(folder: &Path) -> Option<Scene> {
     }
     let media = find(folder, "media", &[IMAGE_EXT, VIDEO_EXT].concat())?;
     let kind = if VIDEO_EXT.contains(&ext_of(&media)?.as_str()) { "video" } else { "image" };
-    let name = std::fs::read_to_string(folder.join("scene.json"))
+    let meta = std::fs::read_to_string(folder.join("scene.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v["name"].as_str().map(str::to_string))
-        .unwrap_or_else(|| id.clone());
+        .unwrap_or_default();
+    let name = meta["name"].as_str().map(str::to_string).unwrap_or_else(|| id.clone());
     Some(Scene {
         id,
         name,
         kind: kind.into(),
         path: media.display().to_string(),
         fallback_path: find(folder, "fallback", IMAGE_EXT).map(|p| p.display().to_string()),
+        credit: serde_json::from_value(meta["credit"].clone()).ok(),
+        remote_id: meta["remoteId"].as_str().map(str::to_string),
     })
 }
 
@@ -120,6 +272,47 @@ fn delete_in(dir: &Path, id: &str) -> Result<(), String> {
 
 fn scenes_dir(app: &AppHandle) -> std::path::PathBuf {
     app.state::<AppState>().data_dir.join("scenes")
+}
+
+/// The catalogue, with what is already on this computer marked as installed.
+#[tauri::command]
+pub async fn scenes_catalog(app: AppHandle) -> CmdResult<Vec<RemoteScene>> {
+    let dir = scenes_dir(&app);
+    Ok(catalog()
+        .iter()
+        .cloned()
+        .map(|mut s| {
+            s.installed = dir.join(s.id.replace(':', "-")).is_dir();
+            s
+        })
+        .collect())
+}
+
+/// Downloads a catalogue scene or a search hit, by id. Progress goes to `scenes://progress`.
+#[tauri::command]
+pub async fn scene_download(id: String, app: AppHandle) -> CmdResult<Scene> {
+    use tauri::Emitter;
+    let remote = catalog()
+        .iter()
+        .find(|s| s.id == id)
+        .cloned()
+        .or_else(|| hits().lock().ok().and_then(|h| h.get(&id).cloned()))
+        .ok_or("Scène introuvable : relancez la recherche.")?;
+    let dir = scenes_dir(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let agent = agent();
+        install_remote(&dir, &remote, &|url, dest| {
+            let video = dest.file_stem().is_some_and(|s| s == "media");
+            crate::downloads::tools::fetch_with(&agent, url, dest, Some(MAX_REMOTE_BYTES), &|done, total| {
+                if video {
+                    let _ = app.emit("scenes://progress", serde_json::json!({ "id": remote.id, "done": done, "total": total }));
+                }
+            })
+            .map(|_| ())
+        })
+    })
+    .await
+    .map_err(err)?
 }
 
 #[tauri::command]
@@ -205,6 +398,115 @@ mod tests {
         let b = add_in(&dir, &clip(&root, "b.webm"), Some("B")).unwrap();
         delete_in(&dir, &a.id).unwrap();
         assert_eq!(list_in(&dir), vec![b]);
+    }
+
+    fn remote(id: &str, video: &str) -> RemoteScene {
+        RemoteScene {
+            id: id.into(),
+            name: "Lac".into(),
+            category: None,
+            author: "Quelqu'un".into(),
+            license: "CC0".into(),
+            license_url: "https://creativecommons.org/publicdomain/zero/1.0/".into(),
+            page_url: "https://commons.wikimedia.org/wiki/File:X.webm".into(),
+            video_url: video.into(),
+            poster_url: "https://thumb.wikimedia.org/x.jpg".into(),
+            height: 1080,
+            size: 10,
+            duration: 12,
+            source: "Wikimedia Commons".into(),
+            installed: false,
+        }
+    }
+
+    #[test]
+    fn catalog_is_valid() {
+        let c = catalog();
+        assert!(c.len() >= 10, "{} scenes", c.len());
+        let mut ids: Vec<&str> = c.iter().map(|s| s.id.as_str()).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), c.len());
+        for s in c {
+            assert!(s.id.starts_with("commons:") && valid_id(&s.id.replace(':', "-")), "{}", s.id);
+            assert!(allowed_url(&s.video_url) && allowed_url(&s.poster_url), "{}", s.id);
+            assert!(
+                !s.license.is_empty()
+                    && !s.author.is_empty()
+                    && s.page_url.starts_with("https://commons.wikimedia.org/wiki/File:")
+            );
+            assert!(s.size > 0 && s.size <= MAX_REMOTE_BYTES, "{} is {} bytes", s.id, s.size);
+        }
+    }
+
+    #[test]
+    fn allow_list() {
+        for ok in
+            ["https://upload.wikimedia.org/a/b.webm", "https://thumb.wikimedia.org/x.jpg", "https://cdn.pixabay.com/video/1.mp4"]
+        {
+            assert!(allowed_url(ok), "{ok}");
+        }
+        for bad in [
+            "http://upload.wikimedia.org/a.webm",
+            "https://evil.example/x.webm",
+            "https://upload.wikimedia.org.evil.example/x.webm",
+            "https://user@upload.wikimedia.org/x.webm",
+            "https://upload.wikimedia.org:8080/x.webm",
+            "file:///C:/x.webm",
+            "",
+        ] {
+            assert!(!allowed_url(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn install_remote_writes_scene_and_credit() {
+        let dir = temp("remote").join("scenes");
+        let r = remote("commons:lac", "https://upload.wikimedia.org/a/Lac.webm");
+        let s = install_remote(&dir, &r, &|_, dest| std::fs::write(dest, b"data").map_err(err)).unwrap();
+        assert_eq!((s.id.as_str(), s.kind.as_str(), s.name.as_str()), ("commons-lac", "video", "Lac"));
+        assert_eq!(s.remote_id.as_deref(), Some("commons:lac"));
+        assert_eq!(s.credit.as_ref().map(|c| (c.source.as_str(), c.license.as_str())), Some(("Wikimedia Commons", "CC0")));
+        assert!(s.fallback_path.is_some());
+        assert_eq!(list_in(&dir), vec![s.clone()]);
+        // Asking again does not download again.
+        let again = install_remote(&dir, &r, &|_, _| panic!("downloaded twice")).unwrap();
+        assert_eq!(again, s);
+    }
+
+    #[test]
+    fn interrupted_download_leaves_nothing() {
+        let dir = temp("cut").join("scenes");
+        let r = remote("commons:lac", "https://upload.wikimedia.org/a/Lac.webm");
+        let cut = |_: &str, dest: &Path| -> Result<(), String> {
+            std::fs::write(dest.with_extension("part"), b"half").map_err(err)?;
+            Err("connexion coupée".into())
+        };
+        assert!(install_remote(&dir, &r, &cut).is_err());
+        assert!(list_in(&dir).is_empty());
+        assert_eq!(std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0), 0, "leftover folder");
+        assert!(install_remote(&dir, &r, &|_, dest| std::fs::write(dest, b"data").map_err(err)).is_ok());
+    }
+
+    #[test]
+    fn poster_failure_is_not_an_error() {
+        let dir = temp("poster").join("scenes");
+        let r = remote("pixabay:125", "https://cdn.pixabay.com/video/125_medium.mp4");
+        let s = install_remote(&dir, &r, &|url, dest| {
+            if url.ends_with(".jpg") { Err("404".into()) } else { std::fs::write(dest, b"data").map_err(err) }
+        })
+        .unwrap();
+        assert_eq!(s.id, "pixabay-125");
+        assert!(s.fallback_path.is_none());
+    }
+
+    #[test]
+    fn refuses_urls_outside_the_allow_list() {
+        let dir = temp("refuse").join("scenes");
+        let never = |_: &str, _: &Path| -> Result<(), String> { panic!("fetched a refused url") };
+        assert!(install_remote(&dir, &remote("commons:x", "https://evil.example/x.webm"), &never).is_err());
+        assert!(install_remote(&dir, &remote("commons:x", "https://upload.wikimedia.org/x.exe"), &never).is_err());
+        assert!(install_remote(&dir, &remote("../x", "https://upload.wikimedia.org/x.webm"), &never).is_err());
     }
 
     #[test]

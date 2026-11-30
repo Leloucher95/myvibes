@@ -6,6 +6,7 @@ mod lyrics;
 mod media_keys;
 mod paths;
 mod perf;
+mod scene_search;
 mod scenes;
 mod themes;
 
@@ -270,6 +271,10 @@ pub fn run() {
             lyrics::lyrics_choose,
             perf::perf_sample,
             scenes::scenes_list,
+            scenes::scenes_catalog,
+            scenes::scene_download,
+            scene_search::scene_search,
+            scene_search::scene_key_status,
             scenes::scene_add,
             scenes::scene_set_fallback,
             scenes::scene_delete,

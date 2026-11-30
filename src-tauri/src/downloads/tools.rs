@@ -152,8 +152,26 @@ fn agent() -> ureq::Agent {
 
 /// Downloads `url` to `dest`, returning the SHA-256 of what was written.
 fn fetch(url: &str, dest: &Path, progress: &dyn Fn(u64, u64)) -> Result<String, String> {
-    let mut resp = agent().get(url).call().map_err(|e| format!("{url} : {e}"))?;
+    fetch_with(&agent(), url, dest, None, progress)
+}
+
+/// Same, with the caller's agent and an optional size limit (announced or received: the download stops).
+pub(crate) fn fetch_with(
+    agent: &ureq::Agent,
+    url: &str,
+    dest: &Path,
+    max_bytes: Option<u64>,
+    progress: &dyn Fn(u64, u64),
+) -> Result<String, String> {
+    let too_big = |n: u64| max_bytes.is_some_and(|m| n > m);
+    let mut resp = agent.get(url).call().map_err(|e| format!("{url} : {e}"))?;
+    if resp.status() != 200 {
+        return Err(format!("{url} : réponse {} du serveur", resp.status()));
+    }
     let total = resp.body().content_length().unwrap_or(0);
+    if too_big(total) {
+        return Err("Fichier trop volumineux pour un arrière-plan.".into());
+    }
     let mut reader = resp.body_mut().as_reader();
     let tmp = dest.with_extension("part");
     let mut file = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
@@ -168,6 +186,11 @@ fn fetch(url: &str, dest: &Path, progress: &dyn Fn(u64, u64)) -> Result<String, 
         hasher.update(&buf[..n]);
         file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
         done += n as u64;
+        if too_big(done) {
+            drop(file);
+            let _ = std::fs::remove_file(&tmp);
+            return Err("Fichier trop volumineux pour un arrière-plan.".into());
+        }
         progress(done, total);
     }
     drop(file);
