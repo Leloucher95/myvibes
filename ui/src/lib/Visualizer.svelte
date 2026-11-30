@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ps } from "./player.svelte";
-  import { look, fxNow } from "./appearance.svelte";
+  import { look, fxNow, currentLook } from "./appearance.svelte";
   import { watchAnalysis, type Frame } from "./viz/analysis";
   import { draw, newState } from "./viz/draw";
   import { ease, resample } from "./viz/math";
-  import { DETAIL, effectiveViz, type VizStyle } from "./viz/settings";
+  import { DETAIL, effectiveViz, shownStyle, type VizStyle } from "./viz/settings";
   import { setViz, viz } from "./viz/store.svelte";
   import Button from "./ui/Button.svelte";
 
@@ -15,7 +15,7 @@
 
   let canvas = $state<HTMLCanvasElement>();
   let reducedMotion = $state(false);
-  const eff = $derived(effectiveViz({ ...viz.settings, style: style ?? viz.settings.style }, { profile: look.profile, animate: fxNow().animate, reducedMotion }));
+  const eff = $derived(effectiveViz({ ...viz.settings, style: style ?? shownStyle(viz.settings, currentLook().visualizer) }, { profile: look.profile, animate: fxNow().animate, reducedMotion }));
 
   let frame: Frame | null = null;
   let st = newState();
@@ -86,9 +86,9 @@
 
   // A change of style starts from a clean state (no particles or peaks left from the previous one).
   // (a primitive: `eff` is a new object each time any setting changes)
-  const shownStyle = $derived(eff.style);
+  const drawnStyle = $derived(eff.style);
   $effect(() => {
-    void shownStyle;
+    void drawnStyle;
     st = newState();
   });
 

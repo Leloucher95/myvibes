@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
 import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
+import { applyLook, resolveLook } from "./universe";
 
 export interface Background { type: "generated" | "image" | "video"; src: string; fallback?: string | null; tint?: string | null }
-export interface Theme { id: string; name: string; version: number; tokens: Record<string, string>; background: Background }
+export interface Theme { id: string; name: string; version: number; tokens: Record<string, string>; background: Background; look?: Record<string, string> }
 export interface ThemeEntry extends Theme { builtin: boolean; backgroundPath: string | null; fallbackPath: string | null }
 
 export const themesApi = {
@@ -59,6 +61,9 @@ export const fxNow = () => effectiveFx(look.profile, look.degrade, look.fx);
 
 export const active = () => look.themes.find((t) => t.id === look.activeId) ?? null;
 
+/** The active theme's universe (material, player, mini-player, visualizer, layouts). */
+export const currentLook = () => resolveLook(active()?.look);
+
 /** Writes the theme's tokens on :root. Only known keys are written; values were validated in Rust. */
 export function applyTokens(tokens: Record<string, string>) {
   const root = document.documentElement.style;
@@ -77,7 +82,12 @@ export async function setTheme(id: string, persist = true) {
   look.activeId = id;
   const t = active();
   applyTokens(t?.tokens ?? {});
-  if (persist) await setSetting("theme.active", id);
+  applyLook(currentLook());
+  if (persist) {
+    await setSetting("theme.active", id);
+    // The mini-player lives in another window: it reloads the theme when told.
+    emit("appearance://changed").catch(() => {});
+  }
 }
 
 export async function setProfile(choice: Profile | "auto") {
@@ -135,19 +145,24 @@ export function detectProfile(): Profile {
   return "immersif";
 }
 
-export async function initAppearance() {
+/** Reads the themes and the saved choice (all the mini-player window needs of the appearance). */
+export async function loadTheme() {
   try {
     look.themes = await themesApi.list();
   } catch (e) {
     toast(`Thèmes : ${e}`, "error");
   }
+  const id = (await getSetting("theme.active")) ?? "live-wallpaper";
+  await setTheme(look.themes.some((t) => t.id === id) ? id : "", false);
+}
+
+export async function initAppearance() {
   const choice = ((await getSetting("perf.profile")) ?? "auto") as Profile | "auto";
   look.profileChoice = choice;
   look.profile = choice === "auto" ? detectProfile() : choice;
   look.fx = parseFx(await getSetting("fx.toggles"));
   applyProfile();
-  const id = (await getSetting("theme.active")) ?? "live-wallpaper";
-  await setTheme(look.themes.some((t) => t.id === id) ? id : "", false);
+  await loadTheme();
 }
 
 export const backgroundUrl = (t: ThemeEntry | null) => fileSrc(t?.backgroundPath);

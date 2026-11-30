@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import TitleBar from "./lib/TitleBar.svelte";
   import Sidebar from "./lib/Sidebar.svelte";
   import PlayerBar from "./lib/PlayerBar.svelte";
@@ -18,8 +18,9 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { initAppearance } from "./lib/appearance.svelte";
-  import { initLayout } from "./lib/layout.svelte";
+  import { currentLook, initAppearance } from "./lib/appearance.svelte";
+  import { initLayout, layoutState, selectLayout } from "./lib/layout.svelte";
+  import { LAYOUT_NAMES } from "./lib/universe";
 
   let paletteOpen = $state(false);
 
@@ -61,6 +62,15 @@
     initLibrary();
     initDownloads();
     appInfo().then((i) => initUpdates(i.portable));
+  });
+
+  // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
+  $effect(() => {
+    const key = currentLook().layout;
+    if (!layoutState.loaded || layoutState.chosen || !key) return;
+    untrack(() => {
+      if (!layoutState.editing && layoutState.activeName !== LAYOUT_NAMES[key]) selectLayout(LAYOUT_NAMES[key], false);
+    });
   });
 </script>
 
@@ -108,6 +118,7 @@
     border-top-left-radius: var(--radius-l);
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
+    background-image: var(--panel-overlay);
     backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }

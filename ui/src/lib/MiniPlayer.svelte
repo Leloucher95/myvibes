@@ -54,4 +54,16 @@
   .ctrl { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); }
   .side { display: flex; flex-direction: column; align-self: stretch; justify-content: space-between; }
   .progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c-accent); }
+
+  /* Universes (look.mini). The window is opaque: "glass" keeps the lit edge, not the transparency. */
+  :global(html[data-mini="glass"]) .mini { background: var(--c-surface-2); box-shadow: var(--edge); }
+  :global(html[data-mini="holo"]) .mini { background-color: var(--c-bg); background-image: var(--panel-overlay); box-shadow: var(--edge); }
+  :global(html[data-mini="holo"]) .progress { box-shadow: 0 0 var(--space-2) var(--c-accent); }
+  :global(html[data-mini="holo"]) .t, :global(html[data-mini="modular"]) .t, :global(html[data-mini="analog"]) .t { font-family: var(--font-display); }
+  :global(html[data-mini="modular"]) .mini { background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-border); }
+  :global(html[data-mini="modular"]) .body { padding: var(--space-2); border-radius: var(--radius-s); background: var(--c-surface); box-shadow: var(--edge); }
+  :global(html[data-mini="modular"]) .progress, :global(html[data-mini="analog"]) .progress { height: var(--space-1); }
+  :global(html[data-mini="analog"]) .mini { background-color: var(--c-surface-2); background-image: var(--panel-overlay); box-shadow: var(--edge); }
+  :global(html[data-mini="dark"]) .mini { background: var(--c-bg); }
+  :global(html[data-mini="dark"]) .progress { height: 2px; }
 </style>

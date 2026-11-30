@@ -4,6 +4,7 @@
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
   import { setSetting } from "./api";
+  import { currentLook } from "./appearance.svelte";
   import { CATEGORIES, creditLine, inCategory, localId, posterOf, sizeLine, type RemoteScene } from "./sceneLib";
   import { sceneState, setScene, refreshScenes, scenesApi, downloadScene } from "./scene.svelte";
   import { toast } from "./toast.svelte";
@@ -25,6 +26,7 @@
 
   const shown = $derived(inCategory(catalog, category));
   const label = $derived(CATEGORIES.find((c) => c.id === category)?.label ?? "");
+  const themeCat = $derived(CATEGORIES.find((c) => c.id === currentLook().scene));
   const credited = $derived(sceneState.scenes.filter((s) => s.credit));
   const progress = $derived(sceneState.downloads);
   const isCurrent = (r: RemoteScene) => sceneState.choice.kind === "file" && sceneState.choice.sceneId === localId(r.id);
@@ -152,6 +154,9 @@
       <button class="cat" aria-pressed={category === c.id} onclick={() => (category = c.id)}>{c.label}</button>
     {/each}
   </div>
+  {#if themeCat && category !== themeCat.id}
+    <p class="dim small">Dans l'esprit du thème actuel : <button class="link" onclick={() => (category = themeCat.id)}>{themeCat.label}</button></p>
+  {/if}
 
   {#if shown.length}
     <ul class="cards">

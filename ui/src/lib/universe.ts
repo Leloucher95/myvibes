@@ -1,0 +1,64 @@
+import type { ZoneLayout } from "./immersive.svelte";
+import { CATEGORIES } from "./sceneLib";
+import { STYLES, type VizStyle } from "./viz/settings";
+
+// Mirror of `themes::LOOK` in Rust: what a theme may choose for its universe. Words only; a theme
+// brings no CSS and no script, it picks among what Myvibes provides.
+const MATERIALS = ["flat", "glass", "holo", "neon", "paper", "analog", "oled"] as const;
+const PLAYERS = ["bar", "floating", "deck"] as const;
+const MINIS = ["clean", "glass", "holo", "modular", "analog", "dark"] as const;
+const IMMERSIVES = ["three", "player-lyrics", "player-only", "library-player"] as const;
+
+/** Home layout presets a theme can suggest (names of `layout.svelte.ts` PRESETS). */
+export const LAYOUT_NAMES = { equilibre: "Équilibré", lecteur: "Lecteur", bibliotheque: "Bibliothèque", minimal: "Minimal" } as const;
+
+export interface Look {
+  material: (typeof MATERIALS)[number];
+  player: (typeof PLAYERS)[number];
+  mini: (typeof MINIS)[number];
+  visualizer: VizStyle | null;
+  layout: keyof typeof LAYOUT_NAMES | null;
+  immersive: (typeof IMMERSIVES)[number];
+  scene: string | null;
+}
+
+const pick = <T extends string, D extends T | null>(v: string | undefined, list: readonly T[], fallback: D): T | D => (list.includes(v as T) ? (v as T) : fallback);
+
+/** The look of a theme, with a default for whatever it leaves out or this version does not know. */
+export function resolveLook(raw: Record<string, string> | undefined | null): Look {
+  const r = raw ?? {};
+  return {
+    material: pick(r.material, MATERIALS, "flat"),
+    player: pick(r.player, PLAYERS, "bar"),
+    mini: pick(r.mini, MINIS, "clean"),
+    visualizer: pick(r.visualizer, STYLES.map((s) => s.id), null),
+    layout: pick(r.layout, Object.keys(LAYOUT_NAMES) as (keyof typeof LAYOUT_NAMES)[], null),
+    immersive: pick(r.immersive, IMMERSIVES, "three"),
+    scene: pick(r.scene, CATEGORIES.map((c) => c.id as string), null),
+  };
+}
+
+/** Writes the look on the root element; `tokens/materials.css` and the component variants read it. */
+export function applyLook(l: Look, el: { setAttribute(k: string, v: string): void; removeAttribute(k: string): void } = document.documentElement) {
+  for (const [name, value, fallback] of [["material", l.material, "flat"], ["player", l.player, "bar"], ["mini", l.mini, "clean"]]) {
+    if (value === fallback) el.removeAttribute(`data-${name}`);
+    else el.setAttribute(`data-${name}`, value);
+  }
+}
+
+/** Zones of the immersive mode a theme starts with (the user can still show, hide and resize them). */
+export function immersiveLayout(kind: Look["immersive"]): ZoneLayout {
+  return {
+    left: { visible: kind === "three" || kind === "library-player", width: 320 },
+    right: { visible: kind === "three" || kind === "player-lyrics", width: 380 },
+  };
+}
+
+const MATERIAL_LABEL: Record<Look["material"], string> = { flat: "unis", glass: "en verre", holo: "holographiques", neon: "à liseré lumineux", paper: "sobres, sans relief", analog: "façon appareil Hi-Fi", oled: "noir profond" };
+const PLAYER_LABEL: Record<Look["player"], string> = { bar: "en barre", floating: "flottant", deck: "façon platine" };
+
+/** One sentence saying what the theme's universe is made of. */
+export function describeLook(l: Look): string {
+  const viz = STYLES.find((s) => s.id === l.visualizer)?.label;
+  return [`panneaux ${MATERIAL_LABEL[l.material]}`, `lecteur ${PLAYER_LABEL[l.player]}`, viz ? `visualiseur « ${viz} »` : ""].filter(Boolean).join(", ");
+}

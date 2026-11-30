@@ -52,6 +52,10 @@ export function resolve(items: Placement[], movedId: WidgetId): Placement[] {
 }
 
 export const layoutState = $state({
+  /** The saved choice was read. */
+  loaded: false,
+  /** The user picked a layout: a theme's suggestion no longer applies. */
+  chosen: false,
   custom: [] as Layout[],
   activeName: "Équilibré",
   editing: false,
@@ -68,12 +72,15 @@ export async function initLayout() {
   } catch {
     layoutState.custom = [];
   }
-  const name = (await getSetting("layout.active")) ?? "Équilibré";
-  selectLayout(name, false);
+  const saved = await getSetting("layout.active");
+  layoutState.chosen = !!saved;
+  selectLayout(saved || "Équilibré", false);
+  layoutState.loaded = true;
 }
 
 export function selectLayout(name: string, persist = true) {
   const l = allLayouts().find((x) => x.name === name) ?? PRESETS[0];
+  if (persist) layoutState.chosen = true;
   layoutState.activeName = l.name;
   layoutState.current = all(structuredClone(l.items));
   layoutState.undo = [];
@@ -110,7 +117,14 @@ export async function saveLayout(name: string) {
   else layoutState.custom.push({ name, items });
   await setSetting("layout.custom", JSON.stringify(layoutState.custom));
   layoutState.activeName = name;
+  layoutState.chosen = true;
   await setSetting("layout.active", name);
+}
+
+/** Forgets the user's pick: the layout the active theme suggests applies again (see App.svelte). */
+export function followThemeLayout() {
+  layoutState.chosen = false;
+  return setSetting("layout.active", "");
 }
 
 export async function deleteLayout(name: string) {

@@ -48,10 +48,12 @@ export interface VizSettings {
   colorB: string;
   /** Animate even though Windows asks for reduced motion (the user's explicit choice). */
   force: boolean;
+  /** Use the style the active theme suggests; switched off as soon as the user picks a style. */
+  followTheme: boolean;
 }
 
 // The two colours are the user's own setting (mode « Deux couleurs »), not a component style.
-export const DEFAULT_VIZ: VizSettings = { style: "bars", intensity: 1, speed: 1, size: 1, reactivity: 0.6, detail: "medium", colors: "theme", colorA: "#8b6cff", colorB: "#3ddc97", force: false };
+export const DEFAULT_VIZ: VizSettings = { style: "bars", intensity: 1, speed: 1, size: 1, reactivity: 0.6, detail: "medium", colors: "theme", colorA: "#8b6cff", colorB: "#3ddc97", force: false, followTheme: true };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const oneOf = <T extends string>(v: unknown, list: readonly { id: T }[], d: T) => (list.some((x) => x.id === v) ? (v as T) : d);
@@ -78,8 +80,13 @@ export function parseViz(raw: string | null): VizSettings {
     colorA: hex(v.colorA, d.colorA),
     colorB: hex(v.colorB, d.colorB),
     force: v.force === true,
+    // Settings saved before themes could suggest a style carry the user's own choice: it stays.
+    followTheme: typeof v.followTheme === "boolean" ? v.followTheme : !("style" in v),
   };
 }
+
+/** The style to draw: the theme's suggestion while the user follows it, else the user's own. */
+export const shownStyle = (s: VizSettings, themeStyle: VizStyle | null): VizStyle => (s.followTheme && themeStyle ? themeStyle : s.style);
 
 /**
  * What is really drawn: reduced motion pauses (unless the user chose to animate anyway); with animations off (Économie profile, automatic

@@ -23,6 +23,7 @@
     border-top-left-radius: var(--radius-l);
     margin-left: var(--space-2);
     min-height: 0;
+    background-image: var(--panel-overlay);
     backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }

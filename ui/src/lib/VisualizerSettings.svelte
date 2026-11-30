@@ -5,7 +5,7 @@
   import Select from "./ui/Select.svelte";
   import Help from "./ui/Help.svelte";
   import Visualizer from "./Visualizer.svelte";
-  import { fxNow, look, PROFILES } from "./appearance.svelte";
+  import { currentLook, fxNow, look, PROFILES } from "./appearance.svelte";
   import type { HelpId } from "./help/texts";
   import { COLOR_MODES, DEFAULT_VIZ, DETAILS, STYLES, type VizSettings } from "./viz/settings";
   import { setViz, viz } from "./viz/store.svelte";
@@ -23,6 +23,7 @@
 
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
   const animate = $derived(fxNow().animate);
+  const themeStyle = $derived(currentLook().visualizer);
   const profile = $derived(PROFILES.find((p) => p.id === look.profile)?.label ?? "");
   const options = <T extends string>(list: readonly { id: T; label: string }[]) => list.map((x) => ({ value: x.id, label: x.label }));
 </script>
@@ -41,7 +42,12 @@
 
   <div class="fields">
     <div class="name"><label for="viz-style">Style</label><Help id="viz.style" /></div>
-    <Select id="viz-style" value={s.style} options={options(STYLES)} onchange={(v) => setViz({ style: v as VizSettings["style"] })} />
+    <Select
+      id="viz-style"
+      value={s.followTheme ? "theme" : s.style}
+      options={[{ value: "theme", label: `Celui du thème${themeStyle ? ` (${STYLES.find((x) => x.id === themeStyle)?.label})` : ""}` }, ...options(STYLES)]}
+      onchange={(v) => setViz(v === "theme" ? { followTheme: true } : { style: v as VizSettings["style"], followTheme: false })}
+    />
 
     {#each RANGES as r (r.key)}
       <div class="name"><label for="viz-{r.key}">{r.label}</label><Help id={r.help} /></div>
