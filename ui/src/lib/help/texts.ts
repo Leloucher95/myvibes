@@ -109,6 +109,48 @@ export const HELP = {
     intermediate: "Un décalage vient souvent d'une version différente du morceau : intro plus longue, version radio, vidéo avec une scène d'ouverture. Si l'écart change au fil du titre, ce ne sont pas les bonnes paroles : utilisez « Pas les bonnes paroles ? ».",
     advanced: "Valeur en secondes, de −10 à +10 par pas de 0,1 s, ajoutée à l'horodatage de chaque ligne ; positive = paroles plus tard. Enregistrée par couple artiste + titre, sans modifier le fichier audio ni le fichier .lrc. Sans effet sur des paroles non synchronisées.",
   },
+  "eq.preamp": {
+    title: "Préamplification",
+    short: "Le niveau général du son avant l'égaliseur.",
+    beginner: "Si vous montez des bandes, baissez le préampli d'autant : cela évite que le son sature et grésille. À 0 dB, il ne change rien. Pour écouter plus fort, utilisez plutôt le volume.",
+    intermediate: "Renforcer une bande ajoute du niveau. Quand le total dépasse le maximum, les crêtes sont coupées et le son devient dur. Les préréglages fournis baissent le préampli de la valeur de leur plus forte hausse. Un message vous prévient quand il y a un risque.",
+    advanced: "Gain de −24 à +12 dB appliqué avant les filtres. La marge conseillée vaut l'opposé de la plus forte hausse (bandes, basses ou aigus). En sortie, un plafond dur écrête à pleine échelle : il empêche le repliement, pas la distorsion d'écrêtage.",
+  },
+  "eq.bass": {
+    title: "Basses",
+    short: "Renforce ou atténue l'ensemble des graves.",
+    beginner: "Vers la droite, les basses et la grosse caisse prennent de l'ampleur. Vers la gauche, le son devient plus léger. Sur de petites enceintes, une forte hausse fait surtout saturer.",
+    intermediate: "Ce réglage agit d'un bloc sur tous les graves, alors que les bandes de gauche de l'égaliseur les corrigent une à une. Les deux s'additionnent. De petites enceintes ne peuvent pas reproduire les graves très profonds : les pousser ne fait que consommer de la marge.",
+    advanced: "Filtre en plateau bas (low shelf) à 100 Hz, pente douce, de −15 à +15 dB, placé avant les bandes. En dessous de 0,05 dB d'écart, il est retiré de la chaîne.",
+  },
+  "eq.treble": {
+    title: "Aigus",
+    short: "Renforce ou atténue l'ensemble des aigus.",
+    beginner: "Vers la droite, le son gagne en clarté et en brillance. Trop haut, les « s » sifflent et l'écoute fatigue. Vers la gauche, le son devient plus doux, plus feutré.",
+    intermediate: "Utile pour redonner de la clarté à un casque sourd, ou pour adoucir un enregistrement agressif. Ce réglage agit d'un bloc sur tous les aigus et s'ajoute aux bandes de droite. Une hausse fait aussi ressortir le souffle des vieux enregistrements.",
+    advanced: "Filtre en plateau haut (high shelf) à 8 kHz, pente douce, de −15 à +15 dB, placé avant les bandes. En dessous de 0,05 dB d'écart, il est retiré de la chaîne.",
+  },
+  "eq.bands": {
+    title: "Bandes de l'égaliseur",
+    short: "Chaque curseur renforce ou atténue une zone du son, des graves (à gauche) aux aigus (à droite).",
+    beginner: "Montez un curseur pour entendre davantage cette zone, baissez-le pour l'atténuer. Survolez une bande : sa description s'affiche sous l'égaliseur. Procédez par petites touches et comparez avec le bouton « Comparer ».",
+    intermediate: "Baisser ce qui gêne donne souvent un meilleur résultat que monter ce qui manque, et ne risque pas de saturer. Dix bandes permettent un réglage fin ; cinq bandes, plus larges, un réglage rapide. Changer le nombre de bandes remet les curseurs à zéro.",
+    advanced: "Filtres en cloche (peaking) de −15 à +15 dB. Dix bandes : 31 Hz à 16 kHz par octave, Q = 1,1. Cinq bandes : 60, 250 Hz, 1, 4 et 12 kHz, Q = 0,7. Une bande à moins de 0,05 dB de zéro est retirée de la chaîne. Désactivé, l'égaliseur laisse passer le signal à l'identique.",
+  },
+  "eq.compare": {
+    title: "Comparer sans égaliseur",
+    short: "Fait entendre le son d'origine, sans toucher à vos réglages.",
+    beginner: "Appuyez pour entendre la musique sans l'égaliseur, appuyez de nouveau pour revenir à vos réglages. C'est le moyen le plus sûr de savoir si une correction améliore vraiment le son.",
+    intermediate: "Un son plus fort paraît presque toujours meilleur : si votre réglage augmente le niveau, baissez le préampli pour comparer à volume proche. La comparaison s'arrête d'elle-même quand vous quittez cet écran.",
+    advanced: "Contournement exact : pendant la comparaison, les échantillons traversent l'égaliseur sans aucune modification, préampli compris. L'état n'est pas enregistré et les réglages ne sont pas modifiés.",
+  },
+  "eq.presets": {
+    title: "Préréglages",
+    short: "Des courbes prêtes à l'emploi, et les vôtres.",
+    beginner: "Choisissez un préréglage pour l'appliquer d'un coup, puis ajustez à votre goût. Aucune courbe n'est la meilleure pour tout le monde : fiez-vous à vos oreilles. « Remettre à plat » annule tout.",
+    intermediate: "Les préréglages fournis sont des points de départ par style de musique. Pour garder vos propres réglages, donnez-leur un nom et enregistrez-les : ils apparaissent ensuite dans la liste, précédés d'une étoile, et se suppriment d'un clic.",
+    advanced: "Les préréglages fournis sont définis sur dix bandes et recalculés par interpolation sur cinq ; ils remettent basses et aigus à zéro et règlent le préampli à l'opposé de leur plus forte hausse. Un préréglage personnel mémorise tout : bandes, basses, aigus, préampli et nombre de bandes.",
+  },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;

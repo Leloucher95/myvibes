@@ -42,7 +42,7 @@
   import { initViz } from "./lib/viz/store.svelte";
   import { initHelp } from "./lib/help/store.svelte";
   import { initWindowState } from "./lib/windowState.svelte";
-  import { appInfo } from "./lib/api";
+  import { appInfo, player } from "./lib/api";
 
   onMount(() => {
     initWindowState();
@@ -51,6 +51,8 @@
     initCombos();
     initViz();
     initHelp();
+    // A WebView reload must not leave the equalizer bypassed by an unfinished comparison.
+    player({ type: "eqBypass", on: false });
     initImmersive();
     initLayout();
     initPlayer();
