@@ -38,6 +38,7 @@
 
   --blur: 0px;
   --surface-opacity: 1;
+  --panel-overlay: none; /* faint texture a material may lay over panels (tokens/materials.css) */
   --glass: 0; /* 0 = flat panels; 1 = glass: lit edges, richer colour behind the panels */
   --motion-speed: 1;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.35);

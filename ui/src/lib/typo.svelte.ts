@@ -1,3 +1,4 @@
+import { emit } from "@tauri-apps/api/event";
 import { getSetting, setSetting } from "./api";
 import { CANDIDATES, DEFAULT_TYPO, TYPO_VARS, fontAvailable, parseTypo, typoVars, type TypoSettings } from "./typo";
 
@@ -35,7 +36,10 @@ export function detectFonts() {
 export async function setTypo(patch: Partial<TypoSettings>, store = true) {
   typo.settings = parseTypo(JSON.stringify({ ...typo.settings, ...patch }));
   apply();
-  if (store) await setSetting("typo.settings", JSON.stringify(typo.settings));
+  if (store) {
+    await setSetting("typo.settings", JSON.stringify(typo.settings));
+    emit("appearance://changed").catch(() => {});
+  }
 }
 
 /** Adds a font typed by the user to the lists, only if it is installed here. */

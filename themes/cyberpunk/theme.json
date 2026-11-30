@@ -24,5 +24,14 @@
     "type": "generated",
     "src": "grid",
     "tint": "#05d9e8"
+  },
+  "look": {
+    "material": "holo",
+    "player": "floating",
+    "mini": "holo",
+    "visualizer": "holo",
+    "layout": "lecteur",
+    "immersive": "three",
+    "scene": "cyberpunk"
   }
 }

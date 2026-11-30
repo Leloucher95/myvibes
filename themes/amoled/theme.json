@@ -20,5 +20,14 @@
   "background": {
     "type": "generated",
     "src": "none"
+  },
+  "look": {
+    "material": "oled",
+    "player": "bar",
+    "mini": "dark",
+    "visualizer": "minimal",
+    "layout": "minimal",
+    "immersive": "player-lyrics",
+    "scene": "amoled"
   }
 }

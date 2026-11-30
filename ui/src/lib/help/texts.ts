@@ -21,7 +21,7 @@ export const HELP = {
   "viz.style": {
     title: "Style du visualiseur",
     short: "La forme du dessin qui bouge avec la musique.",
-    beginner: "Choisissez l'apparence qui vous plaît : des barres, une onde, un cercle, une aiguille… Tous montrent la même musique, seul le dessin change. Si l'ordinateur ralentit, préférez « Minimaliste » ou « Barres ».",
+    beginner: "Choisissez l'apparence qui vous plaît : des barres, une onde, un cercle, une aiguille… Tous montrent la même musique, seul le dessin change. Si l'ordinateur ralentit, préférez « Minimaliste » ou « Barres ». « Celui du thème » laisse chaque thème montrer le dessin qui lui va.",
     intermediate: "Barres, Spectre et Holographique montrent la répartition des graves aux aigus. Onde audio montre la forme du son. Vumètre montre le volume. Cercle et Particules réagissent surtout aux basses. Particules et Holographique dessinent davantage d'éléments : ils demandent un peu plus à la carte graphique.",
     advanced: "Tous les styles lisent la même mesure envoyée par le moteur audio environ 30 fois par seconde : 48 bandes logarithmiques de 30 Hz à 16 kHz (FFT de 2048 échantillons, fenêtre de Hann), 128 points de forme d'onde, niveaux RMS et crête sur une échelle de −60 à 0 dB. Rien n'est simulé : en pause, le dessin s'arrête. Rendu en canvas 2D.",
   },

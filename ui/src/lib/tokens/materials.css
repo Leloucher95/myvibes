@@ -1,0 +1,38 @@
+/* Materials: a theme names one (`look.material`, validated in Rust) and gets these derived tokens.
+   Nothing here is a component style: panels, buttons and menus keep reading --edge and
+   --panel-overlay. The default material is "flat"; "glass" is driven by the --glass token alone.
+   Overlays stay very light (5 % at most) so that text contrast is not affected. */
+
+/* Holographic: a thin lit outline in the accent colour and faint scan lines. */
+html[data-material="holo"] {
+  --edge:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 34%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--c-accent) 65%, transparent),
+    0 0 24px -12px var(--c-accent);
+  --panel-overlay: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--c-accent) 5%, transparent) 0 1px, transparent 1px 4px);
+}
+
+/* Neon: a brighter, tighter outline; no overlay. */
+html[data-material="neon"] {
+  --edge:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 55%, transparent),
+    0 0 16px -8px var(--c-accent);
+}
+
+/* Paper: no relief at all, a hairline is enough. */
+html[data-material="paper"] {
+  --edge: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 8%, transparent);
+}
+
+/* Analog: a bevelled faceplate (light on top, dark underneath) with a brushed grain. */
+html[data-material="analog"] {
+  --edge:
+    inset 0 1px 0 color-mix(in srgb, var(--c-text) 24%, transparent),
+    inset 0 -2px 0 color-mix(in srgb, var(--c-bg) 70%, transparent);
+  --panel-overlay: repeating-linear-gradient(90deg, color-mix(in srgb, var(--c-text) 3%, transparent) 0 1px, transparent 1px 3px);
+}
+
+/* OLED: pure black stays black; one hairline separates the surfaces. */
+html[data-material="oled"] {
+  --edge: inset 0 0 0 1px var(--c-border);
+}

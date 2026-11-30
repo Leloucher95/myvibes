@@ -18,11 +18,22 @@
     "radius-s": "8px",
     "radius-m": "12px",
     "radius-l": "18px",
-    "surface-opacity": "0.9"
+    "surface-opacity": "0.62",
+    "blur": "14px",
+    "glass": "0.35"
   },
   "background": {
     "type": "generated",
     "src": "particles",
     "tint": "#c7e8a0"
+  },
+  "look": {
+    "material": "glass",
+    "player": "floating",
+    "mini": "glass",
+    "visualizer": "wave",
+    "layout": "equilibre",
+    "immersive": "player-lyrics",
+    "scene": "forets"
   }
 }

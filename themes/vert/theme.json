@@ -1,0 +1,43 @@
+{
+  "id": "vert",
+  "name": "Vert (style Apple)",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#0b130f",
+    "c-surface": "#1c2721",
+    "c-surface-2": "#27352d",
+    "c-border": "#4b5f53",
+    "c-text": "#f3f8f4",
+    "c-text-dim": "#c3d1c7",
+    "c-accent": "#34c759",
+    "c-accent-text": "#04210e",
+    "c-focus": "#8fe7ab",
+    "c-danger": "#ff6961",
+    "c-success": "#30d158",
+    "c-warning": "#ffd60a",
+    "surface-opacity": "0.44",
+    "blur": "36px",
+    "glass": "0.9",
+    "radius-s": "10px",
+    "radius-m": "18px",
+    "radius-l": "28px",
+    "motion-speed": "1",
+    "font-ui": "Segoe UI Variable Text, Segoe UI, sans-serif",
+    "font-display": "Segoe UI Variable Display, Segoe UI, sans-serif",
+    "shadow": "0 12px 40px rgb(0 0 0 / 0.35)"
+  },
+  "background": {
+    "type": "generated",
+    "src": "aurora",
+    "tint": "#30d158"
+  },
+  "look": {
+    "material": "glass",
+    "player": "floating",
+    "mini": "glass",
+    "visualizer": "wave",
+    "layout": "equilibre",
+    "immersive": "three",
+    "scene": "forets"
+  }
+}

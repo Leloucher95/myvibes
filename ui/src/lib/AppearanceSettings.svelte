@@ -7,10 +7,14 @@
   import Help from "./ui/Help.svelte";
   import Modal from "./ui/Modal.svelte";
   import {
-    look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active,
+    look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active, currentLook,
     PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry,
   } from "./appearance.svelte";
   import { toast } from "./toast.svelte";
+  import { describeLook } from "./universe";
+  import { followThemeLayout } from "./layout.svelte";
+  import { resetLayout } from "./immersive.svelte";
+  import { setViz } from "./viz/store.svelte";
 
   const COLOR_KEYS: [string, string][] = [
     ["c-bg", "Fond"], ["c-surface", "Panneaux"], ["c-surface-2", "Panneaux (survol)"], ["c-border", "Bordures"],
@@ -47,6 +51,7 @@
       version: 1,
       tokens: { ...(src?.tokens ?? {}) },
       background: { ...(src?.background ?? { type: "generated", src: "none" }) },
+      look: { ...(src?.look ?? {}) }, // a copy keeps the universe of its model
     });
     if (duplicate || !t || t.builtin) {
       copy.id = `${copy.id}-perso-${Date.now().toString(36).slice(-4)}`;
@@ -55,6 +60,12 @@
     editing = copy;
     editingFrom = src;
     look.previewing = true;
+  }
+
+  // Home layout, immersive zones and visualizer style go back to what each theme suggests.
+  async function followTheme() {
+    await Promise.all([followThemeLayout(), resetLayout(), setViz({ followTheme: true })]);
+    toast("L'accueil, les zones du mode immersif et le visualiseur suivent de nouveau le thème.", "success");
   }
 
   // Live preview while editing; the saved theme comes back on cancel.
@@ -157,6 +168,10 @@
   <div class="row">
     <Button onclick={() => startEdit(null, true)}><Pencil size={14} /> Créer un thème à partir de l'actuel</Button>
     <Button variant="ghost" onclick={doImport}><Upload size={14} /> Importer</Button>
+  </div>
+  <p class="dim">Univers de ce thème : {describeLook(currentLook())}. Votre disposition et votre style de visualiseur restent les vôtres dès que vous les changez.</p>
+  <div class="row">
+    <Button variant="ghost" onclick={followTheme}><RotateCcw size={14} /> Laisser le thème choisir la disposition et le visualiseur</Button>
   </div>
 
   <div class="withhelp"><h3>Profil de performance</h3><Help id="perf.profile" /></div>

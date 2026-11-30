@@ -18,8 +18,9 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { initAppearance } from "./lib/appearance.svelte";
-  import { initLayout } from "./lib/layout.svelte";
+  import { currentLook, initAppearance } from "./lib/appearance.svelte";
+  import { initLayout, suggestLayout } from "./lib/layout.svelte";
+  import { layoutName } from "./lib/universe";
 
   let paletteOpen = $state(false);
 
@@ -62,6 +63,9 @@
     initDownloads();
     appInfo().then((i) => initUpdates(i.portable));
   });
+
+  // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
+  $effect(() => suggestLayout(layoutName(currentLook())));
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -108,6 +112,7 @@
     border-top-left-radius: var(--radius-l);
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
+    background-image: var(--panel-overlay);
     backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }

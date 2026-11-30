@@ -1,5 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getSetting, setSetting } from "./api";
+import { currentLook } from "./appearance.svelte";
+import { immersiveLayout } from "./universe";
 
 /** Side zones of the immersive mode (the centre takes what is left). */
 export type ZoneLayout = { left: { visible: boolean; width: number }; right: { visible: boolean; width: number } };
@@ -70,10 +72,16 @@ function fit() {
 let busy = false; // a fullscreen switch is in flight: ignore repeated F11 until it settles
 let returnFocus: HTMLElement | null = null;
 
-const save = () => setSetting("immersive.layout", JSON.stringify(imm.layout));
+let customized = false; // the user arranged the zones: the theme's arrangement no longer applies
+const save = () => {
+  customized = true;
+  return setSetting("immersive.layout", JSON.stringify(imm.layout));
+};
 
 export async function initImmersive() {
-  imm.layout = parseLayout(await getSetting("immersive.layout"));
+  const raw = await getSetting("immersive.layout");
+  customized = !!raw;
+  imm.layout = parseLayout(raw);
   fit();
   addEventListener("resize", fit);
 }
@@ -91,6 +99,8 @@ export async function openImmersive() {
   } catch {
     /* browser preview: no native window */
   }
+  // Until the user arranges the zones, each theme opens on its own arrangement.
+  if (!customized) imm.layout = immersiveLayout(currentLook().immersive);
   imm.open = true;
   busy = false;
   requestAnimationFrame(fit);
@@ -132,8 +142,10 @@ export function setWidth(z: "left" | "right", px: number) {
   save();
 }
 
+/** Back to the arrangement of the active theme, which is followed again from now on. */
 export function resetLayout() {
-  imm.layout = copy(DEFAULT_LAYOUT);
+  imm.layout = immersiveLayout(currentLook().immersive);
   fit();
-  save();
+  customized = false;
+  return setSetting("immersive.layout", "");
 }

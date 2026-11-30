@@ -75,6 +75,9 @@ qui n'a pas été mesuré.
 - Scènes téléchargées : l'interface demande une scène par identifiant, jamais par adresse ; toute
   nouvelle source passe par `scenes::allowed_url` et ses conditions d'utilisation sont notées dans
   `docs/SCENES_LICENCES.md`. Pexels est exclu (son API interdit l'usage en fond d'écran).
+- Univers d'un thème : champ `look` de `theme.json`, valeurs de la liste blanche `themes::LOOK`
+  (miroir : `ui/src/lib/universe.ts`). Un thème ne transporte ni CSS ni script ; un nouveau matériau
+  ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
 - Listes déroulantes : `ui/Select.svelte` (jamais de `<select>` natif, son menu ignore le thème).

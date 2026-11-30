@@ -23,5 +23,14 @@
   "background": {
     "type": "generated",
     "src": "none"
+  },
+  "look": {
+    "material": "paper",
+    "player": "bar",
+    "mini": "clean",
+    "visualizer": "minimal",
+    "layout": "minimal",
+    "immersive": "player-lyrics",
+    "scene": "abstrait"
   }
 }

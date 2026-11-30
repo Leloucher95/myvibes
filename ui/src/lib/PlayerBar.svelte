@@ -69,6 +69,21 @@
     padding: 0 var(--space-4);
     flex: none;
   }
+  /* Universes (look.player): a floating rounded bar, or a hi-fi faceplate. */
+  :global(html[data-player="floating"]) .bar {
+    margin: 0 var(--space-3) var(--space-3);
+    border-radius: var(--radius-l);
+    background-color: var(--surface);
+    background-image: var(--panel-overlay);
+    backdrop-filter: var(--backdrop);
+    box-shadow: var(--shadow), var(--edge);
+  }
+  :global(html[data-player="deck"]) .bar {
+    border-top: 2px solid var(--c-border);
+    background-color: var(--surface-2);
+    background-image: var(--panel-overlay);
+    box-shadow: var(--edge);
+  }
   .now { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
   .meta { min-width: 0; }
   .title { font-weight: 600; }

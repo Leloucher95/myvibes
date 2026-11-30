@@ -25,5 +25,14 @@
     "type": "generated",
     "src": "waves",
     "tint": "#64ffda"
+  },
+  "look": {
+    "material": "holo",
+    "player": "floating",
+    "mini": "holo",
+    "visualizer": "circle",
+    "layout": "lecteur",
+    "immersive": "player-lyrics",
+    "scene": "futuriste"
   }
 }

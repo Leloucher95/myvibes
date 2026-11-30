@@ -132,9 +132,20 @@ Changer de thème = remplacer des variables : instantané, sans rechargement.
   "id": "cyberpunk", "name": "Cyberpunk", "version": 1,
   "tokens": { "c-bg": "#0b0614", "c-accent": "#ff2a6d", "blur": "12px" },
   "background": { "type": "video", "src": "bg.webm", "fallback": "bg.webp" },
-  "layout": "default"
+  "look": { "material": "holo", "player": "floating", "mini": "holo", "visualizer": "holo",
+            "layout": "lecteur", "immersive": "three", "scene": "cyberpunk" }
 }
 ```
+
+`look` est l'univers du thème : des **mots choisis dans une liste blanche** (`themes::LOOK`,
+reflétée par `ui/src/lib/universe.ts`), jamais du CSS ni du code. `universe.ts` pose
+`data-material`, `data-player` et `data-mini` sur `<html>` ; `tokens/materials.css` en déduit
+`--edge` et `--panel-overlay`, et `PlayerBar` / `MiniPlayer` ont leurs variantes. Le visualiseur,
+la disposition de l'accueil et celle du mode immersif ne sont que **proposés** par le thème :
+dès que l'utilisateur choisit les siens, ils restent les siens (Réglages › Apparence permet de
+laisser de nouveau le thème choisir). La fenêtre du mini-lecteur recharge thème et typographie
+sur l'événement `appearance://changed`. Ajouter un choix = l'ajouter dans `LOOK`, dans
+`universe.ts` et écrire son style avec les tokens.
 
 Validation côté Rust avant application :
 - uniquement des clés de tokens connues, valeurs filtrées par type (couleur, longueur,
