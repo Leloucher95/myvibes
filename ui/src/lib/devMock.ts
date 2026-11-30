@@ -60,6 +60,12 @@ const mockScenes: { id: string; name: string; kind: string; path: string; fallba
 ];
 
 let analysing = false;
+// Three entries of the real catalogue (their posters ship in ui/public/scenes).
+const mockCatalog = [
+  { id: "commons:foret-lac", name: "Lac en forêt", category: "forets", author: "BLM Oregon & Washington", license: "Public domain", licenseUrl: "", pageUrl: "https://commons.wikimedia.org/wiki/File:Lost_Lake_(33470477832).webm", posterUrl: "", height: 1080, size: 15_632_597, duration: 12, source: "Wikimedia Commons" },
+  { id: "commons:recif", name: "Poissons sur un récif", category: "oceans", author: "underwatercam", license: "CC BY 3.0", licenseUrl: "", pageUrl: "https://commons.wikimedia.org/wiki/File:Tropical_Fish_Banner_Fish_on_Coral_Reef.webm", posterUrl: "", height: 1080, size: 10_400_000, duration: 13, source: "Wikimedia Commons" },
+  { id: "commons:aurore", name: "Aurore boréale", category: "ciels", author: "Harriniva Hotels&Safaris", license: "CC BY 3.0", licenseUrl: "", pageUrl: "https://commons.wikimedia.org/wiki/File:Aurora_borealis_timelapse.webm", posterUrl: "", height: 1080, size: 24_800_000, duration: 128, source: "Wikimedia Commons" },
+];
 
 function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
   switch (cmd) {
@@ -133,6 +139,21 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return { cpuPercent: 3.2, memoryMb: 210, processes: 6 };
     case "scenes_list":
       return mockScenes;
+    case "scenes_catalog":
+      return mockCatalog.map((s) => ({ ...s, installed: mockScenes.some((m) => m.id === s.id.replace(":", "-")) }));
+    case "scene_key_status": {
+      const key = settings.get("scenes.pixabayKey") ?? "";
+      return [key !== "", key.slice(-4)];
+    }
+    case "scene_search":
+      if (!settings.get("scenes.pixabayKey")) throw "Ajoutez d'abord votre clé Pixabay : sans clé, seul le catalogue fourni est disponible.";
+      return { total: 2, cached: false, scenes: [1, 2].map((n) => ({ id: `pixabay:${n}`, name: `${args.query} ${n}`, category: null, author: "Auteur fictif", license: "Licence de contenu Pixabay", licenseUrl: "", pageUrl: "https://pixabay.com/videos/", posterUrl: "", height: 1080, size: 9_000_000 * n, duration: 14, source: "Pixabay", installed: false })) };
+    case "scene_download": {
+      const r = mockCatalog.find((s) => s.id === args.id);
+      const s = { id: String(args.id).replace(":", "-"), name: r?.name ?? "Scène Pixabay", kind: "video", path: "C:/fictif/media.webm", fallbackPath: null, credit: { source: r?.source ?? "Pixabay", author: r?.author ?? "Auteur fictif", license: r?.license ?? "Licence de contenu Pixabay", licenseUrl: "", pageUrl: "" }, remoteId: String(args.id) };
+      mockScenes.push(s);
+      return s;
+    }
     case "scene_add": {
       const s = { id: `scene-${mockScenes.length + 1}`, name: String(args.path).split(/[\\/]/).pop() ?? "Scène", kind: /\.(mp4|webm)$/i.test(String(args.path)) ? "video" : "image", path: String(args.path), fallbackPath: null };
       mockScenes.push(s);

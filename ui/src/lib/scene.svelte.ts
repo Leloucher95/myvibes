@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getSetting, setSetting } from "./api";
 import type { ThemeEntry } from "./appearance.svelte";
+import type { Credit, RemoteScene } from "./sceneLib";
 
 /** A personal background (Rust `scenes::Scene`). */
-export interface Scene { id: string; name: string; kind: "image" | "video"; path: string; fallbackPath: string | null }
+export interface Scene { id: string; name: string; kind: "image" | "video"; path: string; fallbackPath: string | null; credit?: Credit | null; remoteId?: string | null }
 
 /** The background layer is chosen on its own: changing it never changes the theme, and back. */
 export type SceneChoice =
@@ -23,6 +24,11 @@ export const scenesApi = {
   add: (path: string, name: string | null = null) => invoke<Scene>("scene_add", { path, name }),
   setFallback: (id: string, path: string) => invoke<Scene>("scene_set_fallback", { id, path }),
   remove: (id: string) => invoke<void>("scene_delete", { id }),
+  catalog: () => invoke<RemoteScene[]>("scenes_catalog"),
+  /** By id only: the download address never leaves the Rust side. */
+  download: (id: string) => invoke<Scene>("scene_download", { id }),
+  search: (query: string, page: number) => invoke<{ scenes: RemoteScene[]; total: number; cached: boolean }>("scene_search", { query, page }),
+  keyStatus: () => invoke<[boolean, string]>("scene_key_status"),
 };
 
 const preset = (p: string) => ((PRESETS as readonly string[]).includes(p) ? p : "none");
