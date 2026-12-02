@@ -195,7 +195,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(600)))
         .max_redirects(0)
-        .user_agent(concat!("Myvibes/", env!("CARGO_PKG_VERSION"), " (desktop music player; background scenes)"))
+        .user_agent(concat!("Myvibes/", env!("CARGO_PKG_VERSION"), " (desktop music player; +https://github.com/Leloucher95/myvibes)"))
         .build()
         .into()
 }
