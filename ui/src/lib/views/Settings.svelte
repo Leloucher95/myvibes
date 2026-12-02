@@ -100,8 +100,10 @@
         if (!el) return;
         el.scrollIntoView({ block: "center" });
         el.focus();
+        // Shown until the next click or key: it must not depend on animations being allowed.
         el.classList.add("found");
-        el.addEventListener("animationend", () => el.classList.remove("found"), { once: true });
+        const clear = () => el.classList.remove("found");
+        for (const type of ["pointerdown", "keydown"]) addEventListener(type, clear, { once: true, capture: true });
       }),
     );
   });
@@ -329,7 +331,7 @@
   .tab span { max-width: 100%; }
   .tab:hover { color: var(--c-text); background: var(--surface-2); }
   .tab[aria-selected="true"] { color: var(--c-text); font-weight: 600; background: var(--surface-2); box-shadow: var(--edge); }
-  .tab[aria-selected="true"] :global(svg) { color: var(--c-accent); }
+  .tab[aria-selected="true"] :global(svg) { color: var(--on-glass-accent); }
   .tabrow :global(.more) {
     flex: none;
     width: var(--hit);
@@ -350,11 +352,7 @@
   .settings .col :global(h3) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-border); }
   .settings .col :global(.withhelp) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-border); }
   .settings .col :global(.withhelp h3) { margin: 0; padding: 0; border: 0; }
-  .scroll :global(.found) { animation: found calc(var(--dur-med) * 7) ease-out; }
-  @keyframes found {
-    from, 70% { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-    to { outline: 2px solid transparent; outline-offset: 2px; }
-  }
+  .scroll :global(.found) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 
   .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
   .result { width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: var(--hit); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
@@ -367,7 +365,7 @@
   .field :global(.sel) { justify-self: start; }
   .folders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
   .folders li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-s); }
-  .folders :global(.warn) { color: var(--c-warning); flex: none; }
+  .folders :global(.warn) { color: var(--on-glass-warning); flex: none; }
   .path { flex: 1; min-width: 0; }
   .row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .end { justify-content: flex-end; }

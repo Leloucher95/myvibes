@@ -72,7 +72,7 @@ export const HELP = {
     short: "À quel point l'arrière-plan est flouté derrière les panneaux.",
     beginner: "Un flou plus fort renforce l'effet de verre et rend le texte plus facile à lire sur une image chargée. Il demande davantage à la carte graphique : en cas de saccades, réduisez-le.",
     intermediate: "Le flou n'a d'effet que si les panneaux sont en partie transparents (voir « Opacité des panneaux »). Il est coupé automatiquement en profil Économie, et vous pouvez le couper vous-même dans les réglages de performance.",
-    advanced: "Rayon en pixels du filtre d'arrière-plan (backdrop-filter) : 0 à 32 px dans l'éditeur, jusqu'à 64 px dans un fichier de thème. Le coût croît avec la surface floutée et le rayon ; il est payé à chaque image dès que le fond est animé.",
+    advanced: "Rayon du flou en pixels : 0 à 32 px dans l'éditeur, jusqu'à 64 px dans un fichier de thème. Les grands panneaux n'utilisent pas backdrop-filter : une seule copie réduite de l'arrière-plan est floutée puis affichée derrière eux, et redessinée seulement quand le fond bouge. Les menus et les infobulles, petits, gardent backdrop-filter.",
   },
   "look.opacity": {
     title: "Opacité des panneaux",

@@ -30,7 +30,7 @@
   }
   .icon:hover:not(:disabled) { color: var(--c-text); background: var(--surface-2); }
   .icon:disabled { opacity: 0.4; cursor: default; }
-  .active { color: var(--c-accent); }
+  .active { color: var(--on-glass-accent); }
   .s { width: 28px; height: 28px; }
   .l { width: 48px; height: 48px; background: var(--c-text); color: var(--c-bg); }
   .l:hover:not(:disabled) { background: var(--c-text); color: var(--c-bg); transform: scale(1.05); }

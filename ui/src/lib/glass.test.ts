@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast } from "./color";
-import { coverFit, frostBlur, frostPath, frostSize, glassFloor, mix, totalVeil } from "./glass";
+import { coverFit, frostBlur, frostPath, frostSize, glassFloor, glassPanels, mix, readableOn, totalVeil } from "./glass";
 
 // What is finally behind the text: the panel's tint at `alpha` over the veiled background.
 const panel = (surface: string, alpha: number, shows: string, bg: string, veil: number) => mix(surface, mix(bg, shows, veil), alpha);
@@ -41,6 +41,34 @@ describe("glassFloor", () => {
     expect(totalVeil(0.45, 0)).toBeCloseTo(0.45);
     expect(totalVeil(0.45, 0.2)).toBeCloseTo(0.56);
     expect(totalVeil(0.45, 0.4)).toBeCloseTo(0.67);
+  });
+});
+
+describe("coloured text on glass", () => {
+  // Verre: its blue accent on a panel with a white picture behind.
+  const verre = { surface: "#2c2c30", bg: "#0d0d12", veil: 0.67, opacity: 0.38 };
+  const panels = glassPanels(verre);
+
+  it("gives the two extremes a panel can look like", () => {
+    expect(panels).toEqual([mix(verre.surface, mix(verre.bg, "#ffffff", verre.veil), verre.opacity), mix(verre.surface, mix(verre.bg, "#000000", verre.veil), verre.opacity)]);
+  });
+
+  it("keeps a colour that already reads well", () => {
+    expect(readableOn("#ffffff", "#f5f5f7", panels)).toBe("#ffffff");
+  });
+
+  it("moves a colour towards the text colour, no further than AA needs", () => {
+    const accent = "#0a84ff";
+    expect(Math.min(...panels.map((p) => contrast(accent, p)))).toBeLessThan(4.5);
+    const shown = readableOn(accent, "#f5f5f7", panels);
+    for (const p of panels) expect(contrast(shown, p)).toBeGreaterThanOrEqual(4.5);
+    expect(shown).not.toBe("#f5f5f7"); // still a blue
+    expect(contrast(mix("#f5f5f7", accent, 0.05), panels[0])).toBeLessThan(4.5); // a smaller step was not enough
+  });
+
+  it("falls back to the text colour when nothing else can be read, or for an unreadable value", () => {
+    expect(readableOn("#777777", "#7a7a7a", ["#777777"])).toBe("#7a7a7a");
+    expect(readableOn("accent", "#ffffff", panels)).toBe("#ffffff");
   });
 });
 

@@ -86,7 +86,7 @@
   :global(.sel-pop) {
     z-index: 60;
     min-width: var(--bits-select-anchor-width);
-    max-width: min(420px, calc(100vw - 2 * var(--space-4)));
+    max-width: min(400px, calc(100vw - 2 * var(--space-4))); /* over 400 px a surface may not use backdrop-filter */
     max-height: min(320px, var(--bits-select-content-available-height));
     overflow: auto;
     padding: var(--space-1);
@@ -112,7 +112,7 @@
     cursor: pointer;
     outline: none;
   }
-  :global(.sel-item > svg) { flex: none; color: var(--c-accent); }
+  :global(.sel-item > svg) { flex: none; color: var(--on-glass-accent); }
   :global(.sel-item[data-highlighted]) { background: var(--c-accent); color: var(--c-accent-text); }
   :global(.sel-item[data-highlighted] > svg) { color: inherit; }
 </style>

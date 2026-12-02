@@ -9,6 +9,8 @@ export { mix };
 
 /** Width of the blurred copy, in pixels: it is stretched over the window, which smooths it further. */
 export const FROST_WIDTH = 160;
+/** How often the copy is redrawn while the background moves, in milliseconds. */
+export const FROST_PERIOD = 100;
 
 /** Share of the theme's background colour over the picture: the scrim, plus the veil of the copy. */
 export const totalVeil = (scrim: number, veil: number) => 1 - (1 - scrim) * (1 - veil);
@@ -25,6 +27,26 @@ export function glassFloor({ surface, text, bg, veil }: { surface: string; text:
     if (behind.every((b) => contrast(text, mix(surface, b, percent / 100)) >= 4.5)) return percent / 100;
   }
   return 1;
+}
+
+/** The two extremes a panel can look like: its tint at `opacity`, white then black showing through. */
+export function glassPanels({ surface, bg, veil, opacity }: { surface: string; bg: string; veil: number; opacity: number }): string[] {
+  return ["#ffffff", "#000000"].map((shows) => mix(surface, mix(bg, shows, veil), opacity));
+}
+
+/**
+ * `color` as it can be written on those panels: unchanged when it already reaches 4.5:1 on each of
+ * them, otherwise moved towards the text colour by the smallest step of 5 % that does.
+ */
+export function readableOn(color: string, text: string, panels: string[]): string {
+  if (!isHex(color) || !isHex(text) || !panels.every(isHex)) return text;
+  const reads = (c: string) => panels.every((p) => contrast(c, p) >= 4.5);
+  if (reads(color)) return color;
+  for (let share = 5; share < 100; share += 5) {
+    const c = mix(text, color, share / 100);
+    if (reads(c)) return c;
+  }
+  return text;
 }
 
 export interface FrostRect {

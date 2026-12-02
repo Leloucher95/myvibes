@@ -43,6 +43,7 @@ html.perf-eco { --motion-speed: 0 !important; }
 /* Menus (bits-ui context and dropdown menus): small surfaces, they keep their own blur. */
 .menu {
   min-width: 220px;
+  max-width: 400px; /* over 400 px a surface may not use backdrop-filter */
   background: color-mix(in srgb, var(--c-surface-2) var(--raised), transparent);
   backdrop-filter: var(--backdrop);
   border: 1px solid var(--c-border);
@@ -55,6 +56,6 @@ html.perf-eco { --motion-speed: 0 !important; }
 }
 .mi { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; outline: none; }
 .mi[data-highlighted] { background: var(--c-accent); color: var(--c-accent-text); }
-.mi.danger { color: var(--c-danger); }
+.mi.danger { color: var(--on-glass-danger); }
 .mi .push { margin-left: auto; }
 .sep { height: 1px; background: var(--c-border); margin: var(--space-1) 0; }

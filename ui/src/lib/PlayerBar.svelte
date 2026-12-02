@@ -84,7 +84,7 @@
   :global(html[data-player="pill"]) .bar {
     align-self: center;
     width: min(calc(var(--font-size-base) * 58), calc(100% - var(--space-5) * 2));
-    height: calc(var(--hit) * 2);
+    height: max(calc(var(--hit) * 2), calc(var(--font-size-base) * var(--line-height) * 2 + var(--space-5)));
     margin: 0 0 var(--space-3);
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--space-3);
@@ -116,5 +116,5 @@
   .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
   .volume { width: 110px; }
-  .warn { color: var(--c-warning); font-size: calc(var(--font-size-base) * 12 / 14); margin-right: var(--space-2); }
+  .warn { color: var(--on-glass-warning); font-size: calc(var(--font-size-base) * 12 / 14); margin-right: var(--space-2); }
 </style>

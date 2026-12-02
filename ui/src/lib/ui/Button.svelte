@@ -28,10 +28,10 @@
   }
   .btn:hover:not(:disabled) { border-color: var(--c-accent); }
   .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn[aria-pressed="true"] { border-color: var(--c-accent); color: var(--c-accent); }
+  .btn[aria-pressed="true"] { border-color: var(--c-accent); color: var(--on-glass-accent); }
   .primary { background: var(--c-accent); color: var(--c-accent-text); border-color: var(--c-accent); font-weight: 600; }
   .primary:hover:not(:disabled) { filter: brightness(1.1); }
   .ghost { background: transparent; border-color: transparent; box-shadow: none; }
   .ghost:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; }
-  .danger { color: var(--c-danger); }
+  .danger { color: var(--on-glass-danger); }
 </style>

@@ -210,7 +210,7 @@
   .empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
   .empty p, footer p { margin: 0; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
-  .err { color: var(--c-danger); }
+  .err { color: var(--on-glass-danger); }
   ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) 40%; overflow: auto; flex: 1; }
   ol button {
     display: block;
@@ -240,7 +240,7 @@
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
   .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-  .link { border: 0; background: none; color: var(--c-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: calc(var(--font-size-base) * 12 / 14); }
+  .link { border: 0; background: none; color: var(--on-glass-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: calc(var(--font-size-base) * 12 / 14); }
   .cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); max-height: 50vh; overflow: auto; }
   .cands button { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: var(--space-2) var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-s); background: var(--surface-2); color: var(--c-text); font: inherit; cursor: pointer; }
   .cands button:hover { border-color: var(--c-accent); }

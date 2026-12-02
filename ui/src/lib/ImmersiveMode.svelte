@@ -186,7 +186,7 @@
   .queue { list-style: none; margin: 0; padding: 0 var(--space-2); overflow: auto; flex: 1; }
   .queue button { width: 100%; display: flex; flex-direction: column; text-align: left; padding: var(--space-2); border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text); font: inherit; cursor: pointer; transition: background-color var(--dur-fast) ease-out; }
   .queue button:hover { background: var(--surface-2); }
-  .queue button.current .t { color: var(--c-accent); font-weight: 600; }
+  .queue button.current .t { color: var(--on-glass-accent); font-weight: 600; }
   .a { font-size: calc(var(--font-size-base) * 12 / 14); }
   .left input { margin: 0 var(--space-3) var(--space-2); }
   .list { flex: 1; min-height: 0; padding: 0 var(--space-2); }

@@ -225,7 +225,7 @@
   .bars i:nth-child(3) { animation-delay: calc(var(--dur-med) * -2); }
   @keyframes bar { to { height: 75%; } }
   .track:focus-visible { outline-offset: -2px; }
-  .playing .t { color: var(--c-accent); font-weight: 600; }
+  .playing .t { color: var(--on-glass-accent); font-weight: 600; }
   .missing { opacity: 0.45; }
   .main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
   .meta { display: flex; flex-direction: column; min-width: 0; }
@@ -234,11 +234,11 @@
   .r { text-align: right; }
   .time { font-variant-numeric: tabular-nums; }
   .q b { font-size: calc(var(--font-size-base) * 10 / 14); font-weight: 600; margin-left: var(--space-1); padding: 1px 4px; border-radius: 4px; border: 1px solid currentColor; }
-  .hires { color: var(--c-accent); }
-  .sur { color: var(--c-success); }
+  .hires { color: var(--on-glass-accent); }
+  .sur { color: var(--on-glass-success); }
   .fav { border: 0; background: transparent; color: var(--c-text-dim); cursor: pointer; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
   .fav:hover { color: var(--c-text); }
-  .fav.on { color: var(--c-accent); }
+  .fav.on { color: var(--on-glass-accent); }
   .new { display: flex; gap: var(--space-2); }
   .new input { flex: 1; }
 </style>

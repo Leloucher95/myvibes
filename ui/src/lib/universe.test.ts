@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUT_NAMES, applyLook, effectiveMaterial, immersiveLayout, layoutName, resolveLook } from "./universe";
+import { LAYOUT_NAMES, LOOK_VALUES, applyLook, effectiveMaterial, immersiveLayout, layoutName, resolveLook } from "./universe";
+import themesRs from "../../../src-tauri/src/themes.rs?raw";
 import { PRESETS } from "./layout.svelte";
 import { CATEGORIES } from "./sceneLib";
 import { clampLayout } from "./immersive.svelte";
@@ -16,6 +17,13 @@ describe("universe", () => {
   it("leaves the theme of a fresh install on the full home, the three zones and the usual visualizer", () => {
     const first = bundled.find((t) => t.id === "live-wallpaper")!;
     expect(resolveLook(first.look)).toMatchObject({ layout: "equilibre", immersive: "three", visualizer: "bars" });
+  });
+
+  it("offers exactly the choices the Rust validator accepts", () => {
+    const block = themesRs.slice(themesRs.indexOf("pub const LOOK"), themesRs.indexOf("];", themesRs.indexOf("pub const LOOK")));
+    const rust = Object.fromEntries([...block.matchAll(/\(\s*"([a-z]+)",\s*&\[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map((v) => v[1]).sort()]));
+    expect(Object.keys(rust).sort()).toEqual(Object.keys(LOOK_VALUES).sort());
+    for (const [key, values] of Object.entries(LOOK_VALUES)) expect([...values].sort(), key).toEqual(rust[key]);
   });
 
   it("knows the three depths of glass and the pill player", () => {

@@ -6,7 +6,8 @@ import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
 import { applyLook, effectiveMaterial, resolveLook } from "./universe";
 import { contrast } from "./color";
-import { glassFloor, totalVeil } from "./glass";
+import { glassFloor, glassPanels, readableOn, totalVeil } from "./glass";
+import { remeasure } from "./frost.svelte";
 
 export { contrast };
 
@@ -82,17 +83,37 @@ export const shownLook = () => {
 };
 
 /**
- * Keeps text readable on glass: writes the opacity under which the tint of a panel must not go
- * (--glass-floor), for the colours and the material in place.
+ * Keeps text readable on glass, for the colours and the material in place: writes the opacity
+ * under which the tint of a panel must not go, and the coloured text colours as they can be read
+ * on those panels.
  */
 export function refreshGlass() {
   const root = document.documentElement;
   const style = getComputedStyle(root);
   const v = (name: string) => style.getPropertyValue(name).trim();
+  const scrim = parseFloat(v("--scrim")) || 0;
   const blurred = fxNow().blur && parseFloat(v("--blur")) > 0;
-  const veil = totalVeil(parseFloat(v("--scrim")) || 0, blurred ? parseFloat(v("--frost-veil")) || 0 : 0);
-  const floor = Math.max(...["--c-surface", "--c-surface-2"].map((surface) => glassFloor({ surface: v(surface), text: v("--on-glass-dim"), bg: v("--c-bg"), veil })));
-  root.style.setProperty("--glass-floor", String(floor));
+  // Both tints are judged over the blurred copy and its veil. (--surface-2 is also used straight on
+  // the scrim, for the current item of the side bar: judging it there would make every widget
+  // far more opaque for that one item.)
+  const veil = totalVeil(scrim, blurred ? parseFloat(v("--frost-veil")) || 0 : 0);
+  const veils = [veil, veil];
+  const surfaces = [v("--c-surface"), v("--c-surface-2")];
+  const [text, dim, bg] = [v("--on-glass"), v("--on-glass-dim"), v("--c-bg")];
+  const floors = surfaces.map((surface, i) => glassFloor({ surface, text: dim, bg, veil: veils[i] }));
+  root.style.setProperty("--glass-floor", String(floors[0]));
+  root.style.setProperty("--glass-floor-2", String(floors[1]));
+  const opacity = parseFloat(v("--surface-opacity"));
+  const panels = surfaces.flatMap((surface, i) => glassPanels({ surface, bg, veil: veils[i], opacity: Math.max(Number.isFinite(opacity) ? opacity : 1, floors[i]) }));
+  for (const name of ["accent", "danger", "warning", "success"]) root.style.setProperty(`--on-glass-${name}`, readableOn(v(`--c-${name}`), text, panels));
+  remeasure(); // the corners of the panels may have changed with the tokens
+}
+
+/** Applies the universe that fits this computer right now, then what is derived from it. */
+export function syncLook() {
+  applyLook(shownLook());
+  refreshGlass();
+  untrack(() => look.tokens++); // what is drawn from the tokens (the blurred copy) is drawn again
 }
 
 /** Writes the theme's tokens on :root. Only known keys are written; values were validated in Rust. */

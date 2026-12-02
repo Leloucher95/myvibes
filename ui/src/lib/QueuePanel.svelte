@@ -113,7 +113,7 @@
   ol { list-style: none; margin: 0; padding: 0 var(--space-2); }
   li { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-s); }
   li:hover { background: var(--surface-2); }
-  .current .t { color: var(--c-accent); font-weight: 600; }
+  .current .t { color: var(--on-glass-accent); font-weight: 600; }
   .grip { cursor: grab; display: grid; place-items: center; width: 16px; }
   .row {
     flex: 1;

@@ -222,7 +222,7 @@
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
   h3 { font-size: var(--font-size-base); margin: var(--space-3) 0 0; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
-  .err { color: var(--c-danger); }
+  .err { color: var(--on-glass-danger); }
   .cats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .cat {
     min-height: 28px;
@@ -247,12 +247,12 @@
   .name { font-weight: 600; }
   .acts { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3) var(--space-3); min-height: calc(var(--hit) + var(--space-2) + var(--space-3)); }
   .acts :global(.btn) { margin-right: auto; }
-  .using { display: inline-flex; align-items: center; gap: var(--space-1); margin-right: auto; color: var(--c-accent); font-weight: 600; }
+  .using { display: inline-flex; align-items: center; gap: var(--space-1); margin-right: auto; color: var(--on-glass-accent); font-weight: 600; }
   .credit { overflow-wrap: anywhere; }
   .bar { flex: 1; height: 6px; border-radius: var(--radius-s); background: var(--c-border); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--c-accent); transition: width var(--dur-fast) linear; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .row input { flex: 1 1 240px; max-width: 420px; }
-  .link { border: 0; background: none; color: var(--c-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; }
+  .link { border: 0; background: none; color: var(--on-glass-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; }
   .credits { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-1); user-select: text; overflow-wrap: anywhere; }
 </style>

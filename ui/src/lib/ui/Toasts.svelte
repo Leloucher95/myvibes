@@ -21,7 +21,7 @@
     flex-direction: column;
     gap: var(--space-2);
     z-index: 100;
-    max-width: 420px;
+    max-width: min(400px, calc(100vw - 2 * var(--space-4))); /* over 400 px a surface may not use backdrop-filter */
   }
   .toast {
     display: flex;

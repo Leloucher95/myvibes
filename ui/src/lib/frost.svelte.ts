@@ -33,9 +33,9 @@ export function remeasure() {
 }
 
 /**
- * Svelte action for every panel wider than 400 px: such a panel never uses `backdrop-filter`
- * (one pass per panel over a large area is what makes an integrated GPU struggle). `on = false`
- * for a panel that has no surface of its own at the moment.
+ * Svelte action for every panel wider than 400 px: by project rule such a panel never uses
+ * `backdrop-filter`; the blurred copy of the background is shown behind it instead.
+ * `on = false` for a panel that has no surface of its own at the moment.
  */
 export function frosted(el: HTMLElement, on = true) {
   if (!observer) {

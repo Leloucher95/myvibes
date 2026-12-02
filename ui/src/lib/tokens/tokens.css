@@ -48,9 +48,15 @@
   /* Lowest opacity of a panel that keeps its text at AA; computed from the colours above
      (appearance.svelte.ts), never set by themes. */
   --glass-floor: 0;
-  /* Text on a panel: a material may change it, and the floor above is computed for the dim one. */
+  --glass-floor-2: 0; /* the same for --surface-2, which also lies outside the blurred copy */
+  /* Text on a panel: a material may change it, and the floors above are computed for the dim one.
+     The coloured ones are the theme's colours, moved towards the text colour when AA needs it. */
   --on-glass: var(--c-text);
   --on-glass-dim: var(--c-text-dim);
+  --on-glass-accent: var(--c-accent);
+  --on-glass-danger: var(--c-danger);
+  --on-glass-warning: var(--c-warning);
+  --on-glass-success: var(--c-success);
   --glass: 0; /* 0 = flat panels; 1 = glass: lit edges, richer colour behind the panels */
   --motion-speed: 1;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
@@ -59,7 +65,7 @@
   --dur-fast: calc(120ms * var(--motion-speed));
   --dur-med: calc(220ms * var(--motion-speed));
   --surface: color-mix(in srgb, var(--c-surface) calc(max(var(--surface-opacity), var(--glass-floor)) * 100%), transparent);
-  --surface-2: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor)) * 100%), transparent);
+  --surface-2: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor-2)) * 100%), transparent);
   /* Floating layers (menus, dialogs, toasts) stay more opaque than panels: text sits on them. */
   --raised: calc((var(--surface-opacity) + 2) / 3 * 100%);
   --backdrop: blur(var(--blur)) saturate(calc(1 + var(--glass) * 0.6));

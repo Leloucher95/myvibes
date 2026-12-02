@@ -1,8 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { look, active, degradeOnce, fxNow, shownLook } from "./appearance.svelte";
+  import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
   import { frost } from "./frost.svelte";
-  import { coverFit, frostBlur, frostSize } from "./glass";
+  import { coverFit, frostBlur, frostSize, FROST_PERIOD } from "./glass";
   import { resolveScene, sceneState, pickLayer, isRealPlayError, coverBackdrop } from "./scene.svelte";
   import { ps } from "./player.svelte";
   import { win } from "./windowState.svelte";
@@ -244,8 +244,7 @@
     const target = frostCanvas;
     if (!target || !frostOn) return;
     void frostTick;
-    void look.tokens;
-    void shownLook().material;
+    void look.tokens; // bumped once the tokens and the material are in place (appearance.svelte.ts)
     const root = getComputedStyle(document.documentElement);
     const num = (name: string, fallback: number) => {
       const v = parseFloat(root.getPropertyValue(name));
@@ -282,8 +281,7 @@
     };
     paint();
     if (!moving) return;
-    // Ten copies a second while the background moves: it is 160 pixels wide and blurred, more would not show.
-    const timer = setInterval(paint, 100);
+    const timer = setInterval(paint, FROST_PERIOD);
     return () => clearInterval(timer);
   });
 

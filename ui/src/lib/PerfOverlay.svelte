@@ -93,5 +93,5 @@
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-1); }
   p { margin: 2px 0; }
   .small { font-size: calc(var(--font-size-base) * 11 / 14); }
-  .err { color: var(--c-danger); }
+  .err { color: var(--on-glass-danger); }
 </style>

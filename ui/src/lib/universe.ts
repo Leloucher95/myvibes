@@ -12,6 +12,17 @@ const IMMERSIVES = ["three", "player-lyrics", "player-only", "library-player"] a
 /** Home layout presets a theme can suggest (names of `layout.svelte.ts` PRESETS). */
 export const LAYOUT_NAMES = { equilibre: "Équilibré", lecteur: "Lecteur", bibliotheque: "Bibliothèque", minimal: "Minimal" } as const;
 
+/** Every value a theme may choose, key by key: the mirror of `themes::LOOK` (a test compares them). */
+export const LOOK_VALUES = {
+  material: MATERIALS,
+  player: PLAYERS,
+  mini: MINIS,
+  visualizer: STYLES.map((s) => s.id),
+  layout: Object.keys(LAYOUT_NAMES),
+  immersive: IMMERSIVES,
+  scene: CATEGORIES.map((c) => c.id as string),
+} as const;
+
 export interface Look {
   material: (typeof MATERIALS)[number];
   player: (typeof PLAYERS)[number];
