@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { look, active, degradeOnce, fxNow } from "./appearance.svelte";
+  import { frost } from "./frost.svelte";
+  import { coverFit, frostBlur, frostSize, FROST_PERIOD } from "./glass";
   import { resolveScene, sceneState, pickLayer, isRealPlayError, coverBackdrop } from "./scene.svelte";
   import { ps } from "./player.svelte";
   import { win } from "./windowState.svelte";
@@ -38,6 +41,7 @@
     img.onload = () => {
       target.getContext("2d")?.drawImage(img, 0, 0, target.width, target.height);
       soft = true;
+      frostTick++;
     };
     img.onerror = () => (soft = false); // unreadable cover: the theme's background stays
     img.src = src;
@@ -169,6 +173,7 @@
     if (still || hidden) {
       look.bgFps = 0;
       draw(20_000);
+      untrack(() => frostTick++); // written here, read by the copy below: not a dependency of this effect
       return () => removeEventListener("resize", resize);
     }
     let raf = 0;
@@ -210,6 +215,76 @@
     };
   });
 
+  // ---------------------------------------------------------------- blurred copy for the panels
+  // Panels wider than 400 px have no backdrop-filter. One small, blurred copy of this background is
+  // shown behind all of them instead, cut to their outlines (frost.svelte.ts): a single layer,
+  // whatever the number of panels, and the picture or video itself exists only once.
+  let frostCanvas = $state<HTMLCanvasElement>();
+  let picture = $state<HTMLImageElement>();
+  let frostTick = $state(0); // a picture was (re)drawn or loaded, or the window changed size
+  const videoPlays = $derived(bg.type === "video" && !!media && !videoOff && !videoFailed);
+  const layered = $derived(soft || (bg.type === "generated" ? bg.src !== "none" : bg.type === "video" ? videoPlays || !!fallback : !!media));
+  const blurPx = $derived.by(() => {
+    void look.tokens;
+    void fx.blur;
+    return parseFloat(css("--blur")) || 0;
+  });
+  const frostOn = $derived(fx.blur && blurPx > 0 && layered);
+  const moving = $derived(!hidden && !soft && (videoPlays || (bg.type === "generated" && bg.src !== "none" && !still)));
+  $effect(() => {
+    look.bgAnimated = moving;
+  });
+  $effect(() => {
+    const tick = () => frostTick++;
+    addEventListener("resize", tick);
+    return () => removeEventListener("resize", tick);
+  });
+
+  $effect(() => {
+    const target = frostCanvas;
+    if (!target || !frostOn) return;
+    void frostTick;
+    void look.tokens; // bumped once the tokens and the material are in place (appearance.svelte.ts)
+    const root = getComputedStyle(document.documentElement);
+    const num = (name: string, fallback: number) => {
+      const v = parseFloat(root.getPropertyValue(name));
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const [w, h] = frostSize(innerWidth, innerHeight);
+    if (target.width !== w || target.height !== h) {
+      target.width = w;
+      target.height = h;
+    }
+    const blur = frostBlur(blurPx, innerWidth, num("--frost-gain", 1));
+    const filter = `blur(${blur.toFixed(2)}px) saturate(${(1 + num("--glass", 0) * 0.6).toFixed(2)})`;
+    const veil = num("--frost-veil", 0);
+    const ground = css("--c-bg");
+    const source = soft ? softCanvas : bg.type === "generated" ? canvas : videoPlays ? video : picture;
+    const paint = () => {
+      const ctx = target.getContext("2d");
+      if (!ctx || !source) return;
+      const [sw, sh] =
+        source instanceof HTMLVideoElement ? [source.videoWidth, source.videoHeight] : source instanceof HTMLImageElement ? [source.naturalWidth, source.naturalHeight] : [source.width, source.height];
+      const fit = coverFit(sw, sh, w, h, blur * 2);
+      if (!fit) return;
+      // Opaque first: a generated scene is drawn on a transparent canvas, over this same colour.
+      ctx.filter = "none";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, 0, w, h);
+      ctx.filter = filter;
+      ctx.drawImage(source, fit.x, fit.y, fit.w, fit.h);
+      ctx.filter = "none";
+      ctx.globalAlpha = veil;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    };
+    paint();
+    if (!moving) return;
+    const timer = setInterval(paint, FROST_PERIOD);
+    return () => clearInterval(timer);
+  });
+
   // Video: paused when the window is hidden or minimised.
   $effect(() => {
     if (!video) return;
@@ -226,16 +301,17 @@
   {#if soft}
     <!-- the cover canvas above is the whole background -->
   {:else if bg.type === "image" && media}
-    <img src={media} alt="" />
+    <img src={media} alt="" bind:this={picture} onload={() => frostTick++} />
   {:else if bg.type === "video" && media}
     {#if videoOff || videoFailed}
-      {#if fallback}<img src={fallback} alt="" />{/if}
+      {#if fallback}<img src={fallback} alt="" bind:this={picture} onload={() => frostTick++} />{/if}
     {:else}
       <video bind:this={video} src={media} autoplay muted loop playsinline onerror={() => (videoFailed = true)}></video>
     {/if}
   {:else if bg.type === "generated" && bg.src !== "none"}
     <canvas bind:this={canvas}></canvas>
   {/if}
+  <canvas class="frost" bind:this={frostCanvas} hidden={!frostOn} style:clip-path={frost.path ? `path("${frost.path}")` : "inset(50%)"}></canvas>
   <div class="scrim"></div>
 </div>
 
@@ -244,5 +320,5 @@
   img, video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* Keeps text readable over any image: the theme's background color, partly opaque. */
   .soft { image-rendering: auto; transform: scale(1.15); z-index: 0; }
-  .scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--c-bg) 45%, transparent); }
+  .scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--c-bg) calc(var(--scrim) * 100%), transparent); }
 </style>

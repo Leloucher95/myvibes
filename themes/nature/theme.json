@@ -28,7 +28,7 @@
     "tint": "#c7e8a0"
   },
   "look": {
-    "material": "glass",
+    "material": "glass-light",
     "player": "floating",
     "mini": "glass",
     "visualizer": "wave",

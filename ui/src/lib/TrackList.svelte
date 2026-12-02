@@ -225,7 +225,7 @@
   .bars i:nth-child(3) { animation-delay: calc(var(--dur-med) * -2); }
   @keyframes bar { to { height: 75%; } }
   .track:focus-visible { outline-offset: -2px; }
-  .playing .t { color: var(--c-accent); font-weight: 600; }
+  .playing .t { color: var(--on-glass-accent); font-weight: 600; }
   .missing { opacity: 0.45; }
   .main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
   .meta { display: flex; flex-direction: column; min-width: 0; }
@@ -234,28 +234,11 @@
   .r { text-align: right; }
   .time { font-variant-numeric: tabular-nums; }
   .q b { font-size: calc(var(--font-size-base) * 10 / 14); font-weight: 600; margin-left: var(--space-1); padding: 1px 4px; border-radius: 4px; border: 1px solid currentColor; }
-  .hires { color: var(--c-accent); }
-  .sur { color: var(--c-success); }
+  .hires { color: var(--on-glass-accent); }
+  .sur { color: var(--on-glass-success); }
   .fav { border: 0; background: transparent; color: var(--c-text-dim); cursor: pointer; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
   .fav:hover { color: var(--c-text); }
-  .fav.on { color: var(--c-accent); }
-  :global(.menu) {
-    min-width: 220px;
-    background: color-mix(in srgb, var(--c-surface-2) var(--raised), transparent);
-    backdrop-filter: var(--backdrop);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-m);
-    box-shadow: var(--shadow), var(--edge);
-    padding: var(--space-1);
-    z-index: 60;
-    max-height: 60vh;
-    overflow: auto;
-  }
-  :global(.mi) { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; outline: none; }
-  :global(.mi[data-highlighted]) { background: var(--c-accent); color: var(--c-accent-text); }
-  :global(.mi.danger) { color: var(--c-danger); }
-  :global(.mi .push) { margin-left: auto; }
-  :global(.sep) { height: 1px; background: var(--c-border); margin: var(--space-1) 0; }
+  .fav.on { color: var(--on-glass-accent); }
   .new { display: flex; gap: var(--space-2); }
   .new input { flex: 1; }
 </style>

@@ -147,6 +147,30 @@ laisser de nouveau le thème choisir). La fenêtre du mini-lecteur recharge thè
 sur l'événement `appearance://changed`. Ajouter un choix = l'ajouter dans `LOOK`, dans
 `universe.ts` et écrire son style avec les tokens.
 
+**Verre sans `backdrop-filter` sur les grandes surfaces.** Un `backdrop-filter` par panneau
+oblige le GPU à refaire un flou sur une grande zone pour chacun d'eux. À la place :
+
+- `Background.svelte` dessine une copie de l'arrière-plan dans un canevas de 160 px de large,
+  déjà floutée (`ctx.filter`), puis étirée sur la fenêtre. L'image, la vidéo ou le canevas
+  d'origine n'existe qu'une fois ; la copie est redessinée dix fois par seconde quand le fond
+  bouge, une seule fois sinon.
+- Les panneaux de plus de 400 px s'inscrivent avec l'action `use:frosted`
+  (`frost.svelte.ts`) ; la copie est découpée à leurs contours (`clip-path: path(…)`,
+  `glass.ts` › `frostPath`). Le fond reste net entre les panneaux.
+- Un matériau de verre règle la force du flou (`--frost-gain`) et le voile de la couleur de
+  fond posé sur la copie (`--frost-veil`) : léger 0,6 / 0,05, standard 1 / 0,2, profond 1,5 / 0,4.
+- `appearance.svelte.ts` › `refreshGlass` calcule `--glass-floor` : l'opacité minimale d'un
+  panneau pour que `--on-glass-dim` reste à 4,5:1, que le fond montre du blanc ou du noir
+  (`glass.ts` › `glassFloor`). Les jetons `--surface` et `--surface-2` ne descendent pas dessous.
+- Sur GPU intégré avec un fond animé, verre léger et verre profond se replient sur le verre
+  standard (`effectiveMaterial`).
+
+Non mesuré à ce jour sur la machine de référence : à relever avec Ctrl+Maj+M avant d'annoncer un
+gain.
+
+**Lecteur en pilule** (`look.player = "pill"`) : capsule centrée, commandes à gauche, titre et fine
+ligne de progression au centre, outils à droite ; même composant `PlayerBar`, réagencé en CSS.
+
 Validation côté Rust avant application :
 - uniquement des clés de tokens connues, valeurs filtrées par type (couleur, longueur,
   nombre) — **pas de CSS libre**, donc pas d'injection ni d'`url()` vers l'extérieur ;
@@ -183,15 +207,27 @@ c'est notre outil de contrôle visuel avant chaque livraison.
   entièrement à nous.
   Limite connue : le survol du bouton « agrandir » n'ouvre pas les Snap Layouts de
   Windows 11 ; Win+flèches et le glisser vers les bords fonctionnent.
-- Mini-lecteur = seconde fenêtre Tauri, toujours au premier plan, même moteur audio.
+- Mini-lecteur = seconde fenêtre Tauri, toujours au premier plan, même moteur audio. Elle est
+  ouverte par la commande Rust `open_mini`, sous verrou : Tauri n'enregistre une fenêtre qu'après
+  l'avoir créée, deux demandes rapprochées depuis l'interface en ouvraient donc deux.
 - Zone de notification + panneau média Windows (souvlaki) + touches multimédia.
+- Boutons Précédent / Lecture-Pause / Suivant sous l'aperçu de la barre des tâches
+  (`taskbar.rs`, `ITaskbarList3`) : ajoutés quand Windows envoie `TaskbarButtonCreated` (et de
+  nouveau si l'Explorateur redémarre), clics envoyés au moteur audio sans passer par la WebView,
+  icône du milieu calée sur l'état du moteur, glyphes dessinés selon le mode clair ou sombre de
+  Windows.
+- Mode immersif : l'interface normale n'est plus dessinée du tout pendant qu'il est ouvert
+  (`display: none` sur la coquille), seul l'arrière-plan reste derrière les zones.
 
 ### 4.6 Contrôle par l'utilisateur
 
 - Palette de commandes (Ctrl+K) : toute action de l'app y est accessible.
 - Raccourcis clavier tous réassignables.
-- Réglages : thème, tokens individuels (éditeur de thème = formulaire sur les tokens
-  avec aperçu en direct), disposition, profil de performance.
+- Réglages : dix écrans (Apparence, Fond, Scènes, Typographie, Audio, Visualiseur, Bibliothèque,
+  Téléchargements, Aide, À propos) sous un bandeau d'onglets ; seul l'écran ouvert défile, en
+  colonne centrée de 650 px, libellés à gauche et contrôles à droite. `settingsNav.ts` décrit les
+  écrans et ce que la recherche en sait ; les onglets qui ne tiennent pas passent dans un menu.
+  Clavier : flèches, Début et Fin entre les onglets et le bouton du menu, Tab entre dans l'écran.
 
 ### 4.7 Performance sur la machine de référence (i3-8130U, UHD 620)
 

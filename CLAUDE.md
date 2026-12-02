@@ -78,8 +78,32 @@ qui n'a pas été mesuré.
 - Univers d'un thème : champ `look` de `theme.json`, valeurs de la liste blanche `themes::LOOK`
   (miroir : `ui/src/lib/universe.ts`). Un thème ne transporte ni CSS ni script ; un nouveau matériau
   ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
+- Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
+  `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.
+- `backdrop-filter` interdit sur toute surface de plus de 400 px. Ces panneaux portent
+  `use:frosted` (`ui/src/lib/frost.svelte.ts`) : une seule copie réduite et floutée de
+  l'arrière-plan (`Background.svelte`, 160 px de large) est affichée derrière eux, découpée à
+  leurs contours. Ne jamais dupliquer la vidéo ou le canevas d'arrière-plan dans un panneau.
+  Menus, infobulles et notifications (moins de 400 px) gardent `backdrop-filter`.
+- Chaque matériau fournit `--on-glass` / `--on-glass-dim` ; l'opacité des panneaux ne descend
+  jamais sous `--glass-floor`, calculé pour que ce texte passe AA quel que soit le fond
+  (`ui/src/lib/glass.ts`, règle 8).
+- Tout changement de matériau se mesure avec Ctrl+Maj+M sur la machine de référence ; pas de
+  chiffre annoncé sans relevé.
+- Repli automatique vers `standard` si le GPU est intégré et le fond animé
+  (`universe.ts` › `effectiveMaterial`).
+- ReplayGain et enrichissement (à venir) : analyse de sonie (EBU R128) et récupération de
+  métadonnées ou de pochettes uniquement dans des tâches Rust `async` en arrière-plan ; valeurs
+  stockées dans `myvibes.db`, jamais écrites dans les fichiers audio, qui ne sont ni modifiés, ni
+  déplacés, ni renommés ; débit, échantillonnage ou gain ne sont affichés que s'ils viennent du
+  flux lu par symphonia / ffprobe (règles 1, 2, 5 et 7).
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
+- Réglages : un écran par onglet (`ui/src/lib/settingsNav.ts`). Un nouveau réglage que l'on doit
+  pouvoir trouver par son nom s'ajoute à `ENTRIES` ; sa cible (`target`) est l'`id` écrit en dur
+  du contrôle (un test le vérifie).
+- Fenêtres secondaires : créées côté Rust sous verrou (voir `open_mini`), jamais par
+  `new WebviewWindow` depuis l'interface.
 - Listes déroulantes : `ui/Select.svelte` (jamais de `<select>` natif, son menu ignore le thème).
 - Mesures dans l'app : Ctrl+Maj+M (processeur et mémoire de Myvibes et de ses processus
   WebView2, images/s de l'interface et de l'arrière-plan) : à relever sur la machine de référence.

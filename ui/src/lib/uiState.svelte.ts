@@ -1,24 +1,9 @@
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "@tauri-apps/api/core";
 
 export const ui = $state({
   queueOpen: false,
   lyricsOpen: false,
   perfOpen: false,
-  async openMini() {
-    const existing = await WebviewWindow.getByLabel("mini");
-    if (existing) {
-      await existing.show();
-      await existing.setFocus();
-      return;
-    }
-    new WebviewWindow("mini", {
-      url: "index.html?mini=1",
-      title: "Myvibes — mini-lecteur",
-      width: 380,
-      height: 112,
-      resizable: false,
-      decorations: false,
-      alwaysOnTop: true,
-    });
-  },
+  /** Rust opens the window (or brings it forward): it lets one request through at a time. */
+  openMini: () => invoke<void>("open_mini"),
 });

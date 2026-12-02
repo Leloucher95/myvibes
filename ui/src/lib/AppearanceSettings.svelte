@@ -254,7 +254,7 @@
   .themes li { display: flex; flex-direction: column; gap: 2px; }
   .theme { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-m); border: 1px solid var(--c-border); background: var(--surface-2); cursor: pointer; text-align: left; min-width: 0; }
   .theme.on { border-color: var(--c-accent); }
-  .theme :global(svg) { color: var(--c-accent); margin-left: auto; flex: none; }
+  .theme :global(svg) { color: var(--on-glass-accent); margin-left: auto; flex: none; }
   .sw { display: flex; flex: none; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--c-border); }
   .sw i { width: 12px; height: 24px; }
   .tacts { display: flex; gap: 2px; justify-content: flex-end; }
@@ -263,7 +263,7 @@
   .profiles { display: flex; flex-direction: column; gap: var(--space-1); }
   .pf { display: flex; align-items: center; gap: var(--space-2); }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
-  .warn { color: var(--c-warning); }
+  .warn { color: var(--on-glass-warning); }
   .editor { display: flex; flex-direction: column; gap: var(--space-3); }
   .full { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
   .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }

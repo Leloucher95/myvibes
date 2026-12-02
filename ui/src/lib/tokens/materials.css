@@ -3,6 +3,23 @@
    --panel-overlay. The default material is "flat"; "glass" is driven by the --glass token alone.
    Overlays stay very light (5 % at most) so that text contrast is not affected. */
 
+/* Glass comes in three depths. Panels wider than 400 px never use backdrop-filter: one small
+   blurred copy of the background is shown behind all of them (Background.svelte). A depth says how
+   much that copy is blurred (--frost-gain) and how much of the theme's background colour veils it
+   (--frost-veil); the tint of the panels then never goes under the opacity AA needs (--glass-floor). */
+html[data-material="glass-light"] {
+  --frost-gain: 0.6;
+  --frost-veil: 0.05;
+}
+html[data-material="glass"] {
+  --frost-gain: 1;
+  --frost-veil: 0.2;
+}
+html[data-material="glass-deep"] {
+  --frost-gain: 1.5;
+  --frost-veil: 0.4;
+}
+
 /* Holographic: a thin lit outline in the accent colour and faint scan lines. */
 html[data-material="holo"] {
   --edge:

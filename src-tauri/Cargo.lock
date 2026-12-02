@@ -2324,6 +2324,7 @@ dependencies = [
  "tauri-plugin-updater",
  "ureq",
  "walkdir",
+ "windows",
  "zip",
 ]
 

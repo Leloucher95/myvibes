@@ -18,9 +18,18 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { currentLook, initAppearance } from "./lib/appearance.svelte";
+  import { currentLook, initAppearance, look, syncLook } from "./lib/appearance.svelte";
+  import { frosted } from "./lib/frost.svelte";
   import { initLayout, suggestLayout } from "./lib/layout.svelte";
   import { layoutName } from "./lib/universe";
+
+  // The depth of glass follows what the computer can afford (a moving background on an integrated GPU).
+  $effect(() => {
+    void look.bgAnimated;
+    void look.integratedGpu;
+    void look.activeId;
+    syncLook();
+  });
 
   let paletteOpen = $state(false);
 
@@ -71,11 +80,12 @@
 <svelte:window onkeydown={onKey} />
 
 <Background />
-<div class="shell" inert={imm.open}>
+<!-- Not drawn at all while the immersive mode is open: nothing of the normal interface (title bar, panels) shows through. -->
+<div class="shell" class:away={imm.open} inert={imm.open}>
   <TitleBar />
   <div class="body">
     <Sidebar />
-    <main class="content">
+    <main class="content" use:frosted>
       {#if nav.view === "home"}
         <Home />
       {:else if nav.view === "library"}
@@ -95,7 +105,7 @@
   </div>
   <PlayerBar />
 </div>
-<!-- Outside the shell: the shell is inert while the immersive mode is open. -->
+<!-- Outside the shell, which is hidden while the immersive mode is open. -->
 {#if imm.open}<ImmersiveMode />{/if}
 <Toasts />
 {#if ui.perfOpen}<PerfOverlay />{/if}
@@ -103,6 +113,7 @@
 
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }
+  .shell.away { display: none; }
   .body { flex: 1; display: flex; min-height: 0; }
   .content {
     flex: 1;
@@ -113,7 +124,6 @@
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
     background-image: var(--panel-overlay);
-    backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }
 </style>

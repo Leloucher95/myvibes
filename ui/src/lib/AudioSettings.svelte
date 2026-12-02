@@ -223,7 +223,7 @@
   .notes { display: flex; flex-direction: column; }
   .eqhead { flex-wrap: wrap; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
-  .warn { color: var(--c-warning); }
+  .warn { color: var(--on-glass-warning); }
   .presets { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .presets li { display: flex; align-items: center; gap: 2px; background: var(--surface-2); border-radius: var(--radius-s); padding-left: var(--space-2); }
   .link { border: 0; background: none; color: var(--c-text); cursor: pointer; padding: 0; }
