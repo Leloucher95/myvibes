@@ -71,7 +71,8 @@
 <svelte:window onkeydown={onKey} />
 
 <Background />
-<div class="shell" inert={imm.open}>
+<!-- Not drawn at all while the immersive mode is open: nothing of the normal interface (title bar, panels) shows through. -->
+<div class="shell" class:away={imm.open} inert={imm.open}>
   <TitleBar />
   <div class="body">
     <Sidebar />
@@ -95,7 +96,7 @@
   </div>
   <PlayerBar />
 </div>
-<!-- Outside the shell: the shell is inert while the immersive mode is open. -->
+<!-- Outside the shell, which is hidden while the immersive mode is open. -->
 {#if imm.open}<ImmersiveMode />{/if}
 <Toasts />
 {#if ui.perfOpen}<PerfOverlay />{/if}
@@ -103,6 +104,7 @@
 
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }
+  .shell.away { display: none; }
   .body { flex: 1; display: flex; min-height: 0; }
   .content {
     flex: 1;

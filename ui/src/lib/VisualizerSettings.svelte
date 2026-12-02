@@ -86,7 +86,7 @@
   .small { font-size: calc(var(--font-size-base) * 12 / 14); margin-top: var(--space-1); }
   .check { display: flex; align-items: center; gap: var(--space-2); }
   .preview { height: 140px; border-radius: var(--radius-m); background: var(--surface-2); box-shadow: var(--edge); overflow: hidden; padding: var(--space-3); }
-  .fields { display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
+  .fields { display: grid; grid-template-columns: var(--form-label, minmax(140px, max-content)) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
   .name { display: flex; align-items: center; gap: var(--space-1); }
   .range { display: flex; align-items: center; gap: var(--space-3); }
   .range input { flex: 1; min-width: 0; }

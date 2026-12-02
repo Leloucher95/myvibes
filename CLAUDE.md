@@ -80,6 +80,11 @@ qui n'a pas été mesuré.
   ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
+- Réglages : un écran par onglet (`ui/src/lib/settingsNav.ts`). Un nouveau réglage que l'on doit
+  pouvoir trouver par son nom s'ajoute à `ENTRIES` ; sa cible (`target`) est l'`id` écrit en dur
+  du contrôle (un test le vérifie).
+- Fenêtres secondaires : créées côté Rust sous verrou (voir `open_mini`), jamais par
+  `new WebviewWindow` depuis l'interface.
 - Listes déroulantes : `ui/Select.svelte` (jamais de `<select>` natif, son menu ignore le thème).
 - Mesures dans l'app : Ctrl+Maj+M (processeur et mémoire de Myvibes et de ses processus
   WebView2, images/s de l'interface et de l'arrière-plan) : à relever sur la machine de référence.

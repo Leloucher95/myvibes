@@ -101,7 +101,7 @@
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--c-danger); }
-  .fields { display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
+  .fields { display: grid; grid-template-columns: var(--form-label, minmax(140px, max-content)) minmax(0, 420px); align-items: center; gap: var(--space-2) var(--space-4); }
   .wide { grid-column: 2; }
   .name { display: flex; align-items: center; gap: var(--space-1); }
   .row { display: flex; gap: var(--space-2); }

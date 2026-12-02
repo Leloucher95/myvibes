@@ -183,15 +183,27 @@ c'est notre outil de contrôle visuel avant chaque livraison.
   entièrement à nous.
   Limite connue : le survol du bouton « agrandir » n'ouvre pas les Snap Layouts de
   Windows 11 ; Win+flèches et le glisser vers les bords fonctionnent.
-- Mini-lecteur = seconde fenêtre Tauri, toujours au premier plan, même moteur audio.
+- Mini-lecteur = seconde fenêtre Tauri, toujours au premier plan, même moteur audio. Elle est
+  ouverte par la commande Rust `open_mini`, sous verrou : Tauri n'enregistre une fenêtre qu'après
+  l'avoir créée, deux demandes rapprochées depuis l'interface en ouvraient donc deux.
 - Zone de notification + panneau média Windows (souvlaki) + touches multimédia.
+- Boutons Précédent / Lecture-Pause / Suivant sous l'aperçu de la barre des tâches
+  (`taskbar.rs`, `ITaskbarList3`) : ajoutés quand Windows envoie `TaskbarButtonCreated` (et de
+  nouveau si l'Explorateur redémarre), clics envoyés au moteur audio sans passer par la WebView,
+  icône du milieu calée sur l'état du moteur, glyphes dessinés selon le mode clair ou sombre de
+  Windows.
+- Mode immersif : l'interface normale n'est plus dessinée du tout pendant qu'il est ouvert
+  (`display: none` sur la coquille), seul l'arrière-plan reste derrière les zones.
 
 ### 4.6 Contrôle par l'utilisateur
 
 - Palette de commandes (Ctrl+K) : toute action de l'app y est accessible.
 - Raccourcis clavier tous réassignables.
-- Réglages : thème, tokens individuels (éditeur de thème = formulaire sur les tokens
-  avec aperçu en direct), disposition, profil de performance.
+- Réglages : dix écrans (Apparence, Fond, Scènes, Typographie, Audio, Visualiseur, Bibliothèque,
+  Téléchargements, Aide, À propos) sous un bandeau d'onglets ; seul l'écran ouvert défile, en
+  colonne centrée de 650 px, libellés à gauche et contrôles à droite. `settingsNav.ts` décrit les
+  écrans et ce que la recherche en sait ; les onglets qui ne tiennent pas passent dans un menu.
+  Clavier : flèches, Début et Fin entre les onglets et le bouton du menu, Tab entre dans l'écran.
 
 ### 4.7 Performance sur la machine de référence (i3-8130U, UHD 620)
 

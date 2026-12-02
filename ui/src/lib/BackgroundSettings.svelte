@@ -1,13 +1,13 @@
 <script lang="ts">
   import { open } from "@tauri-apps/plugin-dialog";
-  import { Trash2, ImagePlus, Image as ImageIcon } from "@lucide/svelte";
+  import { Film, Trash2, ImagePlus, Image as ImageIcon } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
   import { look, setFx } from "./appearance.svelte";
   import { sceneState, setScene, refreshScenes, scenesApi, PRESETS, type SceneChoice, type Scene } from "./scene.svelte";
   import { comboState, saveCombo, applyCombo, deleteCombo } from "./combos.svelte";
   import { toast } from "./toast.svelte";
-  import SceneLibrary from "./SceneLibrary.svelte";
+  import { openSettings } from "./nav.svelte";
 
   const PRESET_LABEL: Record<string, string> = { none: "Aucun", aurora: "Aurore", particles: "Particules", waves: "Vagues", grid: "Grille", stars: "Étoiles" };
   const IMAGES = ["jpg", "jpeg", "png", "webp", "avif"];
@@ -104,7 +104,7 @@
   </div>
   <p class="dim small">Vos images et vidéos sont copiées dans le dossier de Myvibes : l'original n'est ni déplacé ni modifié, et supprimer une scène n'efface que cette copie.</p>
 
-  <SceneLibrary />
+  <div><Button variant="ghost" onclick={() => openSettings("scenes")}><Film size={16} /> Parcourir les scènes à télécharger</Button></div>
 
   <h3>Effets</h3>
   <label class="check"><input type="checkbox" checked={look.fx.video} onchange={(e) => setFx({ ...look.fx, video: e.currentTarget.checked })} /> Vidéos d'arrière-plan <span class="dim small">(lit les fonds vidéo ; sinon leur image fixe est affichée, ce qui économise le processeur)</span></label>

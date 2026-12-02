@@ -2,14 +2,14 @@
   import { Command, Dialog } from "bits-ui";
   import { player } from "./api";
   import { ps } from "./player.svelte";
-  import { go, type View } from "./nav.svelte";
+  import { go, openSettings, type View } from "./nav.svelte";
+  import { TABS } from "./settingsNav";
   import { ui } from "./uiState.svelte";
   import { look, setTheme, setProfile, PROFILES } from "./appearance.svelte";
   import { layoutState, allLayouts, selectLayout } from "./layout.svelte";
   import { libState, lib } from "./library.svelte";
   import { updateYtdlp } from "./downloads.svelte";
   import { checkUpdates } from "./updates.svelte";
-  import { tick } from "svelte";
   import { sceneState, setScene } from "./scene.svelte";
   import { comboState, applyCombo } from "./combos.svelte";
   import { openImmersive } from "./immersive.svelte";
@@ -17,30 +17,6 @@
   let { open = $bindable(false) }: { open: boolean } = $props();
 
   interface Action { id: string; label: string; group: string; keywords?: string[]; run: () => void }
-
-  // Settings are searchable by what they do, not only by where they are.
-  const settings: [string, string, string[]][] = [
-    ["appearance", "Réglages › Apparence : thème, fond animé, performances", ["theme", "couleur", "fond", "video", "animation", "eco", "flou", "police"]],
-    ["background", "Réglages › Arrière-plan : scène, vidéo, préréglages", ["fond", "video", "scene", "wallpaper", "preset", "combinaison", "flou", "animation", "bibliotheque", "pixabay", "licence", "nature", "paysage"]],
-    ["typography", "Réglages › Typographie : polices, taille, épaisseur", ["police", "font", "texte", "taille", "paroles", "titres", "interligne", "espacement"]],
-    ["audio", "Réglages › Audio : égaliseur, sortie, préamplification", ["eq", "egaliseur", "basses", "aigus", "casque", "enceinte", "sortie", "peripherique"]],
-    ["visualizer", "Réglages › Visualiseur : style, intensité, couleurs", ["visualiseur", "barres", "onde", "spectre", "vumetre", "particules", "animation"]],
-    ["help", "Réglages › Explications : niveau débutant, intermédiaire, avancé", ["aide", "explication", "debutant", "avance", "info"]],
-    ["folders", "Réglages › Dossiers de musique et doublons", ["dossier", "bibliotheque", "scan", "analyser", "doublons"]],
-    ["downloads", "Réglages › Téléchargements : destination, seuil de qualité, yt-dlp", ["telechargement", "qualite", "seuil", "destination", "yt-dlp", "soundcloud", "8d"]],
-    ["about", "Réglages › À propos et mises à jour de Myvibes", ["version", "mise a jour", "update", "donnees", "portable"]],
-  ];
-
-  async function openSetting(anchor: string) {
-    go("settings");
-    await tick();
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`set-${anchor}`);
-      el?.scrollIntoView({ block: "start", behavior: "smooth" });
-      el?.classList.add("flash");
-      setTimeout(() => el?.classList.remove("flash"), 1500);
-    });
-  }
 
   const views: [View, string][] = [["home", "Accueil"], ["library", "Bibliothèque"], ["playlists", "Playlists"], ["favorites", "Favoris"], ["downloads", "Téléchargements"], ["settings", "Réglages"]];
 
@@ -57,7 +33,8 @@
     { id: "immersive", group: "Lecture", label: "Mode immersif (F11)", keywords: ["plein ecran", "cinema", "fullscreen", "immersion", "paroles"], run: () => openImmersive() },
     { id: "lyrics", group: "Lecture", label: "Afficher les paroles", keywords: ["paroles", "lyrics", "karaoke", "lrc"], run: () => { ui.lyricsOpen = true; ui.queueOpen = false; } },
     { id: "mini", group: "Lecture", label: "Ouvrir le mini-lecteur", run: () => ui.openMini() },
-    ...settings.map(([anchor, label, keywords]) => ({ id: `set-${anchor}`, group: "Réglages", label, keywords, run: () => openSetting(anchor) })),
+    // Settings are searchable by what they do, not only by where they are.
+    ...TABS.map((t) => ({ id: `set-${t.id}`, group: "Réglages", label: `Réglages › ${t.label} : ${t.summary}`, keywords: [...t.keywords], run: () => openSettings(t.id) })),
     { id: "scan", group: "Réglages", label: "Analyser la bibliothèque maintenant", keywords: ["scan", "rafraichir", "dossiers"], run: () => lib.scan() },
     { id: "ytdlp", group: "Réglages", label: "Mettre à jour yt-dlp", keywords: ["yt-dlp", "youtube", "403", "telechargement"], run: () => updateYtdlp() },
     { id: "app-update", group: "Réglages", label: "Rechercher une mise à jour de Myvibes", keywords: ["update", "version", "mise a jour"], run: () => checkUpdates(true) },

@@ -166,6 +166,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return null;
     case "themes_list":
       return themes;
+    case "open_mini":
+      return null; // no second window in the browser preview: open /?mini instead
     case "downloads_tools":
       return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false, updating: false, checkedAt: Math.floor(Date.now() / 1000) - 3 * 3600 };
     case "lyrics_get":

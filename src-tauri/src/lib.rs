@@ -8,6 +8,7 @@ mod paths;
 mod perf;
 mod scene_search;
 mod scenes;
+mod taskbar;
 mod themes;
 
 use audio::queue::QueueItem;
@@ -108,6 +109,28 @@ async fn audio_devices() -> CmdResult<Devices> {
     Ok(Devices { devices, default })
 }
 
+/// Opens the mini-player, or brings it forward. One request at a time: Tauri registers a window
+/// only after creating it, so two requests in a row (a double click) would both find the name free
+/// and open two windows, one of them out of reach.
+#[tauri::command]
+async fn open_mini(app: AppHandle) -> CmdResult<()> {
+    static OPENING: Mutex<()> = Mutex::new(());
+    let _one_at_a_time = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(w) = app.get_webview_window("mini") {
+        w.show().map_err(err)?;
+        return w.set_focus().map_err(err);
+    }
+    tauri::WebviewWindowBuilder::new(&app, "mini", tauri::WebviewUrl::App("index.html?mini=1".into()))
+        .title("Myvibes — mini-lecteur")
+        .inner_size(380.0, 112.0)
+        .resizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .build()
+        .map_err(err)?;
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize)]
 struct SavedQueue {
     items: Vec<QueueItem>,
@@ -138,6 +161,7 @@ fn side_thread(app: AppHandle, db_path: PathBuf, keys: Keys) -> std::sync::mpsc:
                         if let Some(k) = keys.lock().unwrap().as_mut() {
                             k.update(&s);
                         }
+                        taskbar::set_playing(s.status == Status::Playing);
                         if s.status != Status::Playing || last_save.elapsed().as_secs() >= 5 {
                             last_save = Instant::now();
                             let resume = serde_json::json!({ "index": s.index, "position": s.position });
@@ -219,6 +243,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // SMTC must be bound to the window from the UI thread; setup runs there.
     if let Some(w) = app.get_webview_window("main") {
         *keys.lock().unwrap() = media_keys::MediaKeys::new(&w, engine.clone());
+        // Same thread requirement for the buttons under the taskbar preview.
+        if let Ok(hwnd) = w.hwnd() {
+            taskbar::install(hwnd.0 as isize, engine.clone());
+        }
     }
     if let Some(eq) = db::get_setting(&conn, "audio.eq").and_then(|s| serde_json::from_str(&s).ok()) {
         engine.send(Cmd::Eq { settings: eq });
@@ -257,6 +285,7 @@ pub fn run() {
             set_setting,
             player,
             audio_devices,
+            open_mini,
             library::library_tracks,
             library::library_albums,
             library::library_groups,

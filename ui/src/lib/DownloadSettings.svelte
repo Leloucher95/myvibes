@@ -57,7 +57,7 @@
 <style>
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
-  .grid { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-2) var(--space-4); align-items: center; }
+  .grid { display: grid; grid-template-columns: var(--form-label, 240px) minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; }
   .grid :global(.sel) { justify-self: start; }
   .name { display: flex; align-items: center; gap: var(--space-1); }
   .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

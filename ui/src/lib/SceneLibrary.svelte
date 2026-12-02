@@ -145,7 +145,7 @@
 {/snippet}
 
 <div class="lib">
-  <h3>Bibliothèque de scènes</h3>
+  <h2>Bibliothèque de scènes</h2>
   <p class="dim">Des vidéos sous licence libre, vérifiées une à une (auteur et licence indiqués sur chaque carte). Rien n'est téléchargé d'avance : une scène n'arrive sur cet ordinateur que lorsque vous la choisissez.</p>
 
   <div class="cats" role="group" aria-label="Catégories de scènes">
@@ -219,6 +219,7 @@
 <style>
   .lib { display: flex; flex-direction: column; gap: var(--space-2); }
   .lib p { margin: 0; }
+  h2 { font-size: calc(var(--font-size-base) * 16 / 14); }
   h3 { font-size: var(--font-size-base); margin: var(--space-3) 0 0; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--c-danger); }
