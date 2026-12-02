@@ -371,6 +371,9 @@ pub fn register_folder(c: &Connection, path: &Path) -> rusqlite::Result<i64> {
 pub async fn library_remove_folder(id: i64, app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
     let c = state.db.lock().map_err(err)?;
     c.execute("DELETE FROM folders WHERE id = ?1", [id]).map_err(err)?;
+    // Their tracks are gone, and their ids may be given to other files later: the measures held
+    // in memory for the audio thread are read again.
+    state.gains.load(&c).map_err(err)?;
     let _ = app.emit("library://changed", ());
     Ok(())
 }

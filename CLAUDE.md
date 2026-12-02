@@ -106,7 +106,8 @@ qui n'a pas été mesuré.
   mesuré (règles 1, 2, 5 et 7). Un morceau non mesuré est lu tel quel : pas de gain par défaut.
 - La complétion en ligne est désactivée par défaut (elle envoie artiste et titre à MusicBrainz),
   ne remplit que des champs vides de morceaux non corrigés par l'utilisateur, ne retient un
-  résultat que si titre, artiste et durée concordent (`enrich::choose`), et note ce qu'elle a
+  résultat que si titre, artiste et durée concordent, et l'album quand le fichier en nomme un
+  (`enrich::choose`), et note ce qu'elle a
   rempli pour pouvoir le retirer. Toute nouvelle adresse passe par `enrich::cover_url_allowed`.
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.

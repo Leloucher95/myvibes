@@ -743,7 +743,7 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
         return Err((Status::Canceled, None));
     }
 
-    // 7. Filing: Artist/Album/NN - Title.ext in the chosen folder, then indexed in the library.
+    // 7. Filing: "Artist - Title.ext" straight in the chosen folder, then indexed in the library.
     let tag = tf.label.split(" · ").next().unwrap_or("").to_string();
     let final_path = file_into(&s.dest, &media, &version.meta, &tag).map_err(|e| fail(format!("Rangement impossible : {e}")))?;
     let _ = std::fs::remove_dir_all(&stage);
@@ -754,6 +754,9 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
         notes.push(format!("ajout à la bibliothèque : {e}"));
     }
     let _ = app.emit("library://changed", ());
+    // The new file is measured and completed like any other, each only if switched on.
+    crate::loudness::start(app.clone());
+    crate::enrich::start(app.clone());
 
     with_job(app, id, |j| {
         j.format = Some(tf.label.clone());
@@ -775,10 +778,11 @@ fn file_into(dest: &Path, src: &Path, meta: &classify::Meta, tag: &str) -> std::
     // ASCII lowercase keeps byte offsets identical, so slicing `artist` below stays valid.
     let lower = artist.to_ascii_lowercase();
     let cut = [" feat. ", " feat ", " ft. ", " ft ", " featuring "].iter().filter_map(|k| lower.find(k)).min();
-    let artist = classify::safe_name(cut.map_or(artist.as_str(), |i| &artist[..i]), 60);
+    let artist = cut.map_or(artist.as_str(), |i| &artist[..i]).trim();
     let dir = dest;
     std::fs::create_dir_all(dir)?;
-    let prefix = if artist.is_empty() { String::new() } else { format!("{artist} - ") };
+    // `safe_name` never returns an empty name: the missing artist is seen before it.
+    let prefix = if artist.is_empty() { String::new() } else { format!("{} - ", classify::safe_name(artist, 60)) };
     let tag = classify::safe_name(tag, 30);
     let mut max = 100;
     let mut base = format!("{prefix}{}", classify::safe_name(&meta.title, max));
@@ -1065,6 +1069,11 @@ mod tests {
         let m3 = classify::Meta { artist: "İbrahim KẞK feat. X".into(), ..meta.clone() };
         let d3 = file_into(&root.join("Musique"), &c, &m3, "FLAC").unwrap();
         assert!(name(&d3).starts_with("İbrahim KẞK - Titre"), "{}", name(&d3));
+        // No artist: the title alone, without a stray separator.
+        let d = root.join("d.flac");
+        std::fs::copy(&fixture, &d).unwrap();
+        let m4 = classify::Meta { artist: "  ".into(), title: "Sans artiste".into(), ..meta.clone() };
+        assert_eq!(name(&file_into(&root.join("Musique"), &d, &m4, "FLAC").unwrap()), "Sans artiste.flac");
         let _ = std::fs::remove_dir_all(root);
     }
 

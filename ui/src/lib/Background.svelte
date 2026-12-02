@@ -178,8 +178,19 @@
         untrack(() => frostTick++); // written here, read by the copy below: not a dependency of this effect
       };
       paint();
-      addEventListener("resize", paint);
-      return () => removeEventListener("resize", paint);
+      // Windows sends many resize events while a border is dragged: one redraw per frame is enough.
+      let queued = 0;
+      const onResize = () => {
+        queued ||= requestAnimationFrame(() => {
+          queued = 0;
+          paint();
+        });
+      };
+      addEventListener("resize", onResize);
+      return () => {
+        removeEventListener("resize", onResize);
+        cancelAnimationFrame(queued);
+      };
     }
     addEventListener("resize", resize);
     let raf = 0;

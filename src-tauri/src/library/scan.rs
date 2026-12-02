@@ -202,7 +202,8 @@ fn complete(mut m: Meta, path: &Path) -> Meta {
     m
 }
 
-fn stat(path: &Path) -> Option<(i64, i64)> {
+/// Size and modification time (whole seconds) of a file: how the library tells that it changed.
+pub(crate) fn stat(path: &Path) -> Option<(i64, i64)> {
     let md = std::fs::metadata(path).ok()?;
     let mtime = md.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
     Some((md.len() as i64, mtime))

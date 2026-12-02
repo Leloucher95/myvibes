@@ -92,8 +92,10 @@ fn valid_mbid(id: &str) -> bool {
 /// by title and artist also returns covers, remixes and compilations: a result counts only if its
 /// title and first artist are the track's, its length is within 3 s of the file's, and the release
 /// is an official album, EP or single published under that same artist. Albums come before EPs
-/// and singles; among equals, the earliest.
-pub fn choose(artist: &str, title: &str, duration: f64, found: &Search) -> Option<Found> {
+/// and singles; among equals, the earliest. `album` is the album the file itself names, if it
+/// names one: then only a release of that very title counts, since its year and its cover would
+/// otherwise be those of another record.
+pub fn choose(artist: &str, title: &str, duration: f64, album: Option<&str>, found: &Search) -> Option<Found> {
     let same = |a: &str, b: &str| scan::fold(a.trim()) == scan::fold(b.trim());
     let ours = |credit: &[Credit]| credit.first().is_some_and(|c| same(&c.name, artist) || same(&c.name, lead_artist(artist)));
     let rank = |g: &Group| match g.primary.as_deref() {
@@ -110,6 +112,7 @@ pub fn choose(artist: &str, title: &str, duration: f64, found: &Search) -> Optio
         .flat_map(|r| r.releases.iter().map(move |rel| (r, rel)))
         .filter(|(_, rel)| rel.status.as_deref() == Some("Official") && ours(&rel.credit))
         .filter(|(_, rel)| !rel.title.trim().is_empty() && rel.title.len() <= 200)
+        .filter(|(_, rel)| album.is_none_or(|named| same(&rel.title, named)))
         .filter_map(|(r, rel)| {
             let g = rel.group.as_ref().filter(|g| g.secondary.is_empty() && valid_mbid(&g.id))?;
             Some(((rank(g)?, rel.date.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| "9999".into())), r, rel, g))
@@ -173,14 +176,24 @@ fn search(agent: &ureq::Agent, artist: &str, title: &str) -> Result<Search, Late
         .query("limit", "25")
         .call()
         .map_err(|e| Later(format!("MusicBrainz : {e}")))?;
-    match resp.status().as_u16() {
-        200 => {
-            let text = resp.body_mut().read_to_string().map_err(|e| Later(format!("MusicBrainz : {e}")))?;
-            // An answer that cannot be read is an answer without result, not a reason to stop.
-            Ok(serde_json::from_str(&text).unwrap_or_default())
-        }
-        400 | 404 => Ok(Search::default()), // a title the search cannot take: no result
-        s => Err(Later(format!("MusicBrainz a répondu {s}"))),
+    let status = resp.status().as_u16();
+    let text = if status == 200 {
+        resp.body_mut().read_to_string().map_err(|e| Later(format!("MusicBrainz : {e}")))?
+    } else {
+        String::new()
+    };
+    read_answer(status, &text)
+}
+
+/// What an answer means. A refusal of this one request (a title the search cannot take, an
+/// address too long) will not change: no result, the next track is looked up. A busy or failing
+/// service, or an answer that is not its usual JSON, concludes nothing: the run stops there and
+/// the track is asked again later, instead of every track being marked as looked up for nothing.
+fn read_answer(status: u16, body: &str) -> Result<Search, Later> {
+    match status {
+        200 => serde_json::from_str(body).map_err(|e| Later(format!("réponse de MusicBrainz illisible : {e}"))),
+        429 | 500..=599 => Err(Later(format!("MusicBrainz a répondu {status}"))),
+        _ => Ok(Search::default()),
     }
 }
 
@@ -223,24 +236,50 @@ struct Todo {
     id: i64,
     title: String,
     artist: String,
+    /// The album the file names; None when it names none.
+    album: Option<String>,
     duration: f64,
     has_cover: bool,
 }
 
 fn next_todo(c: &Connection) -> rusqlite::Result<Option<Todo>> {
     c.query_row(
-        &format!("SELECT id, title, artist, duration, cover IS NOT NULL FROM tracks WHERE {} ORDER BY id LIMIT 1", incomplete()),
+        &format!(
+            "SELECT id, title, artist, NULLIF(album, '{UNKNOWN_ALBUM}'), duration, cover IS NOT NULL FROM tracks
+             WHERE {} ORDER BY id LIMIT 1",
+            incomplete()
+        ),
         [],
-        |r| Ok(Todo { id: r.get(0)?, title: r.get(1)?, artist: r.get(2)?, duration: r.get(3)?, has_cover: r.get(4)? }),
+        |r| {
+            Ok(Todo {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                artist: r.get(2)?,
+                album: r.get(3)?,
+                duration: r.get(4)?,
+                has_cover: r.get(5)?,
+            })
+        },
     )
     .optional()
 }
 
+/// A transaction that takes the write lock at once: `fill` and `undo` come from two threads, and
+/// each must see what the other committed, never a view taken before it.
+fn writing(c: &Connection) -> rusqlite::Result<rusqlite::Transaction<'_>> {
+    rusqlite::Transaction::new_unchecked(c, rusqlite::TransactionBehavior::Immediate)
+}
+
 /// Writes what was found into the fields that are still empty, notes which ones, and marks the
-/// track as looked up. Returns the fields filled. A track the user corrected meanwhile is left alone.
+/// track as looked up. Returns the fields filled. A track the user corrected meanwhile is left
+/// alone. So is everything once completion is switched off: a lookup may end after the user took
+/// it all back, and its answer must then go nowhere.
 fn fill(c: &Connection, id: i64, found: Option<&Found>, cover: Option<&str>) -> rusqlite::Result<Vec<&'static str>> {
-    let tx = c.unchecked_transaction()?;
+    let tx = writing(c)?;
     let mut filled = Vec::new();
+    if !enabled(&tx) {
+        return Ok(filled);
+    }
     if let Some(f) = found {
         let album = tx.execute(
             "UPDATE tracks SET album = ?2 WHERE id = ?1 AND edited = 0 AND album = ?3",
@@ -273,7 +312,7 @@ fn fill(c: &Connection, id: i64, found: Option<&Found>, cover: Option<&str>) -> 
 /// Returns how many tracks were given back their empty fields.
 fn undo(c: &Connection) -> rusqlite::Result<usize> {
     let has = |field: &str| format!("edited = 0 AND instr(',' || enriched || ',', ',{field},') > 0");
-    let tx = c.unchecked_transaction()?;
+    let tx = writing(c)?;
     let albums: Vec<i64> = tx
         .prepare(&format!("SELECT id FROM tracks WHERE {}", has("album")))?
         .query_map([], |r| r.get(0))?
@@ -335,7 +374,7 @@ fn run(app: &AppHandle) -> Result<(), String> {
                 Ok(found) => found,
                 Err(Later(why)) => return Err(why),
             };
-            let chosen = choose(&t.artist, &t.title, t.duration, &found);
+            let chosen = choose(&t.artist, &t.title, t.duration, t.album.as_deref(), &found);
             // A cover that cannot be fetched does not hold the rest back.
             let cover = chosen.as_ref().filter(|_| !t.has_cover).and_then(|f| match fetch_cover(&agent, &f.group) {
                 Ok(data) => data.and_then(|d| scan::save_cover(&covers, &d, image_mime(&d))),
@@ -464,23 +503,54 @@ mod tests {
     #[test]
     fn the_length_of_the_file_tells_the_album_version_from_the_single() {
         let a = answer();
-        let album = choose("Daft Punk", "Get Lucky", 369.4, &a).unwrap();
+        let album = choose("Daft Punk", "Get Lucky", 369.4, None, &a).unwrap();
         assert_eq!((album.album.as_str(), album.year, album.group.as_str()), ("Random Access Memories", Some(2013), RAM));
-        let single = choose("Daft Punk", "get lucky", 248.2, &a).unwrap();
+        let single = choose("Daft Punk", "get lucky", 248.2, None, &a).unwrap();
         assert_eq!((single.album.as_str(), single.year, single.group.as_str()), ("Get Lucky (radio edit)", Some(2013), SINGLE));
-        assert_eq!(choose("Daft Punk feat. Pharrell Williams", "Get Lucky", 369.0, &a).map(|f| f.group), Some(RAM.to_string()));
+        assert_eq!(
+            choose("Daft Punk feat. Pharrell Williams", "Get Lucky", 369.0, None, &a).map(|f| f.group),
+            Some(RAM.to_string())
+        );
     }
 
     #[test]
     fn nothing_is_chosen_when_nothing_is_sure() {
         let a = answer();
-        assert_eq!(choose("Daft Punk", "Get Lucky", 237.0, &a), None, "that length only exists as a cover by another band");
-        assert_eq!(choose("Daft Punk", "Get Lucky", 300.0, &a), None, "no recording of that length");
-        assert_eq!(choose("Daft Punk", "Get Lucky", 0.0, &a), None, "length unknown");
-        assert_eq!(choose("Quelqu'un d'autre", "Get Lucky", 369.0, &a), None, "another artist");
-        assert_eq!(choose("Daft Punk", "Get Lucky (live)", 369.0, &a), None, "another title");
-        assert_eq!(choose("Daft Punk", "Get Lucky", 369.0, &Search::default()), None);
+        assert_eq!(choose("Daft Punk", "Get Lucky", 237.0, None, &a), None, "that length only exists as a cover by another band");
+        assert_eq!(choose("Daft Punk", "Get Lucky", 300.0, None, &a), None, "no recording of that length");
+        assert_eq!(choose("Daft Punk", "Get Lucky", 0.0, None, &a), None, "length unknown");
+        assert_eq!(choose("Quelqu'un d'autre", "Get Lucky", 369.0, None, &a), None, "another artist");
+        assert_eq!(choose("Daft Punk", "Get Lucky (live)", 369.0, None, &a), None, "another title");
+        assert_eq!(choose("Daft Punk", "Get Lucky", 369.0, None, &Search::default()), None);
         assert_eq!(serde_json::from_str::<Search>("{}").unwrap().recordings.len(), 0);
+    }
+
+    #[test]
+    fn a_file_that_names_its_album_takes_from_that_album_only() {
+        let a = answer();
+        assert_eq!(
+            choose("Daft Punk", "Get Lucky", 369.0, Some("random access memories"), &a).map(|f| (f.album, f.year)),
+            Some(("Random Access Memories".into(), Some(2013)))
+        );
+        assert_eq!(choose("Daft Punk", "Get Lucky", 369.0, Some("Best of Daft Punk"), &a), None, "another album");
+        // As long as the single, but filed under the album: the single's year and cover are not this file's.
+        assert_eq!(choose("Daft Punk", "Get Lucky", 248.0, Some("Random Access Memories"), &a), None);
+    }
+
+    #[test]
+    fn an_answer_is_a_result_a_dead_end_or_a_reason_to_come_back_later() {
+        let ok = |status, body: &str| read_answer(status, body).map(|s| s.recordings.len()).map_err(|_| ());
+        assert_eq!(ok(200, r#"{"recordings":[]}"#), Ok(0));
+        assert_eq!(ok(200, r#"{"count":0}"#), Ok(0));
+        // What this one title gets will not change: no result, and the next track is looked up.
+        for status in [400, 404, 414] {
+            assert_eq!(ok(status, ""), Ok(0), "{status}");
+        }
+        // Busy, down, or answering something else than its usual JSON: nothing is concluded.
+        assert_eq!(ok(200, "<html>maintenance</html>"), Err(()));
+        for status in [429, 500, 502, 503] {
+            assert_eq!(ok(status, r#"{"error":"busy"}"#), Err(()), "{status}");
+        }
     }
 
     #[test]
@@ -528,6 +598,7 @@ mod tests {
     fn db() -> Connection {
         let mut c = Connection::open_in_memory().unwrap();
         db::migrate(&mut c).unwrap();
+        db::set_setting(&c, SETTING, "1").unwrap();
         let add = |id: i64, artist: &str, album: &str, year: Option<i64>, cover: Option<&str>, edited: bool| {
             c.execute(
                 "INSERT INTO tracks(id, path, size, mtime, title, artist, album, year, cover, edited, duration, search, added_at)
@@ -540,7 +611,7 @@ mod tests {
         add(2, "Daft Punk", UNKNOWN_ALBUM, None, None, false); // everything missing
         add(3, "Daft Punk", UNKNOWN_ALBUM, None, None, true); // corrected by the user
         add(4, UNKNOWN_ARTIST, UNKNOWN_ALBUM, None, None, false); // nothing to search with
-        add(5, "Daft Punk", "Mon album", None, Some("mine.jpg"), false); // only the year is missing
+        add(5, "Daft Punk", "Random Access Memories", None, Some("mine.jpg"), false); // only the year is missing
         c
     }
 
@@ -562,7 +633,7 @@ mod tests {
         };
 
         let first = next_todo(&c).unwrap().unwrap();
-        assert_eq!((first.id, first.has_cover), (2, false));
+        assert_eq!((first.id, first.has_cover, first.album.as_deref()), (2, false, None));
         assert_eq!(fill(&c, 2, Some(&found), Some("found.jpg")).unwrap(), ["album", "year", "cover"]);
         assert_eq!(
             row(&c, 2),
@@ -573,9 +644,9 @@ mod tests {
 
         // 3 was corrected by the user and 4 has no artist: neither is ever looked up.
         let second = next_todo(&c).unwrap().unwrap();
-        assert_eq!((second.id, second.has_cover), (5, true));
+        assert_eq!((second.id, second.has_cover, second.album.as_deref()), (5, true, Some("Random Access Memories")));
         assert_eq!(fill(&c, 5, Some(&found), None).unwrap(), ["year"]);
-        assert_eq!(row(&c, 5), ("Mon album".into(), Some(2013), Some("mine.jpg".into()), Some("year".into())));
+        assert_eq!(row(&c, 5), ("Random Access Memories".into(), Some(2013), Some("mine.jpg".into()), Some("year".into())));
         assert_eq!(next_todo(&c).unwrap(), None);
 
         // Nothing sure enough was found: looked up, nothing filled, not asked again.
@@ -588,8 +659,24 @@ mod tests {
         c.execute("UPDATE tracks SET enriched = 'year', year = 2013 WHERE id = 5", []).unwrap();
         assert_eq!(undo(&c).unwrap(), 2);
         assert_eq!(row(&c, 2), (UNKNOWN_ALBUM.into(), None, None, None));
-        assert_eq!(row(&c, 5), ("Mon album".into(), None, Some("mine.jpg".into()), None));
+        assert_eq!(row(&c, 5), ("Random Access Memories".into(), None, Some("mine.jpg".into()), None));
         assert_eq!(row(&c, 1), ("Random Access Memories".into(), Some(2013), Some("c.jpg".into()), None));
+    }
+
+    /// « Retirer » while a lookup is on its way: its answer arrives after everything was taken back.
+    #[test]
+    fn a_lookup_that_ends_after_completion_was_switched_off_writes_nothing() {
+        let c = db();
+        let found = Found {
+            mbid: "33333333-2222-3333-4444-555555555555".into(),
+            album: "Random Access Memories".into(),
+            year: Some(2013),
+            group: RAM.into(),
+        };
+        db::set_setting(&c, SETTING, "0").unwrap();
+        assert_eq!(undo(&c).unwrap(), 0);
+        assert!(fill(&c, 2, Some(&found), Some("found.jpg")).unwrap().is_empty());
+        assert_eq!(row(&c, 2), (UNKNOWN_ALBUM.into(), None, None, None), "not filled, and not marked as looked up");
     }
 
     #[test]

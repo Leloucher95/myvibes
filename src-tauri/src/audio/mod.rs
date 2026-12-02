@@ -468,7 +468,7 @@ impl Worker {
             Cmd::Normalize { on } => {
                 self.gains.set_on(on);
                 // Heard at once: the current track is reopened where it is, with or without its gain.
-                let wanted = self.gains.gain(self.queue.current().and_then(|c| c.track_id));
+                let wanted = self.queue.current().and_then(|c| self.gain_for(c));
                 if self.player.is_some() && wanted != self.gain {
                     let (at, playing) = (self.position(), self.status == Status::Playing);
                     self.load_keeping_listened(at, playing);
@@ -487,6 +487,11 @@ impl Worker {
             Cmd::Snapshot => self.emit_queue(),
         }
         self.emit_state();
+    }
+
+    /// The normalisation gain for a file as it is on disk right now, if it was measured as such.
+    fn gain_for(&self, item: &QueueItem) -> Option<f32> {
+        self.gains.gain(item.track_id, crate::loudness::file_mtime(Path::new(&item.path)))
     }
 
     /// Opens the current item (skipping unreadable files) and starts it at `start_at`.
@@ -526,7 +531,7 @@ impl Worker {
                         player.pause();
                     }
                     // decoder -> normalisation gain -> equalizer -> analyzer tap -> player (volume) -> output
-                    self.gain = self.gains.gain(item.track_id);
+                    self.gain = self.gain_for(&item);
                     let src = src.amplify(self.gain.unwrap_or(1.0));
                     player.append(Tapped::new(Equalizer::new(src, self.eq.clone()), self.tap.clone()));
                     self.player = Some(player);
@@ -692,7 +697,8 @@ mod tests {
         let last: Arc<Mutex<Option<PlayerState>>> = Default::default();
         let l2 = last.clone();
         let gains: Arc<Gains> = Default::default();
-        gains.put(7, Some(crate::loudness::Measure { lufs: -12.0, peak: 0.5 }));
+        let tone = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
+        gains.put(7, Some(crate::loudness::Measure { lufs: -12.0, peak: 0.5 }), crate::loudness::file_mtime(&tone).unwrap());
         let engine = Engine::spawn(
             Arc::new(move |ev| {
                 if let Event::State(s) = ev {
@@ -702,7 +708,6 @@ mod tests {
             0.0,
             gains,
         );
-        let tone = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
         let item = |track_id| QueueItem {
             track_id,
             path: tone.display().to_string(),

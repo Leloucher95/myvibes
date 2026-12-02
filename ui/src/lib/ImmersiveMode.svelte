@@ -47,8 +47,8 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    // Esc leaves, unless a dialog (lyrics picker…) is open: it closes that first.
-    if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
+    // Esc leaves, unless a dialog (lyrics picker…) or a menu is open: it closes that first.
+    if (e.key === "Escape" && !document.querySelector('[role="dialog"], [role="menu"]')) {
       e.preventDefault();
       closeImmersive();
     }

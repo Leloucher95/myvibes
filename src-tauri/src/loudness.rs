@@ -88,12 +88,18 @@ pub fn measure_file(path: &Path, stop: &dyn Fn() -> bool) -> Result<Option<Measu
     Ok(meter.finish())
 }
 
+/// Modification time of a file in whole seconds, as the library scan records it.
+pub fn file_mtime(path: &Path) -> Option<i64> {
+    crate::library::scan::stat(path).map(|(_, mtime)| mtime)
+}
+
 /// What the audio thread reads to play a track at the right level. Kept in memory, so that the
 /// audio thread never waits on the database.
 #[derive(Default)]
 pub struct Gains {
     on: AtomicBool,
-    known: RwLock<HashMap<i64, Measure>>,
+    /// Per track: its measure, and the modification time of the file it was made on.
+    known: RwLock<HashMap<i64, (Measure, i64)>>,
 }
 
 impl Gains {
@@ -105,31 +111,39 @@ impl Gains {
         self.on.load(Ordering::SeqCst)
     }
 
-    /// Reads every measure that still matches its file.
+    /// Reads every measure the database holds for the files as it knows them now.
     pub fn load(&self, c: &Connection) -> rusqlite::Result<()> {
-        let mut st = c.prepare("SELECT id, loudness, peak FROM tracks WHERE loudness IS NOT NULL AND loudness_mtime = mtime")?;
-        let rows =
-            st.query_map([], |r| Ok((r.get(0)?, Measure { lufs: r.get(1)?, peak: r.get::<_, Option<f64>>(2)?.unwrap_or(0.0) })))?;
-        let known = rows.collect::<Result<HashMap<i64, Measure>, _>>()?;
+        let mut st = c.prepare(
+            "SELECT id, loudness, peak, loudness_mtime FROM tracks WHERE loudness IS NOT NULL AND loudness_mtime = mtime",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok((r.get(0)?, (Measure { lufs: r.get(1)?, peak: r.get::<_, Option<f64>>(2)?.unwrap_or(0.0) }, r.get(3)?)))
+        })?;
+        let known = rows.collect::<Result<HashMap<i64, (Measure, i64)>, _>>()?;
         *self.known.write().unwrap_or_else(|e| e.into_inner()) = known;
         Ok(())
     }
 
-    pub fn put(&self, track_id: i64, measure: Option<Measure>) {
+    /// `mtime`: modification time of the file the measure was made on.
+    pub fn put(&self, track_id: i64, measure: Option<Measure>, mtime: i64) {
         let mut known = self.known.write().unwrap_or_else(|e| e.into_inner());
         match measure {
-            Some(m) => known.insert(track_id, m),
+            Some(m) => known.insert(track_id, (m, mtime)),
             None => known.remove(&track_id),
         };
     }
 
-    /// The gain to play a track with. None while normalisation is off, for a file that is not in
-    /// the library, and for a track that is not measured yet: those play untouched.
-    pub fn gain(&self, track_id: Option<i64>) -> Option<f32> {
+    /// The gain to play a file with. `mtime` is the modification time of the file right now: a
+    /// measure made on another version of it (the file was replaced, or the track id now names
+    /// another file) does not apply. None also while normalisation is off, for a file that is not
+    /// in the library, and for a track that is not measured yet: all those play untouched.
+    pub fn gain(&self, track_id: Option<i64>, mtime: Option<i64>) -> Option<f32> {
         if !self.is_on() {
             return None;
         }
-        self.known.read().unwrap_or_else(|e| e.into_inner()).get(&track_id?).map(|m| m.gain())
+        let known = self.known.read().unwrap_or_else(|e| e.into_inner());
+        let (measure, made_on) = known.get(&track_id?)?;
+        (Some(*made_on) == mtime).then(|| measure.gain())
     }
 }
 
@@ -148,12 +162,44 @@ fn next_pending(c: &Connection) -> rusqlite::Result<Option<(i64, String, i64)>> 
 }
 
 /// Records the result for the file as it was when measured (`mtime`); `None` = nothing measurable.
-fn store(c: &Connection, id: i64, mtime: i64, m: Option<Measure>) -> rusqlite::Result<()> {
-    c.execute(
-        "UPDATE tracks SET loudness = ?2, peak = ?3, loudness_mtime = ?4 WHERE id = ?1",
+/// False when the track left the library or its file changed meanwhile: nothing is recorded, and
+/// the measure must not be used.
+fn store(c: &Connection, id: i64, mtime: i64, m: Option<Measure>) -> rusqlite::Result<bool> {
+    let recorded = c.execute(
+        "UPDATE tracks SET loudness = ?2, peak = ?3, loudness_mtime = ?4 WHERE id = ?1 AND mtime = ?4",
         params![id, m.map(|m| m.lufs), m.map(|m| m.peak), mtime],
     )?;
-    Ok(())
+    Ok(recorded > 0)
+}
+
+#[derive(Debug, PartialEq)]
+enum Step {
+    /// Nothing is left to measure.
+    Idle,
+    Measured,
+    /// `stop` said yes while measuring: nothing was recorded, the track stays to measure.
+    Interrupted,
+}
+
+/// Measures the next track that needs it, if any.
+fn measure_next(c: &Connection, gains: &Gains, stop: &dyn Fn() -> bool) -> rusqlite::Result<Step> {
+    let Some((id, path, mtime)) = next_pending(c)? else { return Ok(Step::Idle) };
+    let interrupted = std::cell::Cell::new(false);
+    let measured = measure_file(Path::new(&path), &|| {
+        interrupted.set(interrupted.get() || stop());
+        interrupted.get()
+    });
+    if interrupted.get() {
+        return Ok(Step::Interrupted);
+    }
+    let m = measured.unwrap_or_else(|e| {
+        log::warn!("loudness: {path}: {e}");
+        None
+    });
+    if store(c, id, mtime, m)? {
+        gains.put(id, m, mtime);
+    }
+    Ok(Step::Measured)
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -197,23 +243,21 @@ fn background_priority() {
     }
 }
 
-fn run(app: &AppHandle, gains: &Gains) -> rusqlite::Result<()> {
+/// Returns true when the run was cut short because normalisation was switched off.
+fn run(app: &AppHandle, gains: &Gains) -> rusqlite::Result<bool> {
     let c = db::open(&app.state::<AppState>().data_dir.join("myvibes.db"))?;
-    while gains.is_on() {
-        let Some((id, path, mtime)) = next_pending(&c)? else { break };
-        let measured = measure_file(Path::new(&path), &|| !gains.is_on());
+    loop {
         if !gains.is_on() {
-            break; // switched off meanwhile: this track stays to measure
+            return Ok(true);
         }
-        let m = measured.unwrap_or_else(|e| {
-            log::warn!("loudness: {path}: {e}");
-            None
-        });
-        store(&c, id, mtime, m)?;
-        gains.put(id, m);
-        let _ = app.emit("loudness://progress", status(&c, gains)?);
+        match measure_next(&c, gains, &|| !gains.is_on())? {
+            Step::Idle => return Ok(false),
+            Step::Interrupted => return Ok(true),
+            Step::Measured => {
+                let _ = app.emit("loudness://progress", status(&c, gains)?);
+            }
+        }
     }
-    Ok(())
 }
 
 /// Measures, one at a time, the tracks that are not measured yet. Does nothing while normalisation
@@ -225,13 +269,18 @@ pub fn start(app: AppHandle) -> bool {
     }
     let spawned = std::thread::Builder::new().name("loudness".into()).spawn(move || {
         background_priority();
-        if let Err(e) = run(&app, &gains) {
+        let cut_short = run(&app, &gains).unwrap_or_else(|e| {
             log::error!("loudness: {e}");
-        }
+            false
+        });
         RUNNING.store(false, Ordering::SeqCst);
-        let state = app.state::<AppState>();
-        if let Ok(s) = state.db.lock().map_err(err).and_then(|c| status(&c, &gains).map_err(err)) {
+        if let Ok(s) = app.state::<AppState>().db.lock().map_err(err).and_then(|c| status(&c, &gains).map_err(err)) {
             let _ = app.emit("loudness://progress", s);
+        }
+        // Switched off, then on again while this run was winding down: that request found a run
+        // still going and started none. This one is over now: take over.
+        if cut_short && gains.is_on() {
+            start(app);
         }
     });
     if spawned.is_err() {
@@ -308,13 +357,18 @@ mod tests {
     fn a_track_is_measured_once_per_version_of_its_file() {
         let c = db_with_track();
         assert_eq!(next_pending(&c).unwrap(), Some((1, "a.flac".into(), 100)));
-        store(&c, 1, 100, Some(Measure { lufs: -9.5, peak: 0.98 })).unwrap();
+        assert!(store(&c, 1, 100, Some(Measure { lufs: -9.5, peak: 0.98 })).unwrap());
         assert_eq!(next_pending(&c).unwrap(), None);
         // The file is replaced: its measure no longer applies.
         c.execute("UPDATE tracks SET mtime = 200 WHERE id = 1", []).unwrap();
         assert_eq!(next_pending(&c).unwrap().map(|p| p.0), Some(1));
+        // A measure that ends after the file changed again, or after the track left the library,
+        // is recorded nowhere: it describes a file that is no longer the one in the library.
+        assert!(!store(&c, 1, 150, Some(Measure { lufs: -9.5, peak: 0.98 })).unwrap());
+        assert!(!store(&c, 99, 200, Some(Measure { lufs: -9.5, peak: 0.98 })).unwrap());
+        assert_eq!(next_pending(&c).unwrap().map(|p| p.0), Some(1));
         // An unreadable file is not asked again until it changes.
-        store(&c, 1, 200, None).unwrap();
+        assert!(store(&c, 1, 200, None).unwrap());
         assert_eq!(next_pending(&c).unwrap(), None);
         let gains = Gains::default();
         let s = status(&c, &gains).unwrap();
@@ -332,13 +386,55 @@ mod tests {
         .unwrap();
         let gains = Gains::default();
         gains.load(&c).unwrap();
-        assert_eq!(gains.gain(Some(2)), None, "off: every track plays untouched");
+        assert_eq!(gains.gain(Some(2), Some(100)), None, "off: every track plays untouched");
         gains.set_on(true);
-        assert!((20.0 * gains.gain(Some(2)).unwrap().log10() + 6.0).abs() < 1e-3);
-        assert_eq!(gains.gain(Some(1)), None, "not measured yet");
-        assert_eq!(gains.gain(Some(3)), None, "its file changed since the measure");
-        assert_eq!(gains.gain(None), None, "a file outside the library");
-        gains.put(1, Some(Measure { lufs: -18.0, peak: 0.5 }));
-        assert_eq!(gains.gain(Some(1)), Some(1.0));
+        assert!((20.0 * gains.gain(Some(2), Some(100)).unwrap().log10() + 6.0).abs() < 1e-3);
+        assert_eq!(gains.gain(Some(1), Some(100)), None, "not measured yet");
+        assert_eq!(gains.gain(Some(3), Some(300)), None, "its file changed since the measure");
+        assert_eq!(gains.gain(None, Some(100)), None, "a file outside the library");
+        gains.put(1, Some(Measure { lufs: -18.0, peak: 0.5 }), 100);
+        assert_eq!(gains.gain(Some(1), Some(100)), Some(1.0));
+    }
+
+    /// The table is read while the library goes on changing: a measure only applies to the file
+    /// it was made on, whatever the table still holds.
+    #[test]
+    fn a_measure_never_applies_to_another_version_of_the_file() {
+        let gains = Gains::default();
+        gains.set_on(true);
+        gains.put(7, Some(Measure { lufs: -30.0, peak: 0.5 }), 100);
+        assert_eq!(gains.gain(Some(7), Some(100)), Some(2.0));
+        assert_eq!(gains.gain(Some(7), Some(101)), None, "the file was replaced (or the id now names another file)");
+        assert_eq!(gains.gain(Some(7), None), None, "the file cannot be read");
+        gains.put(7, None, 101);
+        assert_eq!(gains.gain(Some(7), Some(100)), None, "measured again, nothing measurable");
+    }
+
+    #[test]
+    fn measuring_goes_one_track_at_a_time_and_an_interrupted_measure_leaves_no_trace() {
+        let tone = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
+        let c = db_with_track();
+        c.execute("UPDATE tracks SET path = ?1 WHERE id = 1", [tone.display().to_string()]).unwrap();
+        let gains = Gains::default();
+        gains.set_on(true);
+
+        // Switched off while measuring: the track is neither measured nor given up on.
+        assert_eq!(measure_next(&c, &gains, &|| true).unwrap(), Step::Interrupted);
+        assert_eq!(next_pending(&c).unwrap().map(|p| p.0), Some(1));
+        assert_eq!(gains.gain(Some(1), Some(100)), None);
+
+        assert_eq!(measure_next(&c, &gains, &|| false).unwrap(), Step::Measured);
+        assert!(gains.gain(Some(1), Some(100)).is_some(), "usable at once, for the file as it was measured");
+        let s = status(&c, &gains).unwrap();
+        assert_eq!((s.measured, s.pending, s.unmeasurable), (1, 0, 0));
+        assert_eq!(measure_next(&c, &gains, &|| false).unwrap(), Step::Idle);
+    }
+
+    #[test]
+    fn the_modification_time_is_the_one_the_library_records() {
+        let tone = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
+        assert_eq!(file_mtime(&tone), crate::library::scan::stat(&tone).map(|s| s.1));
+        assert!(file_mtime(&tone).is_some());
+        assert_eq!(file_mtime(Path::new("nowhere.flac")), None);
     }
 }
