@@ -68,7 +68,13 @@ qui n'a pas été mesuré.
   Tests nécessitant une sortie audio ou FFmpeg : `cargo test -- --ignored --test-threads=1`
   (un seul moteur audio à la fois : deux ouvertures simultanées de la carte son échouent)
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
-- Mode immersif (3 zones, plein écran) : F11 ; il ne doit jamais envoyer de commande au lecteur.
+- Mode immersif (3 zones, plein écran) : F11 ; l'ouvrir ou le quitter ne doit jamais envoyer de
+  commande au lecteur. Il n'a pas de réglage de volume.
+- Clic droit : jamais le menu de la WebView (`quietNativeMenu`, sauf dans les champs de saisie).
+  Toute liste de morceaux passe par `TrackMenu.svelte` : elle lui fournit `find`, qui dit quelle
+  ligne est sous le pointeur ; ne pas écrire un autre menu de morceau.
+- Téléchargements : le fichier arrive directement dans le dossier choisi (`Artiste - Titre.ext`),
+  sans sous-dossier, jamais par-dessus un fichier existant.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
   aucun mouvement sans mesure. Nouveau réglage obscur = entrée dans `ui/src/lib/help/texts.ts`
   (trois niveaux, aucun chiffre de performance non mesuré) et `<Help id=… />` à côté.
@@ -92,11 +98,17 @@ qui n'a pas été mesuré.
   chiffre annoncé sans relevé.
 - Repli automatique vers `standard` si le GPU est intégré et le fond animé
   (`universe.ts` › `effectiveMaterial`).
-- ReplayGain et enrichissement (à venir) : analyse de sonie (EBU R128) et récupération de
-  métadonnées ou de pochettes uniquement dans des tâches Rust `async` en arrière-plan ; valeurs
-  stockées dans `myvibes.db`, jamais écrites dans les fichiers audio, qui ne sont ni modifiés, ni
-  déplacés, ni renommés ; débit, échantillonnage ou gain ne sont affichés que s'ils viennent du
-  flux lu par symphonia / ffprobe (règles 1, 2, 5 et 7).
+- Normalisation du volume (`loudness.rs`) et complétion en ligne (`enrich.rs`) : mesure de sonie
+  (EBU R128) et récupération d'album, d'année ou de pochette uniquement dans des fils Rust en
+  arrière-plan, jamais dans une commande ni sur le fil audio (qui lit la table `Gains` en mémoire,
+  pas SQLite) ; valeurs stockées dans `myvibes.db`, jamais écrites dans les fichiers audio, qui ne
+  sont ni modifiés, ni déplacés, ni renommés ; une sonie ou un gain n'est affiché que s'il a été
+  mesuré (règles 1, 2, 5 et 7). Un morceau non mesuré est lu tel quel : pas de gain par défaut.
+- La complétion en ligne est désactivée par défaut (elle envoie artiste et titre à MusicBrainz),
+  ne remplit que des champs vides de morceaux non corrigés par l'utilisateur, ne retient un
+  résultat que si titre, artiste et durée concordent, et l'album quand le fichier en nomme un
+  (`enrich::choose`), et note ce qu'elle a
+  rempli pour pouvoir le retirer. Toute nouvelle adresse passe par `enrich::cover_url_allowed`.
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
 - Réglages : un écran par onglet (`ui/src/lib/settingsNav.ts`). Un nouveau réglage que l'on doit

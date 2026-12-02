@@ -121,6 +121,9 @@
       const t = await themesApi.import(dir);
       look.themes = await themesApi.list();
       toast(`Thème « ${t.name} » importé.`, "success");
+      // Colours with an alpha channel included: judged over what shows through them.
+      const unreadable = contrastIssues(t.tokens, {}); // only the colours the theme sets itself
+      if (unreadable.length) toast(`« ${t.name} » — ${unreadable[0]}${unreadable.length > 1 ? ` (et ${unreadable.length - 1} autre(s))` : ""}. Vous pouvez le corriger dans l'éditeur de thème.`, "error", 10000);
     } catch (e) {
       toast(String(e), "error");
     }

@@ -3,7 +3,7 @@
 // how opaque a panel must stay for its text to pass AA, the outline of the panels, the size and
 // blur of the copy.
 
-import { contrast, isHex, mix } from "./color";
+import { alpha, contrast, isHex, mix, over } from "./color";
 
 export { mix };
 
@@ -11,6 +11,10 @@ export { mix };
 export const FROST_WIDTH = 160;
 /** How often the copy is redrawn while the background moves, in milliseconds. */
 export const FROST_PERIOD = 100;
+
+// `share` of `top` over `under`: as `color-mix(in srgb, top share, transparent)` over `under`. A
+// colour written with an alpha channel covers that much less.
+const lay = (top: string, under: string, share: number) => mix(top, under, share * alpha(top));
 
 /** Share of the theme's background colour over the picture: the scrim, plus the veil of the copy. */
 export const totalVeil = (scrim: number, veil: number) => 1 - (1 - scrim) * (1 - veil);
@@ -22,16 +26,17 @@ export const totalVeil = (scrim: number, veil: number) => 1 - (1 - scrim) * (1 -
  */
 export function glassFloor({ surface, text, bg, veil }: { surface: string; text: string; bg: string; veil: number }): number {
   if (![surface, text, bg].every(isHex)) return 1;
-  const behind = ["#ffffff", "#000000"].map((shows) => mix(bg, shows, veil));
+  const behind = ["#ffffff", "#000000"].map((shows) => lay(bg, shows, veil));
+  const reads = (panel: string) => contrast(over(text, panel), panel) >= 4.5;
   for (let percent = 0; percent < 100; percent++) {
-    if (behind.every((b) => contrast(text, mix(surface, b, percent / 100)) >= 4.5)) return percent / 100;
+    if (behind.every((b) => reads(lay(surface, b, percent / 100)))) return percent / 100;
   }
   return 1;
 }
 
 /** The two extremes a panel can look like: its tint at `opacity`, white then black showing through. */
 export function glassPanels({ surface, bg, veil, opacity }: { surface: string; bg: string; veil: number; opacity: number }): string[] {
-  return ["#ffffff", "#000000"].map((shows) => mix(surface, mix(bg, shows, veil), opacity));
+  return ["#ffffff", "#000000"].map((shows) => lay(surface, lay(bg, shows, veil), opacity));
 }
 
 /**
@@ -40,7 +45,7 @@ export function glassPanels({ surface, bg, veil, opacity }: { surface: string; b
  */
 export function readableOn(color: string, text: string, panels: string[]): string {
   if (!isHex(color) || !isHex(text) || !panels.every(isHex)) return text;
-  const reads = (c: string) => panels.every((p) => contrast(c, p) >= 4.5);
+  const reads = (c: string) => panels.every((p) => contrast(over(c, p), p) >= 4.5);
   if (reads(color)) return color;
   for (let share = 5; share < 100; share += 5) {
     const c = mix(text, color, share / 100);

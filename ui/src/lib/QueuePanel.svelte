@@ -2,6 +2,7 @@
   import { X, GripVertical } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
+  import TrackMenu, { queueEntry } from "./TrackMenu.svelte";
   import { player } from "./api";
   import { queue, ps } from "./player.svelte";
   import { formatTime } from "./format";
@@ -34,12 +35,13 @@
     <h2>File d'attente</h2>
     <IconButton label="Fermer la file d'attente" onclick={() => (ui.queueOpen = false)}><X size={16} /></IconButton>
   </header>
-  <p class="hint dim">Entrée : lire · Alt+↑/↓ : déplacer · Suppr : retirer</p>
+  <p class="hint dim">Entrée : lire · Alt+↑/↓ : déplacer · Suppr : retirer · clic droit : menu</p>
   {#snippet rows(list: { item: (typeof queue.items)[number]; i: number }[])}
     <ol>
       {#each list as { item, i } (i + item.path)}
         <li
           class:current={i === queue.index}
+          data-queue-index={i}
           draggable="true"
           ondragstart={() => (dragFrom = i)}
           ondragover={(e) => e.preventDefault()}
@@ -74,6 +76,7 @@
     <p class="dim empty">La file est vide.</p>
   {:else}
     <div class="scroll">
+      <TrackMenu find={queueEntry}>
       {#if now.length}
         <h3>En lecture</h3>
         {@render rows(now)}
@@ -86,6 +89,7 @@
           {@render rows(played)}
         </details>
       {/if}
+      </TrackMenu>
     </div>
   {/if}
 </aside>

@@ -14,6 +14,7 @@ export const ps = $state<PlayerState>({
   current: null,
   deviceOk: true,
   device: null,
+  gainDb: null,
 });
 
 export const queue = $state<{ items: QueueItem[]; index: number | null }>({ items: [], index: null });

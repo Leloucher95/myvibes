@@ -31,6 +31,9 @@ const tracks = Array.from({ length: 240 }, (_, i) => ({
   favorite: i % 7 === 0,
   plays: (i * 13) % 20,
   addedAt: 1_790_000_000 + i * 3600,
+  // Fictional measures, for this browser preview only: the real ones are made by Rust.
+  loudness: i % 4 === 3 ? null : -7 - (i % 9),
+  peak: i % 4 === 3 ? null : 0.98,
 }));
 
 const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: null });
@@ -47,8 +50,16 @@ const state = {
   current: item(tracks[0]),
   deviceOk: true,
   device: null,
+  gainDb: null as number | null,
 };
+const loudness = { enabled: false, running: false, measured: 180, pending: 58, unmeasurable: 2 };
+const enrich = { enabled: false, running: false, pending: 37, lookedUp: 0, completed: 0 };
 let queue = tracks.slice(0, 8).map(item);
+
+const playlists = [
+  { id: 1, name: "Soirée", smart: null as object | null, ids: tracks.slice(0, 12).map((t) => t.id) },
+  { id: 2, name: "Hi-Res récents", smart: { match: "all", rules: [{ field: "codec", op: "is", value: "FLAC" }], sort: "added", limit: 50 }, ids: [] as number[] },
+];
 
 const settings = new Map<string, string>();
 // The real bundled theme files, read by Vite.
@@ -77,6 +88,11 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       if (c.type === "shuffle") state.shuffle = c.on as boolean;
       if (c.type === "repeat") state.repeat = c.mode as string;
       if (c.type === "mute") state.muted = c.muted as boolean;
+      if (c.type === "normalize") {
+        loudness.enabled = c.on as boolean;
+        loudness.running = loudness.enabled && loudness.pending > 0;
+        state.gainDb = loudness.enabled ? -6.4 : null;
+      }
       if (c.type === "analysis") {
         analysing = c.on as boolean;
         return null;
@@ -107,6 +123,13 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
           (!f.genre || t.genre === f.genre),
       );
     }
+    case "library_track":
+      return tracks.find((t) => t.id === args.id) ?? null;
+    case "library_set_favorite": {
+      const t = tracks.find((x) => x.id === args.id);
+      if (t) t.favorite = args.on as boolean;
+      return null;
+    }
     case "library_albums":
       return albums.map((a, i) => ({ album: a, artist: artists[i], year: 2020 + i, cover: null, tracks: 60, duration: 12000 }));
     case "library_groups":
@@ -115,22 +138,54 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return tracks.slice(0, 10).map((t, i) => ({ playedAt: 1_795_000_000 - i * 600, listened: 120, track: t }));
     case "library_stats":
       return { plays: 87, listened: 18_400, topTracks: [], topArtists: [["Nova Lane", 30, 6000]], timeline: [], libraryTracks: tracks.length, libraryDuration: 50_000 };
+    case "loudness_status":
+      return { ...loudness };
+    case "enrich_status":
+      return { ...enrich };
+    case "enrich_set":
+      enrich.enabled = args.on as boolean;
+      if (enrich.enabled) Object.assign(enrich, { pending: 0, lookedUp: 37, completed: 22 });
+      return { ...enrich };
+    case "enrich_undo": {
+      const restored = enrich.completed;
+      Object.assign(enrich, { enabled: false, pending: 37, lookedUp: 0, completed: 0 });
+      return restored;
+    }
     case "library_folders":
       return [{ id: 1, path: "C:\\Users\\Moi\\Musique", tracks: tracks.length, exists: true }];
     case "library_duplicates":
       return [];
     case "playlist_list":
-      return [
-        { id: 1, name: "Soirée", smart: null, tracks: 12, duration: 2600, cover: null },
-        { id: 2, name: "Hi-Res récents", smart: { match: "all", rules: [{ field: "codec", op: "is", value: "FLAC" }], sort: "added", limit: 50 }, tracks: 0, duration: 0, cover: null },
-      ];
-    case "playlist_tracks":
-      return tracks.slice(0, 12);
+      return playlists.map((p) => ({ id: p.id, name: p.name, smart: p.smart, tracks: p.ids.length, duration: p.ids.length * 200, cover: null }));
+    case "playlist_tracks": {
+      const p = playlists.find((x) => x.id === args.id);
+      return (p?.ids ?? []).map((id) => tracks.find((t) => t.id === id));
+    }
+    case "playlist_create": {
+      const id = Math.max(...playlists.map((p) => p.id)) + 1;
+      playlists.push({ id, name: String(args.name).trim(), smart: (args.rules as object | null) ?? null, ids: [] });
+      return id;
+    }
+    case "playlist_add": {
+      const p = playlists.find((x) => x.id === args.id);
+      if (!p || p.smart) throw "Une playlist intelligente se remplit d'après ses règles";
+      const fresh = [...new Set(args.trackIds as number[])].filter((id) => !p.ids.includes(id));
+      p.ids.push(...fresh);
+      return fresh.length;
+    }
+    case "playlist_set_order": {
+      const p = playlists.find((x) => x.id === args.id);
+      if (p) p.ids = args.trackIds as number[];
+      return null;
+    }
+    case "playlist_delete":
+      playlists.splice(playlists.findIndex((p) => p.id === args.id), 1);
+      return null;
     case "downloads_list":
       return [
         { id: 4, input: "Delta Nine - Horizons", mode: "immersion", status: "failed", priority: 0, title: "Horizons", artist: "Delta Nine", source: "YouTube", format: "Opus · stéréo · 138 kbps", path: null, error: "Accès refusé par le serveur (403). Mettez yt-dlp à jour puis réessayez.", note: null, progress: 0, speed: 0, eta: 0, size: 0, createdAt: 0, finishedAt: 1 },
         { id: 3, input: "Nova Lane - Minuit", mode: "immersion", status: "downloading", priority: 0, title: "Minuit", artist: "Nova Lane", source: "YouTube", format: "Opus · stéréo · 130 kbps", path: null, error: null, note: null, progress: 42, speed: 1_200_000, eta: 6, size: 4_000_000, createdAt: 0, finishedAt: null },
-        { id: 2, input: "Kiro - Néons", mode: "lossless", status: "done", priority: 0, title: "Néons", artist: "Kiro", source: "SoundCloud", format: "FLAC · 16 bits / 44,1 kHz · stéréo", path: "C:\\Musique\\Kiro\\Singles\\Néons.flac", error: null, note: null, progress: 100, speed: 0, eta: 0, size: 30_000_000, createdAt: 0, finishedAt: 1 },
+        { id: 2, input: "Kiro - Néons", mode: "lossless", status: "done", priority: 0, title: "Néons", artist: "Kiro", source: "SoundCloud", format: "FLAC · 16 bits / 44,1 kHz · stéréo", path: "C:\\Musique\\Kiro - Néons.flac", error: null, note: null, progress: 100, speed: 0, eta: 0, size: 30_000_000, createdAt: 0, finishedAt: 1 },
         { id: 1, input: "Amaya - Racines", mode: "lossless", status: "skipped", priority: 0, title: null, artist: null, source: null, format: null, path: null, error: "Aucune version n'atteint votre seuil minimal (sans perte) : rien ne sera téléchargé.", note: null, progress: 0, speed: 0, eta: 0, size: 0, createdAt: 0, finishedAt: 1 },
       ];
     case "audio_devices":

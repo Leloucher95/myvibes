@@ -82,7 +82,7 @@ fn fnv1a(data: &[u8]) -> u64 {
 }
 
 /// Saves embedded artwork once per distinct image; returns the cached file path.
-fn save_cover(covers: &Path, data: &[u8], mime: Option<&str>) -> Option<String> {
+pub(crate) fn save_cover(covers: &Path, data: &[u8], mime: Option<&str>) -> Option<String> {
     let ext = match mime {
         Some(m) if m.contains("png") => "png",
         Some(m) if m.contains("webp") => "webp",
@@ -174,6 +174,10 @@ fn codec_name(ft: lofty::file::FileType, has_bit_depth: bool) -> &'static str {
 }
 
 /// Fills title/artist/album when tags are missing, so nothing shows up blank.
+/// What a track is filed under when its file does not say.
+pub const UNKNOWN_ARTIST: &str = "Artiste inconnu";
+pub const UNKNOWN_ALBUM: &str = "Album inconnu";
+
 fn complete(mut m: Meta, path: &Path) -> Meta {
     if m.title.is_empty() {
         let stem = file_stem(path);
@@ -187,10 +191,10 @@ fn complete(mut m: Meta, path: &Path) -> Meta {
         }
     }
     if m.artist.is_empty() {
-        m.artist = "Artiste inconnu".into();
+        m.artist = UNKNOWN_ARTIST.into();
     }
     if m.album.is_empty() {
-        m.album = "Album inconnu".into();
+        m.album = UNKNOWN_ALBUM.into();
     }
     if m.cover.is_none() {
         m.cover = path.parent().and_then(folder_cover);
@@ -198,7 +202,8 @@ fn complete(mut m: Meta, path: &Path) -> Meta {
     m
 }
 
-fn stat(path: &Path) -> Option<(i64, i64)> {
+/// Size and modification time (whole seconds) of a file: how the library tells that it changed.
+pub(crate) fn stat(path: &Path) -> Option<(i64, i64)> {
     let md = std::fs::metadata(path).ok()?;
     let mtime = md.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs() as i64;
     Some((md.len() as i64, mtime))
@@ -223,6 +228,31 @@ fn update_tech(c: &Connection, id: i64, size: i64, mtime: i64, m: &Meta) -> rusq
     c.execute(
         UPSERT_TECH,
         params![id, size, mtime, m.duration, m.codec, m.sample_rate, m.bit_depth, m.channels, m.bitrate, m.cover],
+    )?;
+    Ok(())
+}
+
+/// Recomputes the search text of a track from what the database holds now.
+pub fn refresh_search(c: &Connection, id: i64) -> rusqlite::Result<()> {
+    let key: String = c.query_row(
+        "SELECT title, artist, album, COALESCE(album_artist, ''), COALESCE(genre, ''), path FROM tracks WHERE id = ?1",
+        [id],
+        |r| {
+            let text = (0..5).map(|i| r.get::<_, String>(i)).collect::<rusqlite::Result<Vec<_>>>()?.join(" ");
+            Ok(fold(&format!("{text} {}", file_stem(Path::new(&r.get::<_, String>(5)?)))))
+        },
+    )?;
+    c.execute("UPDATE tracks SET search = ?2 WHERE id = ?1", params![id, key])?;
+    Ok(())
+}
+
+/// The file changed: what online completion had filled in is dropped, the file is read afresh
+/// (and looked up again if it is still incomplete).
+fn forget_completion(c: &Connection, id: i64) -> rusqlite::Result<()> {
+    c.execute(
+        "UPDATE tracks SET cover = CASE WHEN instr(',' || enriched || ',', ',cover,') > 0 THEN NULL ELSE cover END,
+         enriched = NULL, mbid = NULL WHERE id = ?1 AND enriched IS NOT NULL",
+        [id],
     )?;
     Ok(())
 }
@@ -313,8 +343,11 @@ pub fn index_file(
     let m = complete(read_meta(path, covers)?, path);
     let r = (|| -> rusqlite::Result<i64> {
         if let Some(k) = known {
-            update_tech(c, k.id, size, mtime, &m)?;
             // Metadata corrected by the user wins over the file's tags.
+            if !k.edited {
+                forget_completion(c, k.id)?;
+            }
+            update_tech(c, k.id, size, mtime, &m)?;
             if !k.edited {
                 update_tags(c, k.id, &m, path)?;
             }
@@ -392,6 +425,41 @@ pub fn scan(c: &mut Connection, covers: &Path, folders: &[(i64, PathBuf)], progr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_changed_file_is_read_afresh_and_forgets_what_was_completed_online() {
+        let root = std::env::temp_dir().join(format!("myvibes-forget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("tone.flac");
+        std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac"), &file).unwrap();
+        let mut c = Connection::open_in_memory().unwrap();
+        db::migrate(&mut c).unwrap();
+        let mut report = ScanReport::default();
+        let id = index_file(&c, &root.join("covers"), &file, None, &mut report).unwrap().unwrap();
+        let album: String = c.query_row("SELECT album FROM tracks WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+
+        // Completed online, then the file is replaced (seen here as another mtime).
+        c.execute(
+            "UPDATE tracks SET album = 'Trouvé en ligne', cover = 'found.jpg', enriched = 'album,cover', mbid = 'x', mtime = 0 WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+        index_file(&c, &root.join("covers"), &file, None, &mut report).unwrap();
+        let now: (String, Option<String>, Option<String>, Option<String>) = c
+            .query_row("SELECT album, cover, enriched, mbid FROM tracks WHERE id = ?1", [id], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })
+            .unwrap();
+        assert_eq!(now.0, album, "the album is the file's again");
+        assert_ne!(now.1.as_deref(), Some("found.jpg"), "the cover found online is dropped");
+        assert_eq!((now.2, now.3), (None, None), "and the track may be looked up again");
+        let key: String = c.query_row("SELECT search FROM tracks WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+        refresh_search(&c, id).unwrap();
+        let again: String = c.query_row("SELECT search FROM tracks WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+        assert_eq!(key, again, "the search text is rebuilt the way the scan builds it");
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     fn fixtures() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")

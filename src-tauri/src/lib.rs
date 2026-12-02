@@ -1,7 +1,9 @@
 mod audio;
 mod db;
 mod downloads;
+mod enrich;
 mod library;
+mod loudness;
 mod lyrics;
 mod media_keys;
 mod paths;
@@ -23,6 +25,8 @@ pub struct AppState {
     pub db: Mutex<rusqlite::Connection>,
     pub data_dir: PathBuf,
     pub engine: Engine,
+    /// Loudness of the measured tracks, shared with the audio thread.
+    pub gains: Arc<loudness::Gains>,
 }
 
 pub type CmdResult<T> = Result<T, String>;
@@ -80,21 +84,32 @@ async fn set_setting(key: String, value: String, state: tauri::State<'_, AppStat
 
 /// Single entry point for every playback command (see `audio::Cmd` for the JSON shape).
 #[tauri::command]
-async fn player(cmd: Cmd, state: tauri::State<'_, AppState>) -> CmdResult<()> {
+async fn player(cmd: Cmd, app: AppHandle, state: tauri::State<'_, AppState>) -> CmdResult<()> {
     // Persist the choices that must survive a restart.
     let saved = match &cmd {
         Cmd::Volume { value } => Some(("player.volume", value.to_string())),
         Cmd::Eq { settings } => Some(("audio.eq", serde_json::to_string(settings).map_err(err)?)),
         Cmd::Device { name } => Some(("audio.device", name.clone().unwrap_or_default())),
+        Cmd::Normalize { on } => Some((NORMALIZE, if *on { "1" } else { "0" }.to_string())),
         _ => None,
     };
+    let measure = matches!(cmd, Cmd::Normalize { on: true });
     if let Some((k, v)) = saved {
         let db = state.db.lock().map_err(err)?;
         db::set_setting(&db, k, &v).map_err(err)?;
     }
     state.engine.send(cmd);
+    if measure {
+        // The flag the measuring thread reads is the one the engine is about to set: set it now,
+        // so that the run starts whatever the order of the two threads.
+        state.gains.set_on(true);
+        loudness::start(app);
+    }
     Ok(())
 }
+
+/// Setting that says whether volume normalisation is on ("1").
+const NORMALIZE: &str = "audio.normalize";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -239,7 +254,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let volume = db::get_setting(&conn, "player.volume").and_then(|v| v.parse().ok()).unwrap_or(0.8);
     let keys: Keys = Default::default();
-    let engine = Engine::spawn(event_sink(app.handle().clone(), db_path, keys.clone()), volume);
+    let gains = Arc::new(loudness::Gains::default());
+    gains.load(&conn)?;
+    gains.set_on(db::get_setting(&conn, NORMALIZE).as_deref() == Some("1"));
+    let engine = Engine::spawn(event_sink(app.handle().clone(), db_path, keys.clone()), volume, gains.clone());
     // SMTC must be bound to the window from the UI thread; setup runs there.
     if let Some(w) = app.get_webview_window("main") {
         *keys.lock().unwrap() = media_keys::MediaKeys::new(&w, engine.clone());
@@ -261,7 +279,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         installing: Default::default(),
         updating: Default::default(),
     });
-    app.manage(AppState { db: Mutex::new(conn), data_dir, engine });
+    app.manage(AppState { db: Mutex::new(conn), data_dir, engine, gains });
     downloads::start_scheduler(app.handle().clone());
     // Incremental rescan shortly after start, off the startup path.
     let handle = app.handle().clone();
@@ -287,6 +305,7 @@ pub fn run() {
             audio_devices,
             open_mini,
             library::library_tracks,
+            library::library_track,
             library::library_albums,
             library::library_groups,
             library::library_set_favorite,
@@ -305,6 +324,10 @@ pub fn run() {
             library::playlist_tracks,
             library::playlist_add,
             library::playlist_set_order,
+            loudness::loudness_status,
+            enrich::enrich_status,
+            enrich::enrich_set,
+            enrich::enrich_undo,
             downloads::downloads_search,
             downloads::downloads_enqueue,
             downloads::downloads_list,

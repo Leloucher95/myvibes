@@ -14,6 +14,8 @@
   import BackgroundSettings from "../BackgroundSettings.svelte";
   import SceneLibrary from "../SceneLibrary.svelte";
   import AudioSettings from "../AudioSettings.svelte";
+  import NormalizeSettings from "../NormalizeSettings.svelte";
+  import EnrichSettings from "../EnrichSettings.svelte";
   import VisualizerSettings from "../VisualizerSettings.svelte";
   import TypographySettings from "../TypographySettings.svelte";
   import Select from "../ui/Select.svelte";
@@ -203,6 +205,7 @@
           <TypographySettings />
         {:else if tab === "audio"}
           <AudioSettings />
+          <NormalizeSettings />
         {:else if tab === "visualizer"}
           <VisualizerSettings />
         {:else if tab === "library"}
@@ -227,6 +230,7 @@
               <Button variant="ghost" onclick={findDupes}>Rechercher les doublons</Button>
             </div>
           </div>
+          <EnrichSettings />
         {:else if tab === "downloads"}
           <DownloadSettings />
         {:else if tab === "help"}

@@ -38,8 +38,8 @@
     text-align: left;
     transition: background var(--dur-fast), color var(--dur-fast);
   }
-  .item:hover { background: var(--surface-2); color: var(--c-text); }
-  .current { background: var(--surface-2); box-shadow: var(--edge); color: var(--c-text); font-weight: 600; }
+  .item:hover { background: var(--surface-bare); color: var(--c-text); }
+  .current { background: var(--surface-bare); box-shadow: var(--edge); color: var(--c-text); font-weight: 600; }
   .current :global(svg) { color: var(--on-glass-accent); }
   .item :global(svg) { flex: none; }
   .kbd { margin-top: auto; font-size: calc(var(--font-size-base) * 11 / 14); padding: var(--space-2) var(--space-3); }

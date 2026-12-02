@@ -76,6 +76,16 @@ const MIGRATIONS: &[&str] = &[
         finished_at INTEGER
     );
     "#,
+    // 4 - loudness measured for volume normalisation (LUFS, highest sample, and the file's mtime
+    //     when it was measured); what online completion found (MusicBrainz id) and filled in
+    //     (comma-separated field names; '' = looked up, nothing filled; NULL = not looked up)
+    r#"
+    ALTER TABLE tracks ADD COLUMN loudness REAL;
+    ALTER TABLE tracks ADD COLUMN peak REAL;
+    ALTER TABLE tracks ADD COLUMN loudness_mtime INTEGER;
+    ALTER TABLE tracks ADD COLUMN mbid TEXT;
+    ALTER TABLE tracks ADD COLUMN enriched TEXT;
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
@@ -85,15 +95,21 @@ pub fn open(path: &Path) -> Result<Connection> {
 }
 
 pub fn migrate(conn: &mut Connection) -> Result<u32> {
+    migrate_to(conn, MIGRATIONS.len())?;
+    Ok(MIGRATIONS.len() as u32)
+}
+
+/// Applies the migrations that are missing, up to schema version `target`.
+fn migrate_to(conn: &mut Connection, target: usize) -> Result<()> {
     let current: u32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    for (i, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
+    for (i, sql) in MIGRATIONS.iter().enumerate().take(target).skip(current as usize) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
         tx.pragma_update(None, "user_version", (i + 1) as u32)?;
         tx.commit()?;
         log::info!("database migrated to v{}", i + 1);
     }
-    Ok(MIGRATIONS.len() as u32)
+    Ok(())
 }
 
 pub fn now() -> i64 {
@@ -126,5 +142,43 @@ mod tests {
         set_setting(&c, "k", "1").unwrap();
         set_setting(&c, "k", "2").unwrap();
         assert_eq!(get_setting(&c, "k").as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn version_4_keeps_what_a_version_3_library_holds() {
+        let mut c = Connection::open_in_memory().unwrap();
+        c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        migrate_to(&mut c, 3).unwrap();
+        c.execute_batch(
+            "INSERT INTO folders(id, path, added_at) VALUES (1, 'C:/Music', 0);
+             INSERT INTO tracks(id, path, folder_id, size, mtime, title, artist, album, year, cover, edited, added_at)
+               VALUES (7, 'C:/Music/a.flac', 1, 10, 20, 'Titre', 'Artiste', 'Album', 2013, 'c.jpg', 1, 5);
+             INSERT INTO playlists(id, name, created_at) VALUES (1, 'P', 0);
+             INSERT INTO playlist_tracks(playlist_id, track_id, pos) VALUES (1, 7, 0);
+             INSERT INTO favorites(track_id, added_at) VALUES (7, 0);
+             INSERT INTO plays(track_id, played_at, listened) VALUES (7, 1, 30.0);",
+        )
+        .unwrap();
+        assert_eq!(migrate(&mut c).unwrap(), MIGRATIONS.len() as u32);
+        let kept: (String, String, i64, String, bool) = c
+            .query_row("SELECT title, album, year, cover, edited FROM tracks WHERE id = 7", [], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
+            .unwrap();
+        assert_eq!(kept, ("Titre".into(), "Album".into(), 2013, "c.jpg".into(), true));
+        for table in ["playlist_tracks", "favorites", "plays"] {
+            let n: i64 = c.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0)).unwrap();
+            assert_eq!(n, 1, "{table}");
+        }
+        // Nothing is measured or looked up yet: every new column starts empty.
+        let fresh: i64 = c
+            .query_row(
+                "SELECT count(*) FROM tracks WHERE id = 7 AND loudness IS NULL AND peak IS NULL AND loudness_mtime IS NULL
+                 AND mbid IS NULL AND enriched IS NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(fresh, 1);
     }
 }

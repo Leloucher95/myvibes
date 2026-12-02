@@ -65,7 +65,10 @@ html.perf-eco { --motion-speed: 0 !important; }
   overflow: auto;
 }
 .mi { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); cursor: pointer; outline: none; }
-.mi[data-highlighted] { background: var(--c-accent); color: var(--c-accent-text); }
+/* A sub-menu trigger stays marked while its sub-menu is open. */
+.mi[data-highlighted], .mi[data-state="open"] { background: var(--c-accent); color: var(--c-accent-text); }
+.mi[data-disabled] { opacity: 0.45; cursor: default; }
+.mi > svg { flex: none; }
 .mi.danger { color: var(--on-glass-danger); }
 .mi .push { margin-left: auto; }
 .sep { height: 1px; background: var(--c-border); margin: var(--space-1) 0; }

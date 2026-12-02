@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, X, Minimize2, Maximize2, RotateCcw, Volume2, PanelLeft, PanelRight } from "@lucide/svelte";
+  import { Play, Pause, SkipBack, SkipForward, X, Minimize2, Maximize2, RotateCcw, PanelLeft, PanelRight } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Button from "./ui/Button.svelte";
-  import Slider from "./ui/Slider.svelte";
   import Cover from "./Cover.svelte";
   import SeekBar from "./SeekBar.svelte";
   import Visualizer from "./Visualizer.svelte";
   import LyricsView from "./LyricsView.svelte";
   import TrackList from "./TrackList.svelte";
+  import TrackMenu, { queueEntry } from "./TrackMenu.svelte";
   import { player } from "./api";
   import { ps, queue } from "./player.svelte";
   import { lib, type Track } from "./library.svelte";
@@ -47,8 +47,8 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    // Esc leaves, unless a dialog (lyrics picker…) is open: it closes that first.
-    if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
+    // Esc leaves, unless a dialog (lyrics picker…) or a menu is open: it closes that first.
+    if (e.key === "Escape" && !document.querySelector('[role="dialog"], [role="menu"]')) {
       e.preventDefault();
       closeImmersive();
     }
@@ -101,9 +101,10 @@
           <button role="tab" aria-selected={tab === "library"} onclick={() => (tab = "library")}>Bibliothèque</button>
         </div>
         {#if tab === "queue"}
+          <TrackMenu class="queue-menu" find={queueEntry}>
           <ol class="queue">
             {#each queue.items as item, i (i + item.path)}
-              <li>
+              <li data-queue-index={i}>
                 <button class:current={i === queue.index} aria-current={i === queue.index ? "true" : undefined} onclick={() => player({ type: "jump", index: i })}>
                   <span class="t ellipsis">{item.title}</span>
                   <span class="a dim ellipsis">{item.artist} · {formatTime(item.duration)}</span>
@@ -113,6 +114,7 @@
               <li class="dim">La file est vide.</li>
             {/each}
           </ol>
+          </TrackMenu>
         {:else}
           <input type="search" bind:value={query} placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque" />
           <div class="list"><TrackList {tracks} label="Résultats de la bibliothèque" /></div>
@@ -144,7 +146,6 @@
         <IconButton label="Suivant" disabled={!hasTrack} onclick={() => player({ type: "next" })}><SkipForward size={22} /></IconButton>
       </div>
       <div class="seekwrap"><SeekBar /></div>
-      <div class="volume"><Volume2 size={16} aria-hidden="true" /><Slider label="Volume" value={ps.volume} valueText="{Math.round(ps.volume * 100)} %" oninput={(v) => player({ type: "volume", value: v })} /></div>
       <div class="viz"><Visualizer /></div>
     </section>
 
@@ -183,7 +184,8 @@
   .ztabs { display: flex; flex: none; gap: var(--space-1); padding: 0 var(--space-3) var(--space-2); }
   .ztabs button { flex: 1; min-height: 36px; border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text-dim); font: inherit; cursor: pointer; }
   .ztabs button[aria-selected="true"] { background: var(--surface-2); color: var(--c-text); font-weight: 600; }
-  .queue { list-style: none; margin: 0; padding: 0 var(--space-2); overflow: auto; flex: 1; }
+  .left :global(.queue-menu) { flex: 1; min-height: 0; overflow: auto; }
+  .queue { list-style: none; margin: 0; padding: 0 var(--space-2); }
   .queue button { width: 100%; display: flex; flex-direction: column; text-align: left; padding: var(--space-2); border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text); font: inherit; cursor: pointer; transition: background-color var(--dur-fast) ease-out; }
   .queue button:hover { background: var(--surface-2); }
   .queue button.current .t { color: var(--on-glass-accent); font-weight: 600; }
@@ -199,7 +201,5 @@
   .artist { font-size: calc(var(--font-size-base) * 18 / 14); }
   .controls { display: flex; align-items: center; gap: var(--space-3); }
   .seekwrap { width: min(560px, 100%); }
-  .volume { width: 180px; display: flex; align-items: center; gap: var(--space-2); color: var(--on-glass-dim); }
-  .volume :global(.slider) { flex: 1; min-width: 0; }
   .viz { width: 100%; flex: 1; min-height: 80px; max-height: 220px; }
 </style>

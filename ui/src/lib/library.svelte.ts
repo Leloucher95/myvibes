@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { on, type QueueItem } from "./api";
+import { on, player, type QueueItem } from "./api";
 import { toast } from "./toast.svelte";
 
 export interface Track {
@@ -24,6 +24,10 @@ export interface Track {
   favorite: boolean;
   plays: number;
   addedAt: number;
+  /** Integrated loudness measured by Myvibes (LUFS); null until the file is measured. */
+  loudness: number | null;
+  /** Highest sample measured (1 = full scale). */
+  peak: number | null;
 }
 
 export interface Album { album: string; artist: string; year: number | null; cover: string | null; tracks: number; duration: number }
@@ -59,6 +63,7 @@ export interface ScanReport { scanned: number; added: number; updated: number; m
 
 export const lib = {
   tracks: (filter: TrackFilter = {}) => invoke<Track[]>("library_tracks", { filter }),
+  track: (id: number) => invoke<Track | null>("library_track", { id }),
   albums: () => invoke<Album[]>("library_albums"),
   groups: (by: "artist" | "genre" | "year") => invoke<Group[]>("library_groups", { by }),
   setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }),
@@ -75,7 +80,8 @@ export const lib = {
   updatePlaylist: (id: number, name: string, rules: Rules | null) => invoke<void>("playlist_update", { id, name, rules }),
   deletePlaylist: (id: number) => invoke<void>("playlist_delete", { id }),
   playlistTracks: (id: number) => invoke<Track[]>("playlist_tracks", { id }),
-  addToPlaylist: (id: number, trackIds: number[]) => invoke<void>("playlist_add", { id, trackIds }),
+  /** Resolves to how many tracks entered the playlist: one already there is not added again. */
+  addToPlaylist: (id: number, trackIds: number[]) => invoke<number>("playlist_add", { id, trackIds }),
   setPlaylistOrder: (id: number, trackIds: number[]) => invoke<void>("playlist_set_order", { id, trackIds }),
 };
 
@@ -88,6 +94,14 @@ export const toItem = (t: Track): QueueItem => ({
   duration: t.duration,
   cover: t.cover,
 });
+
+/** Plays a list from one of its tracks; the files that are gone are left out. */
+export function playFrom(list: Track[], track: Track) {
+  const playable = list.filter((t) => !t.missing);
+  const start = playable.indexOf(track);
+  if (start < 0) return toast("Ce fichier est introuvable sur le disque.", "error");
+  player({ type: "setQueue", items: playable.map(toItem), start, play: true });
+}
 
 /** Bumped whenever the library changes, so views know to reload. */
 export const libState = $state({
