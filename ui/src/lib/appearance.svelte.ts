@@ -5,7 +5,8 @@ import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
 import { applyLook, effectiveMaterial, resolveLook } from "./universe";
-import { contrast } from "./color";
+import { contrast, contrastThrough, isHex } from "./color";
+import { isIntegratedGpu } from "./gpu";
 import { glassFloor, glassPanels, readableOn, totalVeil } from "./glass";
 import { remeasure } from "./frost.svelte";
 
@@ -93,9 +94,7 @@ export function refreshGlass() {
   const v = (name: string) => style.getPropertyValue(name).trim();
   const scrim = parseFloat(v("--scrim")) || 0;
   const blurred = fxNow().blur && parseFloat(v("--blur")) > 0;
-  // Both tints are judged over the blurred copy and its veil. (--surface-2 is also used straight on
-  // the scrim, for the current item of the side bar: judging it there would make every widget
-  // far more opaque for that one item.)
+  // Both tints are judged over the blurred copy and its veil.
   const veil = totalVeil(scrim, blurred ? parseFloat(v("--frost-veil")) || 0 : 0);
   const veils = [veil, veil];
   const surfaces = [v("--c-surface"), v("--c-surface-2")];
@@ -103,6 +102,9 @@ export function refreshGlass() {
   const floors = surfaces.map((surface, i) => glassFloor({ surface, text: dim, bg, veil: veils[i] }));
   root.style.setProperty("--glass-floor", String(floors[0]));
   root.style.setProperty("--glass-floor-2", String(floors[1]));
+  // The side bar lies on the scrim alone, outside the blurred copy: the item it marks as current
+  // gets its own floor there, for the full text colour it is written in.
+  root.style.setProperty("--glass-floor-bare", String(glassFloor({ surface: surfaces[1], text, bg, veil: scrim })));
   const opacity = parseFloat(v("--surface-opacity"));
   const panels = surfaces.flatMap((surface, i) => glassPanels({ surface, bg, veil: veils[i], opacity: Math.max(Number.isFinite(opacity) ? opacity : 1, floors[i]) }));
   for (const name of ["accent", "danger", "warning", "success"]) root.style.setProperty(`--on-glass-${name}`, readableOn(v(`--c-${name}`), text, panels));
@@ -192,7 +194,7 @@ function detectGpu(): string {
   } catch {
     /* no WebGL: treat as weak GPU */
   }
-  look.integratedGpu = !gpu || /intel|uhd|hd graphics|iris|microsoft basic/i.test(gpu);
+  look.integratedGpu = isIntegratedGpu(gpu);
   return gpu;
 }
 
@@ -232,18 +234,21 @@ export const fallbackUrl = (t: ThemeEntry | null) => fileSrc(t?.fallbackPath);
 
 // ------------------------------------------------------------------ contrast (WCAG 2.x)
 
-/** Pairs that must stay readable (AA = 4.5:1 for text). */
+/**
+ * Pairs that must stay readable (AA = 4.5:1 for text): a text colour, then what lies under it, from
+ * the nearest layer down. A translucent layer is judged with what shows through it.
+ */
 export function contrastIssues(tokens: Record<string, string>, base: Record<string, string>): string[] {
-  const v = (k: string) => tokens[k] ?? base[k];
-  const pairs: [string, string, string][] = [
-    ["c-text", "c-bg", "texte sur le fond"],
-    ["c-text", "c-surface", "texte sur les panneaux"],
-    ["c-text-dim", "c-surface", "texte secondaire sur les panneaux"],
-    ["c-accent-text", "c-accent", "texte sur l'accent"],
+  const v = (k: string) => tokens[k] ?? base[k] ?? "";
+  const pairs: [string, string[], string][] = [
+    ["c-text", ["c-bg"], "texte sur le fond"],
+    ["c-text", ["c-surface", "c-bg"], "texte sur les panneaux"],
+    ["c-text-dim", ["c-surface", "c-bg"], "texte secondaire sur les panneaux"],
+    ["c-accent-text", ["c-accent", "c-surface", "c-bg"], "texte sur l'accent"],
   ];
   return pairs
-    .filter(([a, b]) => v(a) && v(b) && /^#[0-9a-f]{3,8}$/i.test(v(a)) && /^#[0-9a-f]{3,8}$/i.test(v(b)))
-    .map(([a, b, label]) => [label, contrast(v(a), v(b))] as const)
+    .filter(([text, layers]) => [text, ...layers].every((k) => isHex(v(k))))
+    .map(([text, layers, label]) => [label, contrastThrough(v(text), layers.map(v))] as const)
     .filter(([, r]) => r < 4.5)
     .map(([label, r]) => `Contraste insuffisant (${r.toFixed(1)}:1, minimum 4,5:1) : ${label}`);
 }

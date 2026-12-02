@@ -4,6 +4,7 @@ pub mod dsp;
 pub mod queue;
 pub mod source;
 
+use crate::loudness::Gains;
 use dsp::{Analysis, Analyzer, EqSettings, Equalizer, SharedEq, Tap, Tapped};
 use queue::{Queue, QueueItem, Repeat};
 use rodio::cpal::traits::{DeviceTrait, HostTrait};
@@ -74,6 +75,10 @@ pub enum Cmd {
     EqBypass {
         on: bool,
     },
+    /// Volume normalisation: play each measured track at the reference loudness.
+    Normalize {
+        on: bool,
+    },
     /// Start/stop analysing the signal (only while a visualizer is visible).
     Analysis {
         on: bool,
@@ -109,6 +114,8 @@ pub struct PlayerState {
     pub current: Option<QueueItem>,
     pub device_ok: bool,
     pub device: Option<String>,
+    /// Gain applied to the current track by volume normalisation, in dB; None = played untouched.
+    pub gain_db: Option<f32>,
 }
 
 pub enum Event {
@@ -135,14 +142,14 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn spawn(emit: Emit, volume: f32) -> Engine {
+    pub fn spawn(emit: Emit, volume: f32, gains: Arc<Gains>) -> Engine {
         let (tx, rx) = mpsc::channel();
         let tap = Arc::new(Tap::default());
         let playing = Arc::new(AtomicBool::new(false));
         let (tap2, playing2, emit2) = (tap.clone(), playing.clone(), emit.clone());
         std::thread::Builder::new()
             .name("audio".into())
-            .spawn(move || Worker::new(emit, volume, tap, playing).run(rx))
+            .spawn(move || Worker::new(emit, volume, tap, playing, gains).run(rx))
             .expect("spawn audio thread");
         std::thread::Builder::new()
             .name("analysis".into())
@@ -216,13 +223,17 @@ struct Worker {
     retry_at: Instant,
     retry_delay: Duration,
     device_error_shown: bool,
+    /// Loudness of the measured tracks, and whether normalisation is on.
+    gains: Arc<Gains>,
+    /// Gain the current source was started with.
+    gain: Option<f32>,
 }
 
 /// Unreadable files skipped in a row before playback stops (a whole missing drive, for instance).
 const MAX_SKIPS: usize = 5;
 
 impl Worker {
-    fn new(emit: Emit, volume: f32, tap: Arc<Tap>, playing: Arc<AtomicBool>) -> Self {
+    fn new(emit: Emit, volume: f32, tap: Arc<Tap>, playing: Arc<AtomicBool>, gains: Arc<Gains>) -> Self {
         let mut w = Worker {
             emit,
             eq: Default::default(),
@@ -247,6 +258,8 @@ impl Worker {
             retry_at: Instant::now(),
             retry_delay: Duration::from_secs(1),
             device_error_shown: false,
+            gains,
+            gain: None,
         };
         w.open_device();
         w
@@ -452,6 +465,15 @@ impl Worker {
             Cmd::Repeat { mode } => self.queue.repeat = mode,
             Cmd::Eq { settings } => self.eq.set(settings),
             Cmd::EqBypass { on } => self.eq.bypass.store(on, Ordering::Relaxed),
+            Cmd::Normalize { on } => {
+                self.gains.set_on(on);
+                // Heard at once: the current track is reopened where it is, with or without its gain.
+                let wanted = self.gains.gain(self.queue.current().and_then(|c| c.track_id));
+                if self.player.is_some() && wanted != self.gain {
+                    let (at, playing) = (self.position(), self.status == Status::Playing);
+                    self.load_keeping_listened(at, playing);
+                }
+            }
             Cmd::Analysis { on } => self.tap.on.store(on, Ordering::Relaxed),
             Cmd::Device { name } => {
                 self.device_name = name;
@@ -503,7 +525,9 @@ impl Worker {
                     if !autoplay {
                         player.pause();
                     }
-                    // decoder -> equalizer -> analyzer tap -> player (volume) -> output
+                    // decoder -> normalisation gain -> equalizer -> analyzer tap -> player (volume) -> output
+                    self.gain = self.gains.gain(item.track_id);
+                    let src = src.amplify(self.gain.unwrap_or(1.0));
                     player.append(Tapped::new(Equalizer::new(src, self.eq.clone()), self.tap.clone()));
                     self.player = Some(player);
                     self.apply_volume();
@@ -554,6 +578,7 @@ impl Worker {
         self.status = Status::Stopped;
         self.offset = 0.0;
         self.duration = 0.0;
+        self.gain = None;
     }
 
     /// Seeks by reopening the track at the target. `Player::try_seek` waits for the audio
@@ -608,6 +633,7 @@ impl Worker {
             current: self.queue.current().cloned(),
             device_ok: self.sink.is_some(),
             device: self.device_name.clone(),
+            gain_db: self.gain.map(|g| 20.0 * g.log10()),
         }));
     }
 
@@ -634,6 +660,7 @@ mod tests {
                 }
             }),
             0.0,
+            Default::default(),
         );
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
         let item = |f: &str| QueueItem {
@@ -661,6 +688,50 @@ mod tests {
 
     #[test]
     #[ignore = "needs an audio output device"]
+    fn normalisation_applies_the_gain_of_a_measured_track_without_stopping_it() {
+        let last: Arc<Mutex<Option<PlayerState>>> = Default::default();
+        let l2 = last.clone();
+        let gains: Arc<Gains> = Default::default();
+        gains.put(7, Some(crate::loudness::Measure { lufs: -12.0, peak: 0.5 }));
+        let engine = Engine::spawn(
+            Arc::new(move |ev| {
+                if let Event::State(s) = ev {
+                    *l2.lock().unwrap() = Some(s);
+                }
+            }),
+            0.0,
+            gains,
+        );
+        let tone = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
+        let item = |track_id| QueueItem {
+            track_id,
+            path: tone.display().to_string(),
+            title: "tone".into(),
+            artist: String::new(),
+            album: String::new(),
+            duration: 2.0,
+            cover: None,
+        };
+        let state = || {
+            std::thread::sleep(Duration::from_millis(500));
+            last.lock().unwrap().clone().unwrap()
+        };
+        engine.send(Cmd::SetQueue { items: vec![item(Some(7)), item(Some(8))], start: 0, play: true, position: 0.0 });
+        assert_eq!(state().gain_db, None, "off: the track plays untouched");
+        engine.send(Cmd::Normalize { on: true });
+        let on = state();
+        assert!((on.gain_db.unwrap() + 6.0).abs() < 0.01, "-12 LUFS is brought to -18: {:?}", on.gain_db);
+        assert_eq!(on.status, Status::Playing, "the track goes on where it was");
+        assert!(on.position > 0.4, "{}", on.position);
+        engine.send(Cmd::Next);
+        assert_eq!(state().gain_db, None, "a track that is not measured yet plays untouched");
+        engine.send(Cmd::Normalize { on: false });
+        engine.send(Cmd::Prev);
+        assert_eq!(state().gain_db, None);
+    }
+
+    #[test]
+    #[ignore = "needs an audio output device"]
     fn stops_after_a_few_unreadable_files() {
         let errors: Arc<Mutex<Vec<String>>> = Default::default();
         let last: Arc<Mutex<Option<PlayerState>>> = Default::default();
@@ -672,6 +743,7 @@ mod tests {
                 _ => {}
             }),
             0.0,
+            Default::default(),
         );
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tone.flac");
         let item = |p: String| QueueItem {

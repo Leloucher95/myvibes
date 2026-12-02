@@ -164,7 +164,6 @@
       c.height = Math.max(1, Math.floor(innerHeight * scale));
     };
     resize();
-    addEventListener("resize", resize);
     const tint = bg.tint ?? css("--c-accent");
     const accent = css("--c-accent");
     const speed = Number(css("--motion-speed")) || 1;
@@ -172,10 +171,17 @@
 
     if (still || hidden) {
       look.bgFps = 0;
-      draw(20_000);
-      untrack(() => frostTick++); // written here, read by the copy below: not a dependency of this effect
-      return () => removeEventListener("resize", resize);
+      // Drawn once, and again whenever the window changes size: resizing a canvas empties it.
+      const paint = () => {
+        resize();
+        draw(20_000);
+        untrack(() => frostTick++); // written here, read by the copy below: not a dependency of this effect
+      };
+      paint();
+      addEventListener("resize", paint);
+      return () => removeEventListener("resize", paint);
     }
+    addEventListener("resize", resize);
     let raf = 0;
     let last = 0;
     let windowStart = performance.now();

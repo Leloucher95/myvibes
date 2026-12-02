@@ -26,6 +26,8 @@ export interface PlayerState {
   current: QueueItem | null;
   deviceOk: boolean;
   device: string | null;
+  /** Gain applied to the current track by volume normalisation, in dB; null = played untouched. */
+  gainDb: number | null;
 }
 
 /** Mirrors `audio::Cmd` in Rust (serde tag = "type"). */
@@ -44,6 +46,7 @@ export type PlayerCmd =
   | { type: "shuffle"; on: boolean }
   | { type: "repeat"; mode: Repeat }
   | { type: "analysis"; on: boolean }
+  | { type: "normalize"; on: boolean }
   | { type: "eqBypass"; on: boolean }
   | { type: "eq"; settings: { enabled: boolean; preamp: number; bass: number; treble: number; bands: { freq: number; gain: number; q: number }[] } }
   | { type: "device"; name: string | null };

@@ -29,6 +29,8 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Bibliothèque de scènes | catalogue compilé dans l'app (`scene_catalog.json`, vidéos libres de Wikimedia Commons vérifiées, voir `docs/SCENES_LICENCES.md`), téléchargement à la demande par identifiant (liste d'hôtes autorisés, 64 Mo au plus, dossier temporaire renommé à la fin), recherche Pixabay facultative avec la clé de l'utilisateur (`scene_search.rs`, réponses gardées 24 h). Pexels et Mixkit exclus (conditions d'utilisation) | `ureq` 3 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |
 | Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur : titres nettoyés, candidats notés (titre, artiste, durée, versions), choix ou rejet mémorisé par morceau, décalage par morceau, en cache | — |
+| Normalisation du volume | `ebur128` (Rust pur) : sonie intégrée EBU R128 et crête d'échantillon, mesurées par `loudness.rs` sur le flux décodé par symphonia, dans un fil en priorité d'arrière-plan ; valeurs dans `myvibes.db` (`loudness`, `peak`, `loudness_mtime`), table en mémoire `Gains` lue par le fil audio (jamais SQLite depuis ce fil) ; gain = −18 LUFS − sonie, plafonné à 1/crête, appliqué avant l'égaliseur | 0.1.11 |
+| Complétion en ligne | `enrich.rs`, sur accord : recherche d'enregistrements MusicBrainz puis pochette de la Cover Art Archive (redirections limitées à `archive.org`, 5 Mo au plus, JPEG ou PNG vérifié). Champs vides seulement, notés dans `tracks.enriched` pour pouvoir être retirés ; un fichier modifié oublie ce qui avait été complété | `ureq` 3 |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
 
@@ -187,6 +189,13 @@ Liste des composants v1 : `Button`, `IconButton`, `Slider` (volume, seek, EQ),
 `Menu`, `ContextMenu`, `Dialog`, `Tooltip`, `Tabs`, `Select`, `Toggle`, `Toast`,
 `Help` (aide à trois niveaux), `VirtualList` (maison : bibliothèque de 50 000 titres à 60 fps).
 
+Menu d'un morceau : `TrackMenu.svelte` (bits-ui `ContextMenu`), le même dans toutes les listes.
+Chaque liste lui dit seulement quelle ligne est sous le pointeur (`find`) ; les dialogues qu'il
+ouvre gardent leur propre morceau, car le menu se referme avant eux. Le sous-menu des playlists a
+son propre portail : rendu dans le menu parent, qui défile, il était rogné au bord de celui-ci.
+Le menu contextuel de la WebView est neutralisé partout sauf dans les champs de saisie
+(`trackMenu.ts` › `quietNativeMenu`, appelé une fois par fenêtre dans `main.ts`).
+
 Une page interne `/dev/galerie` affiche chaque composant dans chacun des 10 thèmes :
 c'est notre outil de contrôle visuel avant chaque livraison.
 
@@ -253,8 +262,15 @@ tailles de cible ≥ 32 px.
 
 SQLite unique dans le dossier de données (`%APPDATA%\Myvibes` en installé,
 `.\data` à côté de l'exe en portable — détecté par la présence d'un fichier
-`portable.flag`). Migrations versionnées et testées dès la phase 1.
-Les fichiers audio ne sont jamais déplacés ni copiés sans accord explicite.
+`portable.flag`). Migrations versionnées et testées dès la phase 1 ; la quatrième ajoute aux
+titres la sonie mesurée (`loudness`, `peak`, `loudness_mtime`) et la trace de la complétion en
+ligne (`mbid`, `enriched`), sans toucher aux données existantes (test dédié).
+Les fichiers audio ne sont jamais déplacés ni copiés sans accord explicite, et rien n'y est écrit.
+
+Playlists manuelles : `playlist_add` renvoie le nombre de titres réellement ajoutés ; un titre
+déjà présent n'est pas ajouté une seconde fois, une playlist intelligente refuse l'ajout.
+`library_track` renvoie un titre par son identifiant (la file d'attente ne transporte que ce
+qu'il faut au moteur pour lire).
 
 ## 6. Moteur de téléchargement existant
 
@@ -262,7 +278,9 @@ Phase 0 : lecture complète de `Immersion.ps1`, `Sources_Etendues.ps1` et du `.b
 inventaire des appels yt-dlp/ffmpeg, et exécution de leurs auto-tests
 (`-SelfTest`) sous Windows PowerShell 5.1.
 Phase 4 : port en Rust de la logique (recherche, analyse des flux réels, sélection
-par profil et seuil, vérification ffprobe, rangement, historique). Les 50 + 40
+par profil et seuil, vérification ffprobe, rangement, historique). Rangement : le fichier vérifié
+est déposé directement dans le dossier choisi, sous le nom `Artiste - Titre.ext`, sans sous-dossier
+et sans jamais écraser un fichier existant (les fichiers déjà rangés par artiste restent où ils sont). Les 50 + 40
 auto-tests existants deviennent nos tests de non-régression.
 Règle conservée : jamais d'étiquette « Atmos » / « Hi-Res » sans preuve lue dans
 le flux ; aucun contournement de DRM, d'authentification ou d'abonnement.

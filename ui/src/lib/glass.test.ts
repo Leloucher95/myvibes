@@ -37,6 +37,19 @@ describe("glassFloor", () => {
     expect(glassFloor({ surface: "nope", text: "#ffffff", bg: "#000000", veil: 0.5 })).toBe(1);
   });
 
+  it("counts a translucent tint for what it really covers", () => {
+    const veil = 0.45;
+    const clear = { ...dark, surface: "#2a3058cc" }; // the same tint, 80 % opaque
+    const a = glassFloor({ ...clear, veil });
+    expect(a).toBeLessThan(1);
+    expect(a).toBeGreaterThan(glassFloor({ ...dark, veil }));
+    for (const shows of ["#ffffff", "#000000"]) {
+      expect(contrast(dark.text, panel(dark.surface, a * 0.8, shows, dark.bg, veil)), shows).toBeGreaterThanOrEqual(4.5);
+    }
+    // Too clear to ever carry the text: as opaque as the theme allows.
+    expect(glassFloor({ ...dark, surface: "#2a305820", veil })).toBe(1);
+  });
+
   it("adds the veil of the blurred copy to the scrim that covers the whole background", () => {
     expect(totalVeil(0.45, 0)).toBeCloseTo(0.45);
     expect(totalVeil(0.45, 0.2)).toBeCloseTo(0.56);

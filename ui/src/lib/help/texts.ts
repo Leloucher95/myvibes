@@ -109,6 +109,20 @@ export const HELP = {
     intermediate: "Un décalage vient souvent d'une version différente du morceau : intro plus longue, version radio, vidéo avec une scène d'ouverture. Si l'écart change au fil du titre, ce ne sont pas les bonnes paroles : utilisez « Pas les bonnes paroles ? ».",
     advanced: "Valeur en secondes, de −10 à +10 par pas de 0,1 s, ajoutée à l'horodatage de chaque ligne ; positive = paroles plus tard. Enregistrée par couple artiste + titre, sans modifier le fichier audio ni le fichier .lrc. Sans effet sur des paroles non synchronisées.",
   },
+  "audio.normalize": {
+    title: "Normalisation du volume",
+    short: "Fait sonner tous les morceaux aussi fort, sans toucher au bouton de volume.",
+    beginner: "Certains morceaux sont enregistrés plus fort que d'autres. Activé, Myvibes écoute une fois chaque morceau en arrière-plan pour mesurer son niveau, puis le baisse ou le monte un peu à la lecture. Un morceau pas encore mesuré est lu tel quel. Vos fichiers ne sont jamais modifiés.",
+    intermediate: "La mesure suit la norme EBU R128 : c'est la sonie perçue sur tout le morceau, pas seulement son pic. Chaque morceau est ramené au même niveau de référence. Un morceau calme n'est jamais monté au point de saturer : la hausse s'arrête là où son échantillon le plus fort atteindrait le maximum. La plupart des morceaux récents sont donc baissés.",
+    advanced: "Sonie intégrée (ITU-R BS.1770, portes à −70 LUFS et −10 LU) et crête d'échantillon, mesurées sur le flux décodé par symphonia dans un fil d'exécution en priorité d'arrière-plan. Valeurs stockées dans myvibes.db avec la date du fichier : un fichier modifié est mesuré à nouveau. Gain par morceau = −18 LUFS (référence ReplayGain 2.0) moins la sonie mesurée, plafonné à 1/crête, appliqué avant l'égaliseur. Pas de gain par album.",
+  },
+  "library.enrich": {
+    title: "Compléter les informations manquantes",
+    short: "Cherche en ligne l'album, l'année et la pochette que vos fichiers n'indiquent pas.",
+    beginner: "Certains fichiers n'ont ni nom d'album, ni année, ni image. Activé, Myvibes les cherche sur MusicBrainz, une base de données musicale publique. Pour cela, l'artiste et le titre de ces morceaux sont envoyés à ce service. Rien n'est changé dans vos fichiers, et vous pouvez tout retirer d'un clic.",
+    intermediate: "Seuls les morceaux incomplets sont recherchés, et seuls leurs champs vides sont remplis : une information déjà présente, ou corrigée par vous, n'est jamais remplacée. Un résultat n'est retenu que si le titre, l'artiste et la durée concordent avec le fichier ; sinon rien n'est rempli. La recherche avance d'un morceau par seconde environ, comme le demande le service.",
+    advanced: "Requête de recherche d'enregistrements MusicBrainz (titre et artiste principal), puis choix d'une sortie officielle publiée sous le même artiste : album avant EP et single, sans compilation, durée à 3 secondes près, la plus ancienne. Pochette lue sur la Cover Art Archive (groupe de sorties, 500 pixels), redirections limitées aux hôtes archive.org. Champs remplis notés dans myvibes.db pour pouvoir les retirer. Client identifié par le nom et la version de l'application.",
+  },
   "eq.preamp": {
     title: "Préamplification",
     short: "Le niveau général du son avant l'égaliseur.",

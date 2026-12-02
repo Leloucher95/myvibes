@@ -35,12 +35,20 @@ pub struct Track {
     pub favorite: bool,
     pub plays: i64,
     pub added_at: i64,
+    /// Integrated loudness measured on the file as it is now (LUFS), if it was measured.
+    pub loudness: Option<f64>,
+    /// Highest sample measured (1.0 = full scale).
+    pub peak: Option<f64>,
 }
+
+/// Number of columns in `TRACK_COLS`: what a query selects after them starts at this index.
+pub const TRACK_N: usize = 23;
 
 /// Columns matching `Track`, in order. `t` = tracks.
 pub const TRACK_COLS: &str = "t.id, t.path, t.title, t.artist, t.album, t.album_artist, t.genre, t.year, t.track_no, t.disc_no,
     t.duration, t.codec, t.sample_rate, t.bit_depth, t.channels, t.bitrate, t.cover, t.missing,
-    (f.track_id IS NOT NULL) AS favorite, (SELECT count(*) FROM plays p WHERE p.track_id = t.id) AS plays, t.added_at";
+    (f.track_id IS NOT NULL) AS favorite, (SELECT count(*) FROM plays p WHERE p.track_id = t.id) AS plays, t.added_at,
+    CASE WHEN t.loudness_mtime = t.mtime THEN t.loudness END, CASE WHEN t.loudness_mtime = t.mtime THEN t.peak END";
 pub const TRACK_FROM: &str = "FROM tracks t LEFT JOIN favorites f ON f.track_id = t.id";
 
 pub fn track_from_row(r: &Row) -> rusqlite::Result<Track> {
@@ -66,6 +74,8 @@ pub fn track_from_row(r: &Row) -> rusqlite::Result<Track> {
         favorite: r.get(18)?,
         plays: r.get(19)?,
         added_at: r.get(20)?,
+        loudness: r.get(21)?,
+        peak: r.get(22)?,
     })
 }
 
@@ -122,6 +132,17 @@ pub async fn library_tracks(filter: TrackFilter, state: State<'_, AppState>) -> 
     );
     let refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
     query_tracks(&c, &tail, &refs).map_err(err)
+}
+
+fn track_by_id(c: &Connection, id: i64) -> rusqlite::Result<Option<Track>> {
+    Ok(query_tracks(c, "WHERE t.id = ?1", &[&id])?.pop())
+}
+
+/// One track as the library knows it now (the queue only carries what the engine needs to play).
+#[tauri::command]
+pub async fn library_track(id: i64, state: State<'_, AppState>) -> CmdResult<Option<Track>> {
+    let c = state.db.lock().map_err(err)?;
+    track_by_id(&c, id).map_err(err)
 }
 
 #[derive(Serialize)]
@@ -399,6 +420,10 @@ pub fn start_scan(app: AppHandle) -> bool {
             }
             SCANNING.store(false, Ordering::SeqCst);
             let _ = app.emit("library://changed", ());
+            // New or changed files: measured and completed in their own background threads,
+            // each only if the user switched it on.
+            crate::loudness::start(app.clone());
+            crate::enrich::start(app);
         })
         .map(|_| true)
         .unwrap_or_else(|_| {
@@ -425,7 +450,7 @@ pub async fn library_history(limit: i64, state: State<'_, AppState>) -> CmdResul
     let mut st = c.prepare(&sql).map_err(err)?;
     let rows = st
         .query_map([limit.clamp(1, 1000)], |r| {
-            Ok(Play { track: track_from_row(r)?, played_at: r.get(21)?, listened: r.get(22)? })
+            Ok(Play { track: track_from_row(r)?, played_at: r.get(TRACK_N)?, listened: r.get(TRACK_N + 1)? })
         })
         .map_err(err)?;
     rows.collect::<Result<_, _>>().map_err(err)
@@ -465,8 +490,11 @@ pub async fn library_stats(period: String, state: State<'_, AppState>) -> CmdRes
          ORDER BY n DESC LIMIT 10) x JOIN tracks t ON t.id = x.track_id LEFT JOIN favorites f ON f.track_id = t.id ORDER BY x.n DESC"
     );
     let mut st = c.prepare(&sql).map_err(err)?;
-    let top_tracks =
-        st.query_map([since], |r| Ok((track_from_row(r)?, r.get(21)?))).map_err(err)?.collect::<Result<_, _>>().map_err(err)?;
+    let top_tracks = st
+        .query_map([since], |r| Ok((track_from_row(r)?, r.get(TRACK_N)?)))
+        .map_err(err)?
+        .collect::<Result<_, _>>()
+        .map_err(err)?;
     let mut st = c
         .prepare(
             "SELECT t.artist, count(*), sum(p.listened) FROM plays p JOIN tracks t ON t.id = p.track_id
@@ -585,21 +613,43 @@ pub async fn playlist_tracks(id: i64, state: State<'_, AppState>) -> CmdResult<V
         .map_err(err)
 }
 
+/// Adds tracks at the end of a manual playlist and returns how many entered it: a track already
+/// in the playlist is left where it is, never added a second time.
 #[tauri::command]
-pub async fn playlist_add(id: i64, track_ids: Vec<i64>, state: State<'_, AppState>) -> CmdResult<()> {
+pub async fn playlist_add(id: i64, track_ids: Vec<i64>, state: State<'_, AppState>) -> CmdResult<usize> {
     let mut c = state.db.lock().map_err(err)?;
+    add_to_playlist(&mut c, id, &track_ids)
+}
+
+fn add_to_playlist(c: &mut Connection, id: i64, track_ids: &[i64]) -> CmdResult<usize> {
     let tx = c.transaction().map_err(err)?;
-    let start: i64 = tx
+    let rules: Option<String> = tx
+        .query_row("SELECT rules FROM playlists WHERE id = ?1", [id], |r| r.get(0))
+        .map_err(|_| "Cette playlist n'existe plus".to_string())?;
+    if rules.is_some() {
+        return Err("Une playlist intelligente se remplit d'après ses règles".into());
+    }
+    let mut pos: i64 = tx
         .query_row("SELECT COALESCE(max(pos) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?1", [id], |r| r.get(0))
         .map_err(err)?;
-    for (i, t) in track_ids.iter().enumerate() {
-        tx.execute(
-            "INSERT INTO playlist_tracks(playlist_id, track_id, pos) VALUES (?1, ?2, ?3)",
-            params![id, t, start + i as i64],
-        )
-        .map_err(err)?;
+    let mut added = 0;
+    for t in track_ids {
+        let known: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM tracks WHERE id = ?1)", [t], |r| r.get(0)).map_err(err)?;
+        if !known {
+            return Err("Ce morceau n'est plus dans la bibliothèque".into());
+        }
+        let entered = tx
+            .execute(
+                "INSERT INTO playlist_tracks(playlist_id, track_id, pos) SELECT ?1, ?2, ?3
+                 WHERE NOT EXISTS (SELECT 1 FROM playlist_tracks WHERE playlist_id = ?1 AND track_id = ?2)",
+                params![id, t, pos],
+            )
+            .map_err(err)?;
+        added += entered;
+        pos += entered as i64;
     }
-    tx.commit().map_err(err)
+    tx.commit().map_err(err)?;
+    Ok(added)
 }
 
 /// Rewrites the order of a manual playlist (used for remove and reorder).
@@ -613,4 +663,62 @@ pub async fn playlist_set_order(id: i64, track_ids: Vec<i64>, state: State<'_, A
             .map_err(err)?;
     }
     tx.commit().map_err(err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A database with `n` tracks (ids 1..=n) and one manual playlist (id 1).
+    fn db(n: i64) -> Connection {
+        let mut c = Connection::open_in_memory().unwrap();
+        db::migrate(&mut c).unwrap();
+        for i in 1..=n {
+            c.execute(
+                "INSERT INTO tracks(id, path, size, mtime, title, artist, album, added_at) VALUES (?1, ?2, 1, 1, 't', 'a', 'b', 0)",
+                params![i, format!("C:\\m\\{i}.flac")],
+            )
+            .unwrap();
+        }
+        c.execute("INSERT INTO playlists(id, name, created_at) VALUES (1, 'P', 0)", []).unwrap();
+        c
+    }
+
+    fn order(c: &Connection) -> Vec<(i64, i64)> {
+        c.prepare("SELECT track_id, pos FROM playlist_tracks WHERE playlist_id = 1 ORDER BY pos")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_track_enters_a_playlist_only_once() {
+        let mut c = db(3);
+        assert_eq!(add_to_playlist(&mut c, 1, &[1, 2]).unwrap(), 2);
+        // 2 is already there, 3 is asked twice: one new entry, placed after the others.
+        assert_eq!(add_to_playlist(&mut c, 1, &[2, 3, 3]).unwrap(), 1);
+        assert_eq!(order(&c), [(1, 0), (2, 1), (3, 2)]);
+        assert_eq!(add_to_playlist(&mut c, 1, &[1, 2, 3]).unwrap(), 0);
+    }
+
+    #[test]
+    fn tracks_are_refused_where_they_cannot_go() {
+        let mut c = db(1);
+        c.execute("INSERT INTO playlists(id, name, rules, created_at) VALUES (2, 'S', '{}', 0)", []).unwrap();
+        assert!(add_to_playlist(&mut c, 2, &[1]).is_err(), "a smart playlist is filled by its rules");
+        assert!(add_to_playlist(&mut c, 9, &[1]).is_err(), "unknown playlist");
+        assert!(add_to_playlist(&mut c, 1, &[42]).is_err(), "unknown track");
+        assert!(order(&c).is_empty(), "a refused request leaves nothing behind");
+    }
+
+    #[test]
+    fn one_track_is_found_by_its_id() {
+        let c = db(2);
+        c.execute("INSERT INTO favorites(track_id, added_at) VALUES (2, 0)", []).unwrap();
+        assert!(track_by_id(&c, 2).unwrap().is_some_and(|t| t.favorite && t.id == 2));
+        assert!(track_by_id(&c, 1).unwrap().is_some_and(|t| !t.favorite));
+        assert!(track_by_id(&c, 7).unwrap().is_none());
+    }
 }

@@ -7,9 +7,10 @@
   import Modal from "../ui/Modal.svelte";
   import Cover from "../Cover.svelte";
   import Visualizer from "../Visualizer.svelte";
+  import TrackMenu, { type MenuEntry } from "../TrackMenu.svelte";
   import { player, type QueueItem } from "../api";
   import { ps, playItems } from "../player.svelte";
-  import { lib, libState, toItem, type Play as PlayRow, type Stats, type Track } from "../library.svelte";
+  import { lib, libState, playFrom, toItem, type Play as PlayRow, type Stats, type Track } from "../library.svelte";
   import { go } from "../nav.svelte";
   import { formatDuration, formatTime } from "../format";
   import { layoutState, allLayouts, selectLayout, change, undo, redo, resolve, saveLayout, deleteLayout, WIDGETS, COLS, type Placement, type WidgetId } from "../layout.svelte";
@@ -35,6 +36,13 @@
     lib.tracks({ favorites: true }).then((t) => (favs = t));
     lib.stats("week").then((s) => (stats = s));
   });
+
+  /** The card under the pointer in a shelf, for the right-click menu. */
+  function shelfEntry(list: Track[], target: HTMLElement): MenuEntry | null {
+    const id = Number(target.closest<HTMLElement>("[data-shelf-track]")?.dataset.shelfTrack);
+    const track = list.find((t) => t.id === id);
+    return track ? { item: toItem(track), track, play: () => playFrom(list, track) } : null;
+  }
 
   async function openFiles() {
     const picked = await open({ multiple: true, filters: [{ name: "Audio", extensions: AUDIO }] });
@@ -170,10 +178,11 @@
             {@const list = p.id === "recent" ? recent.map((r) => r.track) : added}
             <h2>{WIDGETS[p.id].label}</h2>
             {#if list.length === 0}<p class="dim small">Rien pour l'instant.</p>{/if}
+            <TrackMenu class="shelf-menu" find={(el) => shelfEntry(list, el)}>
             <ul class="shelf">
-              {#each list as t, i (t.id)}
-                <li>
-                  <button class="card" onclick={() => playItems(list.filter((x) => !x.missing).map(toItem), i)} title="{t.title} — {t.artist}">
+              {#each list as t (t.id)}
+                <li data-shelf-track={t.id}>
+                  <button class="card" onclick={() => playFrom(list, t)} title="{t.title} — {t.artist}">
                     <Cover path={t.cover} size={Math.max(64, Math.min(132, p.h * ROW - 120))} />
                     <span class="ct ellipsis">{t.title}</span>
                     <span class="cs ellipsis dim">{t.artist}</span>
@@ -181,6 +190,7 @@
                 </li>
               {/each}
             </ul>
+            </TrackMenu>
           {:else if p.id === "playlists"}
             <h2>Playlists</h2>
             <ul class="mini">
@@ -250,7 +260,8 @@
   .npm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .npm .t { font-size: calc(var(--font-size-base) * 18 / 14); font-weight: 600; font-family: var(--font-display); }
   .ctrl { display: flex; gap: var(--space-1); margin-top: var(--space-2); }
-  .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: var(--space-2); overflow-x: auto; flex: 1; }
+  .wbody :global(.shelf-menu) { flex: 1; min-height: 0; display: flex; }
+  .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: var(--space-2); overflow-x: auto; flex: 1; min-width: 0; }
   .card { display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; text-align: left; padding: var(--space-1); border-radius: var(--radius-m); cursor: pointer; max-width: 140px; }
   .card:hover { background: var(--surface); }
   .ct { font-weight: 600; font-size: calc(var(--font-size-base) * 13 / 14); }

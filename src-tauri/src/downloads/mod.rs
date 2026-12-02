@@ -767,23 +767,24 @@ fn pipeline(app: &AppHandle, id: i64) -> Result<(), Stop> {
     Ok(())
 }
 
-/// Moves the verified file to `<dest>/<Artist>/<Album>/<NN - Title>.ext` without overwriting anything.
+/// Moves the verified file to `<dest>/<Artist> - <Title>.ext` without overwriting anything. No
+/// sub-folder: a download lands where the user chose, the library reads artist and album from its tags.
 fn file_into(dest: &Path, src: &Path, meta: &classify::Meta, tag: &str) -> std::io::Result<PathBuf> {
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("audio");
     let artist = meta.artist.split([' ']).collect::<Vec<_>>().join(" ");
     // ASCII lowercase keeps byte offsets identical, so slicing `artist` below stays valid.
     let lower = artist.to_ascii_lowercase();
     let cut = [" feat. ", " feat ", " ft. ", " ft ", " featuring "].iter().filter_map(|k| lower.find(k)).min();
-    let artist = cut.map_or(artist.as_str(), |i| &artist[..i]);
-    let dir = dest.join(classify::safe_name(artist, 60)).join(classify::safe_name(&meta.album, 60));
-    std::fs::create_dir_all(&dir)?;
-    let prefix = if meta.track_no > 0 { format!("{:02} - ", meta.track_no) } else { String::new() };
+    let artist = classify::safe_name(cut.map_or(artist.as_str(), |i| &artist[..i]), 60);
+    let dir = dest;
+    std::fs::create_dir_all(dir)?;
+    let prefix = if artist.is_empty() { String::new() } else { format!("{artist} - ") };
     let tag = classify::safe_name(tag, 30);
     let mut max = 100;
-    let mut base = classify::safe_name(&format!("{prefix}{}", meta.title), max);
+    let mut base = format!("{prefix}{}", classify::safe_name(&meta.title, max));
     while dir.join(format!("{base} [{tag}] (99).{ext}")).display().to_string().len() > 240 && max > 20 {
         max = (max - 30).max(20);
-        base = classify::safe_name(&format!("{prefix}{}", meta.title), max);
+        base = format!("{prefix}{}", classify::safe_name(&meta.title, max));
     }
     let names = std::iter::once(format!("{base}.{ext}"))
         .chain(std::iter::once(format!("{base} [{tag}].{ext}")))
@@ -1052,14 +1053,18 @@ mod tests {
         std::fs::copy(&fixture, &b).unwrap();
         let d2 = file_into(&root.join("Musique"), &b, &meta, "FLAC").unwrap();
         assert!(d1.exists() && d2.exists() && d1 != d2, "collision must not overwrite");
-        assert!(d1.parent().unwrap().ends_with(Path::new("Artiste").join("Singles")), "{}", d1.display());
-        assert!(d2.file_name().unwrap().to_string_lossy().contains("[FLAC]"));
+        // Straight into the chosen folder, the artist in the file name: no sub-folder is created.
+        assert_eq!(d1.parent().unwrap(), root.join("Musique"));
+        assert_eq!(std::fs::read_dir(root.join("Musique")).unwrap().filter(|e| e.as_ref().unwrap().path().is_dir()).count(), 0);
+        let name = |p: &Path| p.file_name().unwrap().to_string_lossy().to_string();
+        assert!(name(&d1).starts_with("Artiste - Titre"), "{}", name(&d1));
+        assert!(name(&d2).contains("[FLAC]"));
         // Non-ASCII artist names must not break the "feat." cut (byte offsets).
         let c = root.join("c.flac");
         std::fs::copy(&fixture, &c).unwrap();
         let m3 = classify::Meta { artist: "İbrahim KẞK feat. X".into(), ..meta.clone() };
         let d3 = file_into(&root.join("Musique"), &c, &m3, "FLAC").unwrap();
-        assert!(d3.parent().unwrap().parent().unwrap().ends_with("İbrahim KẞK"), "{}", d3.display());
+        assert!(name(&d3).starts_with("İbrahim KẞK - Titre"), "{}", name(&d3));
         let _ = std::fs::remove_dir_all(root);
     }
 
