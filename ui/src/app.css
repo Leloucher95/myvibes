@@ -17,9 +17,19 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; font-weight: 600; }
 button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--radius-s); }
 ::selection { background: var(--c-accent); color: var(--c-accent-text); }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-track { background: transparent; }
+/* Scrollbars: a thin thumb (the width minus its transparent border), no track, and a track that
+   stops short of the rounded corners of the panel. More visible while the panel is hovered. */
+::-webkit-scrollbar { width: calc(var(--space-2) + 1px); height: calc(var(--space-2) + 1px); }
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--c-text) 16%, transparent);
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--c-text) 34%, transparent); }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: color-mix(in srgb, var(--c-text) 55%, transparent); }
+::-webkit-scrollbar-track { background: transparent; margin: var(--radius-l); }
+::-webkit-scrollbar-corner { background: transparent; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .dim { color: var(--c-text-dim); }
 /* Text on the large panels (lib/frost.svelte.ts): the colours a material guarantees on its glass. */

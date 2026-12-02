@@ -173,7 +173,7 @@
 </Modal>
 
 <style>
-  .tracks { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .tracks { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
   :global(.trigger) { flex: 1; min-height: 0; display: block; }
   .head, .track {
     display: grid;
@@ -183,6 +183,11 @@
     padding: 0 var(--space-3);
   }
   .head { font-size: calc(var(--font-size-base) * 11 / 14); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-dim); height: 32px; border-bottom: 1px solid var(--c-border); }
+  /* A narrow list (the immersive side panel) keeps title, duration and favourite. */
+  @container (max-width: 600px) {
+    .head, .track { grid-template-columns: minmax(0, 1fr) 56px 36px; }
+    .head span:nth-child(2), .head span:nth-child(3), .album, .q { display: none; }
+  }
   .track {
     height: 100%;
     line-height: 1.3; /* fixed-height rows: the user's line height must not push the second line out */

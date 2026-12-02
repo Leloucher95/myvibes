@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, X, Minimize2, Maximize2, RotateCcw, PanelLeft, PanelRight } from "@lucide/svelte";
+  import { Play, Pause, SkipBack, SkipForward, X, Minimize2, Maximize2, RotateCcw, Volume2, PanelLeft, PanelRight } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Button from "./ui/Button.svelte";
   import Slider from "./ui/Slider.svelte";
@@ -144,7 +144,7 @@
         <IconButton label="Suivant" disabled={!hasTrack} onclick={() => player({ type: "next" })}><SkipForward size={22} /></IconButton>
       </div>
       <div class="seekwrap"><SeekBar /></div>
-      <div class="volume"><Slider label="Volume" value={ps.volume} valueText="{Math.round(ps.volume * 100)} %" oninput={(v) => player({ type: "volume", value: v })} /></div>
+      <div class="volume"><Volume2 size={16} aria-hidden="true" /><Slider label="Volume" value={ps.volume} valueText="{Math.round(ps.volume * 100)} %" oninput={(v) => player({ type: "volume", value: v })} /></div>
       <div class="viz"><Visualizer /></div>
     </section>
 
@@ -199,6 +199,7 @@
   .artist { font-size: calc(var(--font-size-base) * 18 / 14); }
   .controls { display: flex; align-items: center; gap: var(--space-3); }
   .seekwrap { width: min(560px, 100%); }
-  .volume { width: 160px; }
+  .volume { width: 180px; display: flex; align-items: center; gap: var(--space-2); color: var(--on-glass-dim); }
+  .volume :global(.slider) { flex: 1; min-width: 0; }
   .viz { width: 100%; flex: 1; min-height: 80px; max-height: 220px; }
 </style>
