@@ -10,4 +10,5 @@ Telechargeur_Data/
 src-tauri/gen/
 .devin
 .superpowers/
+.claude
 
