@@ -30,7 +30,7 @@
   },
   "look": {
     "material": "glass",
-    "player": "floating",
+    "player": "pill",
     "mini": "glass",
     "visualizer": "spectrum",
     "layout": "equilibre",

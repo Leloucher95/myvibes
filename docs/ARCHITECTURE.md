@@ -147,6 +147,30 @@ laisser de nouveau le thème choisir). La fenêtre du mini-lecteur recharge thè
 sur l'événement `appearance://changed`. Ajouter un choix = l'ajouter dans `LOOK`, dans
 `universe.ts` et écrire son style avec les tokens.
 
+**Verre sans `backdrop-filter` sur les grandes surfaces.** Un `backdrop-filter` par panneau
+oblige le GPU à refaire un flou sur une grande zone pour chacun d'eux. À la place :
+
+- `Background.svelte` dessine une copie de l'arrière-plan dans un canevas de 160 px de large,
+  déjà floutée (`ctx.filter`), puis étirée sur la fenêtre. L'image, la vidéo ou le canevas
+  d'origine n'existe qu'une fois ; la copie est redessinée dix fois par seconde quand le fond
+  bouge, une seule fois sinon.
+- Les panneaux de plus de 400 px s'inscrivent avec l'action `use:frosted`
+  (`frost.svelte.ts`) ; la copie est découpée à leurs contours (`clip-path: path(…)`,
+  `glass.ts` › `frostPath`). Le fond reste net entre les panneaux.
+- Un matériau de verre règle la force du flou (`--frost-gain`) et le voile de la couleur de
+  fond posé sur la copie (`--frost-veil`) : léger 0,6 / 0,05, standard 1 / 0,2, profond 1,5 / 0,4.
+- `appearance.svelte.ts` › `refreshGlass` calcule `--glass-floor` : l'opacité minimale d'un
+  panneau pour que `--on-glass-dim` reste à 4,5:1, que le fond montre du blanc ou du noir
+  (`glass.ts` › `glassFloor`). Les jetons `--surface` et `--surface-2` ne descendent pas dessous.
+- Sur GPU intégré avec un fond animé, verre léger et verre profond se replient sur le verre
+  standard (`effectiveMaterial`).
+
+Non mesuré à ce jour sur la machine de référence : à relever avec Ctrl+Maj+M avant d'annoncer un
+gain.
+
+**Lecteur en pilule** (`look.player = "pill"`) : capsule centrée, commandes à gauche, titre et fine
+ligne de progression au centre, outils à droite ; même composant `PlayerBar`, réagencé en CSS.
+
 Validation côté Rust avant application :
 - uniquement des clés de tokens connues, valeurs filtrées par type (couleur, longueur,
   nombre) — **pas de CSS libre**, donc pas d'injection ni d'`url()` vers l'extérieur ;

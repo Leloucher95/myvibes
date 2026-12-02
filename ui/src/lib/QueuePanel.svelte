@@ -6,6 +6,7 @@
   import { queue, ps } from "./player.svelte";
   import { formatTime } from "./format";
   import { ui } from "./uiState.svelte";
+  import { frosted } from "./frost.svelte";
 
   let dragFrom = $state<number | null>(null);
 
@@ -28,7 +29,7 @@
   }
 </script>
 
-<aside class="queue" aria-label="File d'attente">
+<aside class="queue" aria-label="File d'attente" use:frosted>
   <header>
     <h2>File d'attente</h2>
     <IconButton label="Fermer la file d'attente" onclick={() => (ui.queueOpen = false)}><X size={16} /></IconButton>
@@ -100,7 +101,6 @@
     margin-left: var(--space-2);
     min-height: 0;
     background-image: var(--panel-overlay);
-    backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-4) 0; }

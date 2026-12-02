@@ -12,6 +12,7 @@
   import { ps, queue } from "./player.svelte";
   import { lib, type Track } from "./library.svelte";
   import { formatTime } from "./format";
+  import { frosted } from "./frost.svelte";
   import { imm, closeImmersive, toggleFullscreen, toggleZone, setWidth, resetLayout } from "./immersive.svelte";
 
   let tab = $state<"queue" | "library">("queue");
@@ -94,7 +95,7 @@
 
   <div class="zones">
     {#if imm.shown.left.visible}
-      <section class="panel left" style:width="{imm.shown.left.width}px" aria-label="Bibliothèque et file d'attente">
+      <section class="panel left" style:width="{imm.shown.left.width}px" aria-label="Bibliothèque et file d'attente" use:frosted>
         <div class="ztabs" role="tablist">
           <button role="tab" aria-selected={tab === "queue"} onclick={() => (tab = "queue")}>File d'attente</button>
           <button role="tab" aria-selected={tab === "library"} onclick={() => (tab = "library")}>Bibliothèque</button>
@@ -122,7 +123,7 @@
       <div class="split" role="separator" aria-orientation="vertical" aria-label="Largeur de la bibliothèque" aria-valuenow={imm.shown.left.width} aria-valuemin={220} aria-valuemax={560} tabindex="0" onpointerdown={(e) => drag("left", e)} onkeydown={(e) => nudge("left", e)}></div>
     {/if}
 
-    <section class="center" aria-label="Lecture en cours">
+    <section class="center" aria-label="Lecture en cours" use:frosted>
       {#if ps.current}
         <div class="now">
           <Cover path={ps.current.cover} size={220} alt="" />
@@ -151,7 +152,7 @@
       <!-- A focusable separator is the WAI-ARIA "window splitter" pattern (keyboard-resizable). -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <div class="split" role="separator" aria-orientation="vertical" aria-label="Largeur des paroles" aria-valuenow={imm.shown.right.width} aria-valuemin={220} aria-valuemax={560} tabindex="0" onpointerdown={(e) => drag("right", e)} onkeydown={(e) => nudge("right", e)}></div>
-      <section class="panel right" style:width="{imm.shown.right.width}px" aria-label="Paroles">
+      <section class="panel right" style:width="{imm.shown.right.width}px" aria-label="Paroles" use:frosted>
         <h2>Paroles</h2>
         <LyricsView size="l" />
       </section>
@@ -168,7 +169,6 @@
   .panel, .center {
     background: var(--surface);
     background-image: var(--panel-overlay);
-    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
     box-shadow: var(--shadow), var(--edge);

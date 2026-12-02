@@ -8,16 +8,19 @@
   import { player } from "./api";
   import { ps } from "./player.svelte";
   import { ui } from "./uiState.svelte";
+  import { frosted } from "./frost.svelte";
+  import { shownLook } from "./appearance.svelte";
 
   const hasTrack = $derived(ps.current !== null);
+  const variant = $derived(shownLook().player);
   const nextRepeat = { off: "all", all: "one", one: "off" } as const;
   const repeatLabel = { off: "Répétition désactivée", all: "Répéter la file", one: "Répéter le morceau" } as const;
 </script>
 
-<footer class="bar" aria-label="Lecteur">
+<footer class="bar" aria-label="Lecteur" use:frosted={variant !== "bar"}>
   <div class="now">
     {#if ps.current}
-      <Cover path={ps.current.cover} size={56} alt="" />
+      <Cover path={ps.current.cover} size={variant === "pill" ? 40 : 56} alt="" />
       <div class="meta">
         <div class="title ellipsis" title={ps.current.title}>{ps.current.title}</div>
         <div class="artist dim ellipsis">{ps.current.artist}</div>
@@ -75,9 +78,29 @@
     border-radius: var(--radius-l);
     background-color: var(--surface);
     background-image: var(--panel-overlay);
-    backdrop-filter: var(--backdrop);
     box-shadow: var(--shadow), var(--edge);
   }
+  /* A capsule: transport on the left, the track and a thin progress line in the middle, tools on the right. */
+  :global(html[data-player="pill"]) .bar {
+    align-self: center;
+    width: min(calc(var(--font-size-base) * 58), calc(100% - var(--space-5) * 2));
+    height: calc(var(--hit) * 2);
+    margin: 0 0 var(--space-3);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface);
+    background-image: var(--panel-overlay);
+    box-shadow: var(--shadow), var(--edge);
+  }
+  :global(html[data-player="pill"]) .center { display: contents; }
+  :global(html[data-player="pill"]) .buttons { grid-area: 1 / 1; gap: 0; }
+  :global(html[data-player="pill"]) .now { grid-area: 1 / 2; padding-bottom: var(--space-2); }
+  :global(html[data-player="pill"]) .seek { grid-area: 1 / 2; align-self: end; max-width: none; }
+  :global(html[data-player="pill"]) .seek :global(.time) { display: none; }
+  :global(html[data-player="pill"]) .right { grid-area: 1 / 3; }
+  :global(html[data-player="pill"]) .volume { width: calc(var(--font-size-base) * 5); }
   :global(html[data-player="deck"]) .bar {
     border-top: 2px solid var(--c-border);
     background-color: var(--surface-2);

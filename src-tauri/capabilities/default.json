@@ -20,7 +20,6 @@
     "core:window:allow-hide",
     "core:window:allow-set-focus",
     "core:window:allow-set-always-on-top",
-    "core:webview:allow-create-webview-window",
     "dialog:allow-open",
     "log:default",
     "updater:default"

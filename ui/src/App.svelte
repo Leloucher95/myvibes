@@ -18,9 +18,17 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { currentLook, initAppearance } from "./lib/appearance.svelte";
+  import { currentLook, initAppearance, refreshGlass, shownLook } from "./lib/appearance.svelte";
+  import { frosted } from "./lib/frost.svelte";
+  import { applyLook } from "./lib/universe";
   import { initLayout, suggestLayout } from "./lib/layout.svelte";
   import { layoutName } from "./lib/universe";
+
+  // The depth of glass follows what the computer can afford (a moving background on an integrated GPU).
+  $effect(() => {
+    applyLook(shownLook());
+    refreshGlass();
+  });
 
   let paletteOpen = $state(false);
 
@@ -76,7 +84,7 @@
   <TitleBar />
   <div class="body">
     <Sidebar />
-    <main class="content">
+    <main class="content" use:frosted>
       {#if nav.view === "home"}
         <Home />
       {:else if nav.view === "library"}
@@ -115,7 +123,6 @@
     border-top-right-radius: var(--radius-l);
     padding: var(--space-5);
     background-image: var(--panel-overlay);
-    backdrop-filter: var(--backdrop);
     box-shadow: var(--edge);
   }
 </style>

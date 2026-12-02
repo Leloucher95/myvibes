@@ -19,6 +19,7 @@
   --radius-s: 6px;
   --radius-m: 10px;
   --radius-l: 16px;
+  --radius-pill: 999px; /* a capsule, whatever its height */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -39,6 +40,17 @@
   --blur: 0px;
   --surface-opacity: 1;
   --panel-overlay: none; /* faint texture a material may lay over panels (tokens/materials.css) */
+  /* Glass (see lib/glass.ts): the background colour laid over every picture, then what a material
+     adds to the blurred copy shown behind the panels (how much it is blurred, how much it is veiled). */
+  --scrim: 0.45;
+  --frost-gain: 1;
+  --frost-veil: 0.2;
+  /* Lowest opacity of a panel that keeps its text at AA; computed from the colours above
+     (appearance.svelte.ts), never set by themes. */
+  --glass-floor: 0;
+  /* Text on a panel: a material may change it, and the floor above is computed for the dim one. */
+  --on-glass: var(--c-text);
+  --on-glass-dim: var(--c-text-dim);
   --glass: 0; /* 0 = flat panels; 1 = glass: lit edges, richer colour behind the panels */
   --motion-speed: 1;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
@@ -46,8 +58,8 @@
   /* derived, never set by themes */
   --dur-fast: calc(120ms * var(--motion-speed));
   --dur-med: calc(220ms * var(--motion-speed));
-  --surface: color-mix(in srgb, var(--c-surface) calc(var(--surface-opacity) * 100%), transparent);
-  --surface-2: color-mix(in srgb, var(--c-surface-2) calc(var(--surface-opacity) * 100%), transparent);
+  --surface: color-mix(in srgb, var(--c-surface) calc(max(var(--surface-opacity), var(--glass-floor)) * 100%), transparent);
+  --surface-2: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor)) * 100%), transparent);
   /* Floating layers (menus, dialogs, toasts) stay more opaque than panels: text sits on them. */
   --raised: calc((var(--surface-opacity) + 2) / 3 * 100%);
   --backdrop: blur(var(--blur)) saturate(calc(1 + var(--glass) * 0.6));

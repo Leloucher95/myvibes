@@ -32,8 +32,8 @@
     "tint": "#5e5ce6"
   },
   "look": {
-    "material": "glass",
-    "player": "floating",
+    "material": "glass-deep",
+    "player": "pill",
     "mini": "glass",
     "visualizer": "spectrum",
     "layout": "equilibre",

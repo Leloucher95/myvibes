@@ -4,8 +4,8 @@ import { STYLES, type VizStyle } from "./viz/settings";
 
 // Mirror of `themes::LOOK` in Rust: what a theme may choose for its universe. Words only; a theme
 // brings no CSS and no script, it picks among what Myvibes provides.
-const MATERIALS = ["flat", "glass", "holo", "neon", "paper", "analog", "oled"] as const;
-const PLAYERS = ["bar", "floating", "deck"] as const;
+const MATERIALS = ["flat", "glass-light", "glass", "glass-deep", "holo", "neon", "paper", "analog", "oled"] as const;
+const PLAYERS = ["bar", "floating", "pill", "deck"] as const;
 const MINIS = ["clean", "glass", "holo", "modular", "analog", "dark"] as const;
 const IMMERSIVES = ["three", "player-lyrics", "player-only", "library-player"] as const;
 
@@ -57,8 +57,16 @@ export function immersiveLayout(kind: Look["immersive"]): ZoneLayout {
   };
 }
 
-const MATERIAL_LABEL: Record<Look["material"], string> = { flat: "unis", glass: "en verre", holo: "holographiques", neon: "à liseré lumineux", paper: "sobres, sans relief", analog: "façon appareil Hi-Fi", oled: "noir profond" };
-const PLAYER_LABEL: Record<Look["player"], string> = { bar: "en barre", floating: "flottant", deck: "façon platine" };
+/**
+ * Light and deep glass fall back to standard glass while the GPU is an integrated one and the
+ * background moves: that is when the blurred copy is redrawn all the time.
+ */
+export function effectiveMaterial(material: Look["material"], pc: { integratedGpu: boolean; animated: boolean }): Look["material"] {
+  return pc.integratedGpu && pc.animated && (material === "glass-light" || material === "glass-deep") ? "glass" : material;
+}
+
+const MATERIAL_LABEL: Record<Look["material"], string> = { flat: "unis", "glass-light": "en verre léger", glass: "en verre", "glass-deep": "en verre profond", holo: "holographiques", neon: "à liseré lumineux", paper: "sobres, sans relief", analog: "façon appareil Hi-Fi", oled: "noir profond" };
+const PLAYER_LABEL: Record<Look["player"], string> = { bar: "en barre", floating: "flottant", pill: "en pilule", deck: "façon platine" };
 
 /** One sentence saying what the theme's universe is made of. */
 export function describeLook(l: Look): string {

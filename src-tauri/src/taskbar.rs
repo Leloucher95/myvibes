@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, DestroyIcon, GetSystemMetrics, HICON, LR_DEFAULTCOLOR, PostMessageW, RegisterWindowMessageW,
     SM_CXSMICON, WM_APP, WM_COMMAND, WM_NCDESTROY, WM_SETTINGCHANGE,
 };
-use windows::core::w;
+use windows::core::{PCWSTR, w};
 
 const SUBCLASS_ID: usize = 0x4D56;
 /// Posted to the window when the engine starts or stops playing.
@@ -38,6 +38,8 @@ struct Bar {
     list: Option<ITaskbarList3>,
     /// Previous, play, pause, next.
     icons: Option<[HICON; 4]>,
+    /// The Windows mode the glyphs were drawn for.
+    light: bool,
 }
 
 thread_local! {
@@ -50,7 +52,7 @@ thread_local! {
 /// can listen. So one attempt is also queued for when the message loop runs.
 pub fn install(hwnd: isize, engine: Engine) {
     let created = unsafe { RegisterWindowMessageW(w!("TaskbarButtonCreated")) };
-    BAR.with(|b| *b.borrow_mut() = Some(Bar { engine, created, list: None, icons: None }));
+    BAR.with(|b| *b.borrow_mut() = Some(Bar { engine, created, list: None, icons: None, light: false }));
     if unsafe { SetWindowSubclass(HWND(hwnd as _), Some(wndproc), SUBCLASS_ID, 0) }.as_bool() {
         WINDOW.store(hwnd, Ordering::Relaxed);
         let _ = unsafe { PostMessageW(Some(HWND(hwnd as _)), WM_ADD, WPARAM(0), LPARAM(0)) };
@@ -100,13 +102,18 @@ impl Bar {
             return log::warn!("taskbar buttons unavailable: {e}");
         }
         if self.icons.is_none() {
-            self.icons = Some(make_icons());
+            self.light = light_taskbar();
+            self.icons = Some(make_icons(self.light));
         }
         let playing = PLAYING.load(Ordering::Relaxed);
         // Adding twice to the same taskbar button is refused: then the buttons only need refreshing.
         match unsafe { list.ThumbBarAddButtons(hwnd, &self.buttons(playing)) } {
             Ok(()) => log::info!("taskbar buttons added"),
-            Err(_) => drop(unsafe { list.ThumbBarUpdateButtons(hwnd, &self.buttons(playing)) }),
+            Err(_) => {
+                if let Err(e) = unsafe { list.ThumbBarUpdateButtons(hwnd, &self.buttons(playing)) } {
+                    log::warn!("taskbar buttons refused: {e}");
+                }
+            }
         }
         self.list = Some(list);
         if PLAYING.load(Ordering::Relaxed) != playing {
@@ -128,10 +135,12 @@ impl Bar {
 
     /// Windows switched between its light and dark modes: the glyphs change colour.
     fn retheme(&mut self, hwnd: HWND) {
-        if self.list.is_none() {
+        let light = light_taskbar();
+        if self.list.is_none() || light == self.light {
             return;
         }
-        let old = self.icons.replace(make_icons());
+        self.light = light;
+        let old = self.icons.replace(make_icons(light));
         self.refresh(hwnd);
         destroy(old);
     }
@@ -161,7 +170,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 bar.add(hwnd);
                 return false;
             }
-            WM_SETTINGCHANGE => {
+            // Sent for every kind of setting: only the colour mode matters here.
+            WM_SETTINGCHANGE
+                if lparam.0 != 0
+                    && unsafe { PCWSTR(lparam.0 as *const u16).to_string() }.is_ok_and(|s| s == "ImmersiveColorSet") =>
+            {
                 bar.retheme(hwnd);
                 return false;
             }
@@ -196,12 +209,15 @@ fn light_taskbar() -> bool {
     read.is_ok() && value == 1
 }
 
-fn make_icons() -> [HICON; 4] {
+fn make_icons(light: bool) -> [HICON; 4] {
     let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
-    let rgb = if light_taskbar() { [0x1f; 3] } else { [0xff; 3] };
+    let rgb = if light { [0x1f; 3] } else { [0xff; 3] };
     [Glyph::Prev, Glyph::Play, Glyph::Pause, Glyph::Next].map(|g| {
         unsafe { CreateIconFromResourceEx(&icon_resource(g, size as usize, rgb), true, 0x0003_0000, size, size, LR_DEFAULTCOLOR) }
-            .unwrap_or_default()
+            .unwrap_or_else(|e| {
+                log::warn!("taskbar icon {g:?} not created: {e}");
+                HICON::default()
+            })
     })
 }
 

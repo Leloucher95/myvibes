@@ -77,8 +77,16 @@ export function shownTabs(active: SettingsTab, count: number) {
   return [...first.slice(0, -1), TABS.find((t) => t.id === active)!];
 }
 
-/** Arrow keys, Home and End in a row of `count` stops (wrapping); null for any other key. */
-export function moveFocus(index: number, key: string, count: number): number | null {
+type Key = string | { key: string; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; metaKey?: boolean };
+
+/**
+ * Arrow keys, Home and End in a row of `count` stops (wrapping); null for any other key, and for a
+ * key pressed with a modifier (Ctrl+→ and Maj+→ are playback shortcuts).
+ */
+export function moveFocus(index: number, pressed: Key, count: number): number | null {
+  const e = typeof pressed === "string" ? { key: pressed } : pressed;
+  if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return null;
+  const key = e.key;
   if (key === "ArrowRight") return (index + 1) % count;
   if (key === "ArrowLeft") return (index + count - 1) % count;
   if (key === "Home") return 0;

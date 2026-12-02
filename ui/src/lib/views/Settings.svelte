@@ -68,9 +68,11 @@
 
   const select = (id: SettingsTab) => openSettings(id);
 
-  // Each screen opens at its top, however it was reached (tab, menu, search, command palette).
+  // Each screen opens at its top and without a pending search, however it was reached (tab, menu,
+  // search result, command palette), even when it is the one already open.
   $effect(() => {
-    void tab;
+    void nav.settingsVisit;
+    query = "";
     if (scrollEl) scrollEl.scrollTop = 0;
   });
 
@@ -78,7 +80,7 @@
 
   // One stop in the Tab order for the whole row: arrows move between the tabs and the overflow button.
   function onKey(e: KeyboardEvent, index: number) {
-    const next = moveFocus(index, e.key, shown.length + (hidden.length ? 1 : 0));
+    const next = moveFocus(index, e, shown.length + (hidden.length ? 1 : 0));
     if (next === null) return;
     e.preventDefault();
     if (next < shown.length) {
@@ -99,13 +101,12 @@
         el.scrollIntoView({ block: "center" });
         el.focus();
         el.classList.add("found");
-        setTimeout(() => el.classList.remove("found"), 1500);
+        el.addEventListener("animationend", () => el.classList.remove("found"), { once: true });
       }),
     );
   });
 
   function openResult(e: { tab: SettingsTab; target?: string }) {
-    query = "";
     openSettings(e.tab, e.target ?? null);
     if (!e.target) focusTab(e.tab);
   }
@@ -317,7 +318,6 @@
     gap: var(--space-1);
     padding: var(--space-1) var(--space-2);
     border: 0;
-    border-bottom: 2px solid transparent;
     border-radius: var(--radius-m);
     background: none;
     color: var(--c-text-dim);
@@ -328,7 +328,8 @@
   }
   .tab span { max-width: 100%; }
   .tab:hover { color: var(--c-text); background: var(--surface-2); }
-  .tab[aria-selected="true"] { color: var(--c-text); font-weight: 600; background: var(--surface-2); border-bottom-color: var(--c-accent); box-shadow: var(--edge); }
+  .tab[aria-selected="true"] { color: var(--c-text); font-weight: 600; background: var(--surface-2); box-shadow: var(--edge); }
+  .tab[aria-selected="true"] :global(svg) { color: var(--c-accent); }
   .tabrow :global(.more) {
     flex: none;
     width: var(--hit);
@@ -343,13 +344,17 @@
   .tabrow :global(.more:hover), .tabrow :global(.more[data-state="open"]) { color: var(--c-text); background: var(--surface-2); }
 
   .scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: var(--space-5); }
-  .col { width: 100%; max-width: 650px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); --form-label: 220px; }
+  .col { width: 100%; max-width: 650px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); --form-label: min(220px, 40%); }
   .col.wide { max-width: 1000px; }
   /* A thin line between the groups of a screen. */
   .settings .col :global(h3) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-border); }
   .settings .col :global(.withhelp) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-border); }
   .settings .col :global(.withhelp h3) { margin: 0; padding: 0; border: 0; }
-  .scroll :global(.found) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .scroll :global(.found) { animation: found calc(var(--dur-med) * 7) ease-out; }
+  @keyframes found {
+    from, 70% { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+    to { outline: 2px solid transparent; outline-offset: 2px; }
+  }
 
   .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
   .result { width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: var(--hit); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-s); background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }

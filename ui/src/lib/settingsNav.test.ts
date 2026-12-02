@@ -4,6 +4,22 @@ import { ENTRIES, TABS, fitCount, moveFocus, searchSettings, shownTabs } from ".
 // Every .svelte source, to check that a search result points at a control that exists.
 const sources = Object.values(import.meta.glob("./**/*.svelte", { query: "?raw", import: "default", eager: true }) as Record<string, string>).join("\n");
 
+const raw = import.meta.glob("./**/*.svelte", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const file = (name: string) => raw[`./${name}.svelte`] ?? "";
+// The component each settings screen renders.
+const SCREEN_SOURCES: Record<string, string[]> = {
+  appearance: [file("AppearanceSettings")],
+  background: [file("BackgroundSettings")],
+  scenes: [file("SceneLibrary")],
+  typography: [file("TypographySettings")],
+  audio: [file("AudioSettings")],
+  visualizer: [file("VisualizerSettings")],
+  library: [file("views/Settings")],
+  downloads: [file("DownloadSettings")],
+  help: [file("views/Settings")],
+  about: [file("views/Settings")],
+};
+
 describe("settings tabs", () => {
   it("lists the ten screens in order", () => {
     expect(TABS.map((t) => t.id)).toEqual(["appearance", "background", "scenes", "typography", "audio", "visualizer", "library", "downloads", "help", "about"]);
@@ -31,6 +47,15 @@ describe("settings tabs", () => {
     expect(moveFocus(2, "Home", 4)).toBe(0);
     expect(moveFocus(1, "End", 4)).toBe(3);
     expect(moveFocus(1, "Enter", 4)).toBeNull();
+  });
+
+  it("leaves arrows with a modifier to the playback shortcuts (Ctrl+→ next track, Maj+→ seek)", () => {
+    for (const mod of ["ctrlKey", "shiftKey", "altKey", "metaKey"]) expect(moveFocus(0, { key: "ArrowRight", [mod]: true }, 4), mod).toBeNull();
+    expect(moveFocus(0, { key: "ArrowRight" }, 4)).toBe(1);
+  });
+
+  it("looks for a control in the screen that shows it", () => {
+    for (const e of ENTRIES) if (e.target) expect(SCREEN_SOURCES[e.tab].some((f) => f.includes(`id="${e.target}"`)), `${e.label} → #${e.target}`).toBe(true);
   });
 });
 

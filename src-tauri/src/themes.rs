@@ -48,8 +48,8 @@ const TOKENS: &[(&str, Kind)] = &[
 
 /// What a theme may choose for its universe, and among what. Anything else is rejected.
 pub const LOOK: &[(&str, &[&str])] = &[
-    ("material", &["flat", "glass", "holo", "neon", "paper", "analog", "oled"]),
-    ("player", &["bar", "floating", "deck"]),
+    ("material", &["flat", "glass-light", "glass", "glass-deep", "holo", "neon", "paper", "analog", "oled"]),
+    ("player", &["bar", "floating", "pill", "deck"]),
     ("mini", &["clean", "glass", "holo", "modular", "analog", "dark"]),
     ("visualizer", &["bars", "wave", "circle", "spectrum", "vu", "particles", "holo", "minimal"]),
     ("layout", &["equilibre", "lecteur", "bibliotheque", "minimal"]),
@@ -365,6 +365,15 @@ mod tests {
             tokens: tokens.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             background: Background { kind: bg.0.into(), src: bg.1.into(), fallback: None, tint: None },
             look: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn accepts_the_depths_of_glass_and_the_pill_player() {
+        let mut t = theme(&[], ("generated", "none"));
+        for material in ["glass-light", "glass", "glass-deep"] {
+            t.look = BTreeMap::from([("material".to_string(), material.to_string()), ("player".to_string(), "pill".to_string())]);
+            assert!(validate(&t).is_ok(), "{material}");
         }
     }
 

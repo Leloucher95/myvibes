@@ -1,9 +1,14 @@
+import { untrack } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
-import { applyLook, resolveLook } from "./universe";
+import { applyLook, effectiveMaterial, resolveLook } from "./universe";
+import { contrast } from "./color";
+import { glassFloor, totalVeil } from "./glass";
+
+export { contrast };
 
 export interface Background { type: "generated" | "image" | "video"; src: string; fallback?: string | null; tint?: string | null }
 export interface Theme { id: string; name: string; version: number; tokens: Record<string, string>; background: Background; look?: Record<string, string> }
@@ -54,6 +59,12 @@ export const look = $state({
   fx: { ...DEFAULT_FX } as FxToggles,
   /** Frames per second the background actually drew in its last measured window (0 = still). */
   bgFps: 0,
+  /** The background is a playing video or a running animation (set by Background.svelte). */
+  bgAnimated: false,
+  /** No GPU name, or an integrated one. */
+  integratedGpu: false,
+  /** Counts the times the tokens were written: what is drawn from them is drawn again. */
+  tokens: 0,
 });
 
 /** Effects applied right now. */
@@ -64,11 +75,33 @@ export const active = () => look.themes.find((t) => t.id === look.activeId) ?? n
 /** The active theme's universe (material, player, mini-player, visualizer, layouts). */
 export const currentLook = () => resolveLook(active()?.look);
 
+/** What is applied: the theme's universe, with the depth of glass this computer can afford right now. */
+export const shownLook = () => {
+  const l = currentLook();
+  return { ...l, material: effectiveMaterial(l.material, { integratedGpu: look.integratedGpu, animated: look.bgAnimated }) };
+};
+
+/**
+ * Keeps text readable on glass: writes the opacity under which the tint of a panel must not go
+ * (--glass-floor), for the colours and the material in place.
+ */
+export function refreshGlass() {
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const v = (name: string) => style.getPropertyValue(name).trim();
+  const blurred = fxNow().blur && parseFloat(v("--blur")) > 0;
+  const veil = totalVeil(parseFloat(v("--scrim")) || 0, blurred ? parseFloat(v("--frost-veil")) || 0 : 0);
+  const floor = Math.max(...["--c-surface", "--c-surface-2"].map((surface) => glassFloor({ surface: v(surface), text: v("--on-glass-dim"), bg: v("--c-bg"), veil })));
+  root.style.setProperty("--glass-floor", String(floor));
+}
+
 /** Writes the theme's tokens on :root. Only known keys are written; values were validated in Rust. */
 export function applyTokens(tokens: Record<string, string>) {
   const root = document.documentElement.style;
   for (const k of TOKEN_KEYS) root.removeProperty(`--${k}`);
   for (const [k, v] of Object.entries(tokens)) if ((TOKEN_KEYS as readonly string[]).includes(k)) root.setProperty(`--${k}`, v);
+  untrack(() => look.tokens++); // callers inside an effect (the editor's live preview) must not depend on it
+  refreshGlass();
 }
 
 function applyProfile() {
@@ -76,13 +109,14 @@ function applyProfile() {
   html.classList.remove("perf-eco", "perf-equilibre", "perf-immersif");
   html.classList.add(`perf-${look.profile}`);
   html.classList.toggle("no-blur", !fxNow().blur);
+  refreshGlass();
 }
 
 export async function setTheme(id: string, persist = true) {
   look.activeId = id;
   const t = active();
+  applyLook(shownLook()); // before the tokens: the glass floor is computed for the material in place
   applyTokens(t?.tokens ?? {});
-  applyLook(currentLook());
   if (persist) {
     await setSetting("theme.active", id);
     // The mini-player lives in another window: it reloads the theme when told.
@@ -127,9 +161,8 @@ export function degradeOnce() {
 }
 
 /** Hardware hint from what the WebView exposes (CPU threads, memory class, GPU name). */
-export function detectProfile(): Profile {
-  const cores = navigator.hardwareConcurrency || 2;
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+/** Name of the GPU as WebGL reports it ("" if it does not); also notes whether it is an integrated one. */
+function detectGpu(): string {
   let gpu = "";
   try {
     const gl = document.createElement("canvas").getContext("webgl");
@@ -138,10 +171,17 @@ export function detectProfile(): Profile {
   } catch {
     /* no WebGL: treat as weak GPU */
   }
-  const integrated = !gpu || /intel|uhd|hd graphics|iris|microsoft basic/i.test(gpu);
+  look.integratedGpu = !gpu || /intel|uhd|hd graphics|iris|microsoft basic/i.test(gpu);
+  return gpu;
+}
+
+export function detectProfile(): Profile {
+  const cores = navigator.hardwareConcurrency || 2;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  const gpu = detectGpu();
   look.detected = `${cores} threads · ${mem >= 8 ? "8 Go et +" : `${mem} Go`} · ${gpu || "GPU inconnu"}`;
   if (cores <= 2 || mem < 4) return "eco";
-  if (cores <= 4 || integrated) return "equilibre";
+  if (cores <= 4 || look.integratedGpu) return "equilibre";
   return "immersif";
 }
 
@@ -160,6 +200,7 @@ export async function initAppearance() {
   const choice = ((await getSetting("perf.profile")) ?? "auto") as Profile | "auto";
   look.profileChoice = choice;
   look.profile = choice === "auto" ? detectProfile() : choice;
+  if (choice !== "auto") detectGpu(); // the depth of glass depends on it whatever the profile
   look.fx = parseFx(await getSetting("fx.toggles"));
   applyProfile();
   await loadTheme();
@@ -169,18 +210,6 @@ export const backgroundUrl = (t: ThemeEntry | null) => fileSrc(t?.backgroundPath
 export const fallbackUrl = (t: ThemeEntry | null) => fileSrc(t?.fallbackPath);
 
 // ------------------------------------------------------------------ contrast (WCAG 2.x)
-
-function luminance(hex: string): number {
-  const h = hex.replace("#", "");
-  const full = h.length <= 4 ? [...h.slice(0, 3)].map((c) => c + c).join("") : h.slice(0, 6);
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
 
 /** Pairs that must stay readable (AA = 4.5:1 for text). */
 export function contrastIssues(tokens: Record<string, string>, base: Record<string, string>): string[] {

@@ -93,7 +93,6 @@
     width: min(560px, calc(100vw - 48px));
     z-index: 51;
     background: color-mix(in srgb, var(--c-surface) var(--raised), transparent);
-    backdrop-filter: var(--backdrop);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-l);
     box-shadow: var(--shadow), var(--edge);
