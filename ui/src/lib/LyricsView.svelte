@@ -211,7 +211,7 @@
   .empty p, footer p { margin: 0; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--on-glass-danger); }
-  ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) 40%; overflow: auto; flex: 1; }
+  ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) 40%; overflow: hidden auto; flex: 1; } /* the enlarged current line must not bring a horizontal scrollbar */
   ol button {
     display: block;
     width: 100%;

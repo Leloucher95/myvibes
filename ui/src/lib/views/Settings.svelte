@@ -300,7 +300,7 @@
 <style>
   /* The band stays in place; only the open screen scrolls. */
   .settings { height: 100%; display: flex; flex-direction: column; gap: var(--space-4); --tab-w: calc(var(--font-size-base) * 8); }
-  .band { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border); }
+  .band { flex: none; display: flex; flex-direction: column; gap: var(--space-3); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
   h1 { font-size: calc(var(--font-size-base) * 28 / 14); }
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
