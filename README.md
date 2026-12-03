@@ -97,7 +97,7 @@ Les installateurs NSIS sont nommés `Myvibes_<version>_x64-setup.exe`. Les versi
 
 Les mises à jour utilisent `tauri-plugin-updater` : chaque installateur est signé, et l'application vérifie la signature avec la clé publique intégrée à sa configuration. L'application contrôle les mises à jour une fois par jour ; le bouton de **Réglages › À propos** lance le contrôle à la demande. L'installation passe par l'installateur NSIS en mode passif.
 
-Le flux de mise à jour est lu à l'adresse `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json`. **Le dépôt étant actuellement privé, ce lien n'est pas accessible sans compte** : tant que les releases ne sont pas publiques (dépôt public, ou dépôt dédié aux releases avec un `endpoints` modifié), les mises à jour automatiques ne fonctionnent pas pour les installations existantes.
+Le flux de mise à jour est lu à l'adresse `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json`. Le dépôt est public : ce lien est accessible sans compte.
 
 ### Édition portable
 

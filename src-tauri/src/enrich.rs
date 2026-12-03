@@ -15,7 +15,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 const SETTING: &str = "library.enrich";
 /// The application's name and version, nothing about the user: MusicBrainz turns away clients
 /// that do not name themselves.
-const UA: &str = concat!("Myvibes/", env!("CARGO_PKG_VERSION"));
+// MusicBrainz asks every client for a way to reach its author: the public repository.
+const UA: &str = concat!("Myvibes/", env!("CARGO_PKG_VERSION"), " ( https://github.com/Leloucher95/myvibes )");
 const SEARCH_URL: &str = "https://musicbrainz.org/ws/2/recording";
 const MAX_COVER: u64 = 5 * 1024 * 1024;
 /// MusicBrainz asks for one request per second at most.

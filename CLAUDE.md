@@ -132,9 +132,8 @@ qui n'a pas été mesuré.
 - Publier une version : monter `version` dans `src-tauri/tauri.conf.json`, puis
   `powershell -File scripts\release.ps1 -Notes "…"` (installateur signé + `latest.json`),
   `-Publish` pour créer la release GitHub `v<version>`.
-- L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json` :
-  **le dépôt étant privé, ce lien n'est pas accessible sans compte** ; il faut des releases
-  publiques (dépôt public, ou un dépôt public dédié aux releases et changer `endpoints`).
+- L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json`
+  (le dépôt est public : le lien est accessible sans compte).
 - Contrôle automatique une fois par jour (jamais en édition portable), bouton dans
   Réglages › À propos ; l'installation passe par l'installateur NSIS en mode passif.
 - `pnpm tauri build` seul exige `TAURI_SIGNING_PRIVATE_KEY` (artefacts de mise à jour
