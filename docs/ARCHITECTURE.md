@@ -193,6 +193,9 @@ Menu d'un morceau : `TrackMenu.svelte` (bits-ui `ContextMenu`), le même dans to
 Chaque liste lui dit seulement quelle ligne est sous le pointeur (`find`) ; les dialogues qu'il
 ouvre gardent leur propre morceau, car le menu se referme avant eux. Le sous-menu des playlists a
 son propre portail : rendu dans le menu parent, qui défile, il était rogné au bord de celui-ci.
+Les cartes d'album, d'artiste et de genre de la bibliothèque ont le même menu (`GroupEntry`) : il
+agit alors sur tous leurs morceaux, lus à l'ouverture. Le cœur de la barre de lecture relit le
+favori dans la bibliothèque à chaque changement (`libState.favorites`).
 Le menu contextuel de la WebView est neutralisé partout sauf dans les champs de saisie
 (`trackMenu.ts` › `quietNativeMenu`, appelé une fois par fenêtre dans `main.ts`).
 

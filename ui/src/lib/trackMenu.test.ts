@@ -23,6 +23,11 @@ describe("addedMessage", () => {
     expect(addedMessage("Soirée", 1)).toBe("Ajouté à « Soirée ».");
     expect(addedMessage("Soirée", 0)).toBe("Déjà dans « Soirée ».");
   });
+
+  it("counts what entered when a whole album was asked", () => {
+    expect(addedMessage("Soirée", 9, 12)).toBe("9 titre(s) ajouté(s) à « Soirée ».");
+    expect(addedMessage("Soirée", 0, 12)).toBe("Déjà dans « Soirée ».");
+  });
 });
 
 describe("keepsNativeMenu", () => {

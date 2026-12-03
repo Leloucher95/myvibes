@@ -66,7 +66,7 @@ export const lib = {
   track: (id: number) => invoke<Track | null>("library_track", { id }),
   albums: () => invoke<Album[]>("library_albums"),
   groups: (by: "artist" | "genre" | "year") => invoke<Group[]>("library_groups", { by }),
-  setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }),
+  setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }).then(() => void libState.favorites++),
   updateTrack: (id: number, patch: Partial<Track>) => invoke<void>("library_update_track", { id, patch }),
   duplicates: () => invoke<Track[][]>("library_duplicates"),
   folders: () => invoke<Folder[]>("library_folders"),
@@ -106,6 +106,8 @@ export function playFrom(list: Track[], track: Track) {
 /** Bumped whenever the library changes, so views know to reload. */
 export const libState = $state({
   version: 0,
+  /** Bumped when a favourite changes, for what shows one apart from the lists (the heart of the player bar). */
+  favorites: 0,
   scanning: false,
   scanDone: 0,
   scanTotal: 0,

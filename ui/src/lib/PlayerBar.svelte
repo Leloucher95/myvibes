@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal, Maximize2 } from "@lucide/svelte";
+  import { Heart, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal, Maximize2 } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Slider from "./ui/Slider.svelte";
   import SeekBar from "./SeekBar.svelte";
@@ -10,11 +10,32 @@
   import { ui } from "./uiState.svelte";
   import { frosted } from "./frost.svelte";
   import { shownLook } from "./appearance.svelte";
+  import { lib, libState } from "./library.svelte";
+  import { toast } from "./toast.svelte";
 
   const hasTrack = $derived(ps.current !== null);
   const variant = $derived(shownLook().player);
   const nextRepeat = { off: "all", all: "one", one: "off" } as const;
   const repeatLabel = { off: "Répétition désactivée", all: "Répéter la file", one: "Répéter le morceau" } as const;
+
+  // Whether what plays is a favourite, read again from the library whenever one changes: the heart shows what is stored.
+  let fav = $state.raw<{ id: number; on: boolean } | null>(null);
+  const liked = $derived(fav && fav.id === ps.current?.trackId ? fav.on : null);
+  $effect(() => {
+    const id = ps.current?.trackId ?? null;
+    void libState.favorites;
+    if (id !== null) lib.track(id).then((t) => (fav = t && { id: t.id, on: t.favorite })).catch(() => (fav = null));
+  });
+
+  async function toggleLiked() {
+    if (!fav || liked === null) return;
+    try {
+      await lib.setFavorite(fav.id, !liked);
+      libState.version++; // the lists on screen show their hearts again
+    } catch (err) {
+      toast(String(err), "error");
+    }
+  }
 </script>
 
 <footer class="bar" aria-label="Lecteur" use:frosted={variant !== "bar"}>
@@ -25,6 +46,9 @@
         <div class="title ellipsis" title={ps.current.title}>{ps.current.title}</div>
         <div class="artist dim ellipsis">{ps.current.artist}</div>
       </div>
+      <IconButton label={liked ? "Retirer des favoris" : "Ajouter aux favoris"} active={liked === true} aria-pressed={liked === true} disabled={liked === null} onclick={toggleLiked}>
+        <Heart size={16} fill={liked ? "currentColor" : "none"} />
+      </IconButton>
     {:else}
       <div class="meta dim">Aucune lecture en cours</div>
     {/if}

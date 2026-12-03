@@ -72,7 +72,8 @@ qui n'a pas été mesuré.
   commande au lecteur. Il n'a pas de réglage de volume.
 - Clic droit : jamais le menu de la WebView (`quietNativeMenu`, sauf dans les champs de saisie).
   Toute liste de morceaux passe par `TrackMenu.svelte` : elle lui fournit `find`, qui dit quelle
-  ligne est sous le pointeur ; ne pas écrire un autre menu de morceau.
+  ligne est sous le pointeur ; ne pas écrire un autre menu de morceau. Une carte qui vaut pour
+  plusieurs morceaux (album, artiste, genre) lui rend un `GroupEntry`.
 - Téléchargements : le fichier arrive directement dans le dossier choisi (`Artiste - Titre.ext`),
   sans sous-dossier, jamais par-dessus un fichier existant.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
