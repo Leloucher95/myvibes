@@ -3,6 +3,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { Search, ArrowLeft, Play, FolderPlus } from "@lucide/svelte";
   import TrackList from "../TrackList.svelte";
+  import TrackMenu, { type GroupEntry } from "../TrackMenu.svelte";
   import Cover from "../Cover.svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
@@ -47,6 +48,18 @@
   const needle = $derived(query.trim().toLowerCase());
   const shownAlbums = $derived(needle ? albums.filter((a) => `${a.album} ${a.artist}`.toLowerCase().includes(needle)) : albums);
   const shownGroups = $derived(needle ? groups.filter((g) => g.name.toLowerCase().includes(needle)) : groups);
+
+  const albumFilter = (a: Album): TrackFilter => ({ album: a.album, albumArtist: a.artist });
+  const groupFilter = (g: Group): TrackFilter => (tab === "artists" ? { artist: g.name } : { genre: g.name });
+
+  /** The card under the pointer, for the right-click menu: it stands for all its tracks. */
+  function findCard(target: HTMLElement): GroupEntry | null {
+    const card = target.closest<HTMLElement>("[data-card]");
+    if (!card) return null;
+    const i = Number(card.dataset.card);
+    const filter = tab === "albums" ? shownAlbums[i] && albumFilter(shownAlbums[i]) : shownGroups[i] && groupFilter(shownGroups[i]);
+    return filter ? { load: () => lib.tracks(filter) } : null;
+  }
 
   async function addFolder() {
     const dir = await open({ directory: true, title: "Choisir un dossier de musique" });
@@ -110,10 +123,11 @@
       </Tabs.Content>
 
       <Tabs.Content value="albums" class="fill scroll">
+        <TrackMenu find={findCard}>
         <ul class="grid" aria-label="Albums">
-          {#each shownAlbums as a (a.album + a.artist)}
+          {#each shownAlbums as a, i (a.album + a.artist)}
             <li>
-              <button class="card" onclick={() => (detail = { title: a.album, sub: `${a.artist}${a.year ? ` · ${a.year}` : ""} · ${a.tracks} titre(s) · ${formatDuration(a.duration)}`, filter: { album: a.album, albumArtist: a.artist } })}>
+              <button class="card" data-card={i} onclick={() => (detail = { title: a.album, sub: `${a.artist}${a.year ? ` · ${a.year}` : ""} · ${a.tracks} titre(s) · ${formatDuration(a.duration)}`, filter: albumFilter(a) })}>
                 <Cover path={a.cover} size={160} />
                 <span class="ct ellipsis">{a.album}</span>
                 <span class="cs ellipsis dim">{a.artist}{a.year ? ` · ${a.year}` : ""}</span>
@@ -121,17 +135,16 @@
             </li>
           {/each}
         </ul>
+        </TrackMenu>
       </Tabs.Content>
 
       {#each ["artists", "genres"] as kind (kind)}
         <Tabs.Content value={kind} class="fill scroll">
+          <TrackMenu find={findCard}>
           <ul class="grid" aria-label={kind === "artists" ? "Artistes" : "Genres"}>
-            {#each shownGroups as g (g.name)}
+            {#each shownGroups as g, i (g.name)}
               <li>
-                <button
-                  class="card"
-                  onclick={() => (detail = { title: g.name, sub: `${g.tracks} titre(s) · ${g.albums} album(s)`, filter: kind === "artists" ? { artist: g.name } : { genre: g.name } })}
-                >
+                <button class="card" data-card={i} onclick={() => (detail = { title: g.name, sub: `${g.tracks} titre(s) · ${g.albums} album(s)`, filter: groupFilter(g) })}>
                   <Cover path={g.cover} size={160} />
                   <span class="ct ellipsis">{g.name}</span>
                   <span class="cs dim">{g.tracks} titre(s)</span>
@@ -139,6 +152,7 @@
               </li>
             {/each}
           </ul>
+          </TrackMenu>
         </Tabs.Content>
       {/each}
     </Tabs.Root>

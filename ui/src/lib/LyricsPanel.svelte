@@ -20,12 +20,13 @@
     flex: none;
     display: flex;
     flex-direction: column;
-    background: var(--surface);
-    border-top-left-radius: var(--radius-l);
-    margin-left: var(--space-2);
+    background: var(--content-bg);
+    border: var(--content-border);
+    border-radius: var(--side-radius);
+    margin-left: max(0px, var(--space-2) - var(--shell-gap));
     min-height: 0;
     background-image: var(--panel-overlay);
-    box-shadow: var(--edge);
+    box-shadow: var(--content-shadow);
   }
   header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-4) var(--space-2); }
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); }

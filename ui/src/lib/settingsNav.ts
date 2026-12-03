@@ -28,7 +28,7 @@ const control = (tab: SettingsTab, label: string, keywords: string[], target?: s
 /** Each screen, then the controls worth finding by name. */
 export const ENTRIES: readonly Entry[] = [
   ...TABS.map((t): Entry => ({ tab: t.id, label: `${t.label} : ${t.summary}`, keywords: t.keywords })),
-  control("appearance", "Profil de performance", ["economie", "equilibre", "immersif", "lent", "ralentit"]),
+  control("appearance", "Profil de rendu (Économie, Équilibré, Immersif)", ["performance", "economie", "equilibre", "immersif", "lent", "ralentit", "charge", "effets"], "perf-profile"),
   control("appearance", "Créer, importer ou exporter un thème", ["dupliquer", "modifier", "editeur", "partager"]),
   control("appearance", "Laisser le thème choisir la disposition et le visualiseur", ["suivre", "accueil", "immersif", "zones"]),
   control("background", "Ajouter une image ou une vidéo en arrière-plan", ["photo", "mp4", "webm", "personnel"]),

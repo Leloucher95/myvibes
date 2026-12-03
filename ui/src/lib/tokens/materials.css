@@ -7,21 +7,21 @@
    blurred copy of the background is shown behind all of them (Background.svelte). A depth says how
    much that copy is blurred (--frost-gain) and how much of the theme's background colour veils it
    (--frost-veil); the tint of the panels then never goes under the opacity AA needs (--glass-floor). */
-html[data-material="glass-light"] {
+[data-material="glass-light"] {
   --frost-gain: 0.6;
   --frost-veil: 0.05;
 }
-html[data-material="glass"] {
+[data-material="glass"] {
   --frost-gain: 1;
   --frost-veil: 0.2;
 }
-html[data-material="glass-deep"] {
+[data-material="glass-deep"] {
   --frost-gain: 1.5;
   --frost-veil: 0.4;
 }
 
 /* Holographic: a thin lit outline in the accent colour and faint scan lines. */
-html[data-material="holo"] {
+[data-material="holo"] {
   --edge:
     inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 34%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--c-accent) 65%, transparent),
@@ -30,19 +30,19 @@ html[data-material="holo"] {
 }
 
 /* Neon: a brighter, tighter outline; no overlay. */
-html[data-material="neon"] {
+[data-material="neon"] {
   --edge:
     inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 55%, transparent),
     0 0 16px -8px var(--c-accent);
 }
 
 /* Paper: no relief at all, a hairline is enough. */
-html[data-material="paper"] {
+[data-material="paper"] {
   --edge: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 8%, transparent);
 }
 
 /* Analog: a bevelled faceplate (light on top, dark underneath) with a brushed grain. */
-html[data-material="analog"] {
+[data-material="analog"] {
   --edge:
     inset 0 1px 0 color-mix(in srgb, var(--c-text) 24%, transparent),
     inset 0 -2px 0 color-mix(in srgb, var(--c-bg) 70%, transparent);
@@ -50,6 +50,6 @@ html[data-material="analog"] {
 }
 
 /* OLED: pure black stays black; one hairline separates the surfaces. */
-html[data-material="oled"] {
+[data-material="oled"] {
   --edge: inset 0 0 0 1px var(--c-border);
 }

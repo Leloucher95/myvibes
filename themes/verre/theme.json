@@ -3,33 +3,33 @@
   "name": "Verre (style Apple)",
   "version": 1,
   "tokens": {
-    "c-bg": "#0d0d12",
-    "c-surface": "#2c2c30",
-    "c-surface-2": "#3a3a40",
-    "c-border": "#5a5a62",
-    "c-text": "#f5f5f7",
-    "c-text-dim": "#c7c7cc",
-    "c-accent": "#2997ff",
-    "c-accent-text": "#001933",
-    "c-focus": "#64d2ff",
-    "c-danger": "#ff6961",
-    "c-success": "#30d158",
-    "c-warning": "#ffd60a",
-    "surface-opacity": "0.38",
+    "c-bg": "#dfe5ee",
+    "c-surface": "#fbfcfe",
+    "c-surface-2": "#edf1f7",
+    "c-border": "#b9c3d2",
+    "c-text": "#161d29",
+    "c-text-dim": "#465066",
+    "c-accent": "#5aa2f2",
+    "c-accent-text": "#04203f",
+    "c-focus": "#1763c4",
+    "c-danger": "#c0262d",
+    "c-success": "#167a3c",
+    "c-warning": "#8a5a00",
+    "surface-opacity": "0.42",
     "glass": "1",
     "blur": "40px",
-    "radius-s": "10px",
-    "radius-m": "18px",
-    "radius-l": "28px",
+    "radius-s": "12px",
+    "radius-m": "20px",
+    "radius-l": "32px",
     "motion-speed": "1",
     "font-ui": "Segoe UI Variable Text, Segoe UI, sans-serif",
     "font-display": "Segoe UI Variable Display, Segoe UI, sans-serif",
-    "shadow": "0 12px 40px rgb(0 0 0 / 0.35)"
+    "shadow": "0 14px 40px rgb(40 60 100 / 0.18)"
   },
   "background": {
     "type": "generated",
     "src": "aurora",
-    "tint": "#5e5ce6"
+    "tint": "#9cc4ff"
   },
   "look": {
     "material": "glass-deep",
@@ -38,6 +38,7 @@
     "visualizer": "spectrum",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "ciels"
+    "scene": "ciels",
+    "universe": "liquid"
   }
 }

@@ -16,6 +16,11 @@
     removeFromPlaylist?: () => void;
   }
 
+  /** A card that stands for several tracks (an album, an artist, a genre): they are read when the menu opens. */
+  export interface GroupEntry {
+    load: () => Promise<Track[]>;
+  }
+
   /** The row of the queue under the pointer: rows carry `data-queue-index`. */
   export function queueEntry(target: HTMLElement): MenuEntry | null {
     const row = target.closest<HTMLElement>("[data-queue-index]");
@@ -32,7 +37,7 @@
   import EditTrack from "./EditTrack.svelte";
   import Modal from "./ui/Modal.svelte";
   import Button from "./ui/Button.svelte";
-  import { lib, libState, refreshPlaylists } from "./library.svelte";
+  import { lib, libState, refreshPlaylists, toItem } from "./library.svelte";
   import { nav } from "./nav.svelte";
   import { toast } from "./toast.svelte";
   import { addedMessage, nextSlot } from "./trackMenu";
@@ -41,45 +46,53 @@
     find,
     children,
     class: klass,
-  }: { find: (target: HTMLElement) => MenuEntry | null; children: Snippet; class?: string } = $props();
+  }: { find: (target: HTMLElement) => MenuEntry | GroupEntry | null; children: Snippet; class?: string } = $props();
 
-  let entry = $state.raw<MenuEntry | null>(null);
-  let track = $state<Track | null>(null);
-  // The dialogs open while the menu closes: they keep the track they are about.
-  let subject = $state<Track | null>(null);
+  let entry = $state.raw<MenuEntry | GroupEntry | null>(null);
+  // What the playlist and favourite items act on: the row's track, or every track of the card.
+  let tracks = $state<Track[]>([]);
+  // The dialogs open while the menu closes: they keep the tracks they are about.
+  let subject = $state<Track[]>([]);
   let editOpen = $state(false);
   let newOpen = $state(false);
   let newName = $state("");
 
   const manual = $derived(libState.playlists.filter((p) => !p.smart));
+  const isGroup = (e: MenuEntry | GroupEntry): e is GroupEntry => "load" in e;
 
   function onMenu(e: MouseEvent) {
     const found = e.target instanceof HTMLElement ? find(e.target) : null;
     if (!found) return e.preventDefault(); // not on a track: no menu at all
     entry = found;
-    track = found.track ?? null;
-    const id = found.item.trackId;
-    if (!found.track && id !== null) {
-      lib.track(id).then((t) => { if (entry === found) track = t; }).catch((err) => toast(String(err), "error"));
-    }
+    const known = isGroup(found) ? undefined : found.track;
+    tracks = known ? [known] : [];
+    if (known) return;
+    const id = isGroup(found) ? null : found.item.trackId;
+    const read = isGroup(found) ? found.load() : id !== null ? lib.track(id).then((t) => (t ? [t] : [])) : null;
+    read?.then((l) => { if (entry === found) tracks = l; }).catch((err) => toast(String(err), "error"));
   }
 
-  async function toggleFavorite(t: Track) {
+  async function toggleFavorite(list: Track[]) {
+    const from = entry;
+    const on = !list.every((t) => t.favorite);
+    const changed = list.filter((t) => t.favorite !== on);
     try {
-      await lib.setFavorite(t.id, !t.favorite);
-      t.favorite = !t.favorite;
-      if (!entry?.track) libState.version++; // read apart from the lists on screen: they reload
+      // shortcut: one call per track, fine for an album; a batch command if whole genres get slow.
+      await Promise.all(changed.map((t) => lib.setFavorite(t.id, on)));
+      for (const t of changed) t.favorite = on;
+      if (!from || isGroup(from) || !from.track) libState.version++; // read apart from the lists on screen: they reload
+      if (from && isGroup(from)) toast(`${changed.length} titre(s) ${on ? "ajouté(s) aux" : "retiré(s) des"} favoris.`, "success");
     } catch (err) {
       toast(String(err), "error");
     }
   }
 
-  async function addTo(pl: { id: number; name: string }, t: Track) {
+  async function addTo(pl: { id: number; name: string }, list: Track[]) {
     try {
-      const added = await lib.addToPlaylist(pl.id, [t.id]);
+      const added = await lib.addToPlaylist(pl.id, list.map((t) => t.id));
       await refreshPlaylists();
       if (added && nav.view === "playlists" && nav.playlistId === pl.id) libState.version++; // it is on screen
-      toast(addedMessage(pl.name, added), added ? "success" : "info");
+      toast(addedMessage(pl.name, added, list.length), added ? "success" : "info");
     } catch (err) {
       toast(String(err), "error");
     }
@@ -87,7 +100,7 @@
 
   async function createWith(e: SubmitEvent) {
     e.preventDefault();
-    if (!subject) return;
+    if (!subject.length) return;
     try {
       const name = newName.trim();
       const id = await lib.createPlaylist(name);
@@ -104,12 +117,13 @@
   <ContextMenu.Portal>
     <ContextMenu.Content class="menu">
       {#if entry}
-        {@const e = entry}
-        {@const t = track}
-        <ContextMenu.Item class="mi" onSelect={e.play}><Play size={14} /> Lire maintenant</ContextMenu.Item>
-        {#if e.queueIndex === undefined}
-          <ContextMenu.Item class="mi" onSelect={() => player({ type: "playNext", items: [e.item] })}><ListPlus size={14} /> Lire ensuite</ContextMenu.Item>
-          <ContextMenu.Item class="mi" onSelect={() => player({ type: "append", items: [e.item] })}><ListEnd size={14} /> Ajouter à la file d'attente</ContextMenu.Item>
+        {@const e = isGroup(entry) ? null : entry}
+        {@const list = tracks}
+        {@const items = e ? [e.item] : list.filter((t) => !t.missing).map(toItem)}
+        <ContextMenu.Item class="mi" disabled={!items.length} onSelect={e ? e.play : () => player({ type: "setQueue", items, start: 0, play: true })}><Play size={14} /> Lire maintenant</ContextMenu.Item>
+        {#if e?.queueIndex === undefined}
+          <ContextMenu.Item class="mi" disabled={!items.length} onSelect={() => player({ type: "playNext", items })}><ListPlus size={14} /> Lire ensuite</ContextMenu.Item>
+          <ContextMenu.Item class="mi" disabled={!items.length} onSelect={() => player({ type: "append", items })}><ListEnd size={14} /> Ajouter à la file d'attente</ContextMenu.Item>
         {:else}
           {@const from = e.queueIndex}
           {@const current = queue.index}
@@ -121,34 +135,41 @@
         {/if}
         <ContextMenu.Separator class="sep" />
         <ContextMenu.Sub>
-          <ContextMenu.SubTrigger class="mi" disabled={!t}><Plus size={14} /> Ajouter à une playlist <ChevronRight size={14} class="push" /></ContextMenu.SubTrigger>
+          <ContextMenu.SubTrigger class="mi" disabled={!list.length}><Plus size={14} /> Ajouter à une playlist <ChevronRight size={14} class="push" /></ContextMenu.SubTrigger>
           <!-- In its own portal: inside the parent menu, which scrolls, it was cut off at the parent's edge. -->
           <ContextMenu.Portal>
             <ContextMenu.SubContent class="menu">
-              <ContextMenu.Item class="mi" onSelect={() => { subject = t; newName = ""; newOpen = true; }}><Plus size={14} /> Nouvelle playlist…</ContextMenu.Item>
+              <ContextMenu.Item class="mi" onSelect={() => { subject = list; newName = ""; newOpen = true; }}><Plus size={14} /> Nouvelle playlist…</ContextMenu.Item>
               {#if manual.length}<ContextMenu.Separator class="sep" />{/if}
               {#each manual as pl (pl.id)}
-                <ContextMenu.Item class="mi" onSelect={() => t && addTo(pl, t)}><span class="ellipsis">{pl.name}</span></ContextMenu.Item>
+                <ContextMenu.Item class="mi" onSelect={() => addTo(pl, list)}><span class="ellipsis">{pl.name}</span></ContextMenu.Item>
               {/each}
             </ContextMenu.SubContent>
           </ContextMenu.Portal>
         </ContextMenu.Sub>
-        <ContextMenu.Item class="mi" disabled={!t} onSelect={() => t && toggleFavorite(t)}>
-          <Heart size={14} fill={t?.favorite ? "currentColor" : "none"} /> {t?.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+        {@const allFav = list.length > 0 && list.every((t) => t.favorite)}
+        <ContextMenu.Item class="mi" disabled={!list.length} onSelect={() => toggleFavorite(list)}>
+          <Heart size={14} fill={allFav ? "currentColor" : "none"} /> {allFav ? "Retirer des favoris" : "Ajouter aux favoris"}
         </ContextMenu.Item>
-        <ContextMenu.Separator class="sep" />
-        <ContextMenu.Item class="mi" disabled={!t} onSelect={() => { subject = t; editOpen = true; }}><Pencil size={14} /> Modifier les informations…</ContextMenu.Item>
-        {#if e.removeFromPlaylist}
-          <ContextMenu.Item class="mi danger" onSelect={e.removeFromPlaylist}><Trash2 size={14} /> Retirer de la playlist</ContextMenu.Item>
+        {#if e}
+          <ContextMenu.Separator class="sep" />
+          <ContextMenu.Item class="mi" disabled={!list.length} onSelect={() => { subject = list; editOpen = true; }}><Pencil size={14} /> Modifier les informations…</ContextMenu.Item>
+          {#if e.removeFromPlaylist}
+            <ContextMenu.Item class="mi danger" onSelect={e.removeFromPlaylist}><Trash2 size={14} /> Retirer de la playlist</ContextMenu.Item>
+          {/if}
         {/if}
       {/if}
     </ContextMenu.Content>
   </ContextMenu.Portal>
 </ContextMenu.Root>
 
-<EditTrack bind:open={editOpen} track={subject} />
+<EditTrack bind:open={editOpen} track={subject[0] ?? null} />
 
-<Modal bind:open={newOpen} title="Nouvelle playlist" description={subject ? `« ${subject.title} » y sera ajouté.` : undefined}>
+<Modal
+  bind:open={newOpen}
+  title="Nouvelle playlist"
+  description={subject.length === 1 ? `« ${subject[0].title} » y sera ajouté.` : subject.length ? `${subject.length} titres y seront ajoutés.` : undefined}
+>
   <form class="new" onsubmit={createWith}>
     <input type="text" placeholder="Nom de la playlist" bind:value={newName} required aria-label="Nom de la playlist" />
     <Button type="submit" variant="primary">Créer</Button>

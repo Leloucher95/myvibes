@@ -11,7 +11,8 @@
     PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry,
   } from "./appearance.svelte";
   import { toast } from "./toast.svelte";
-  import { describeLook } from "./universe";
+  import { describeLook, resolveLook, UNIVERSE_LABEL } from "./universe";
+  import ThemePreview from "./ThemePreview.svelte";
   import { followThemeLayout } from "./layout.svelte";
   import { resetLayout } from "./immersive.svelte";
   import { setViz } from "./viz/store.svelte";
@@ -40,7 +41,6 @@
   });
   const issues = $derived(editing ? contrastIssues(editing.tokens, base) : []);
 
-  const swatch = (t: ThemeEntry) => [t.tokens["c-bg"], t.tokens["c-surface"], t.tokens["c-accent"], t.tokens["c-text"]].map((c) => c ?? "transparent");
   const num = (v: string | undefined, d: number) => (v === undefined ? d : parseFloat(v));
 
   function startEdit(t: ThemeEntry | null, duplicate: boolean) {
@@ -148,16 +148,17 @@
   <ul class="themes" aria-label="Thèmes">
     <li>
       <button class="theme" class:on={look.activeId === ""} aria-pressed={look.activeId === ""} onclick={() => setTheme("")}>
-        <span class="sw"><i style:background="#0f0d17"></i><i style:background="#17141f"></i><i style:background="#8b6cff"></i><i style:background="#f1eef8"></i></span>
-        <span>Par défaut</span>
+        <ThemePreview theme={null} />
+        <span class="tname"><span class="ellipsis">Par défaut</span>{#if look.activeId === ""}<Check size={14} />{/if}</span>
+        <span class="tuni dim ellipsis">{UNIVERSE_LABEL.studio}</span>
       </button>
     </li>
     {#each look.themes as t (t.id)}
       <li>
         <button class="theme" class:on={look.activeId === t.id} aria-pressed={look.activeId === t.id} onclick={() => setTheme(t.id)}>
-          <span class="sw">{#each swatch(t) as c, i (i)}<i style:background={c}></i>{/each}</span>
-          <span class="ellipsis">{t.name}</span>
-          {#if look.activeId === t.id}<Check size={14} />{/if}
+          <ThemePreview theme={t} />
+          <span class="tname"><span class="ellipsis">{t.name}</span>{#if look.activeId === t.id}<Check size={14} />{/if}</span>
+          <span class="tuni dim ellipsis">{UNIVERSE_LABEL[resolveLook(t.look).universe]}</span>
         </button>
         <div class="tacts">
           <IconButton size="s" label="Dupliquer {t.name}" onclick={() => startEdit(t, true)}><Copy size={13} /></IconButton>
@@ -177,13 +178,17 @@
     <Button variant="ghost" onclick={followTheme}><RotateCcw size={14} /> Laisser le thème choisir la disposition et le visualiseur</Button>
   </div>
 
-  <div class="withhelp"><h3>Profil de performance</h3><Help id="perf.profile" /></div>
-  <div class="profiles" role="radiogroup" aria-label="Profil de performance">
-    <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === "auto"} onchange={() => setProfile("auto")} /> Automatique <span class="dim small">({look.detected || "détection"} → {PROFILES.find((p) => p.id === look.profile)?.label})</span></label>
+  <div class="withhelp"><h3>Profil de rendu</h3><Help id="perf.profile" /></div>
+  <!-- One choice among four: native radios (arrow keys move the choice), drawn as one segmented control. -->
+  <div class="profiles" id="perf-profile" role="radiogroup" aria-label="Profil de rendu">
+    <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === "auto"} onchange={() => setProfile("auto")} /> Automatique</label>
     {#each PROFILES as p (p.id)}
-      <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === p.id} onchange={() => setProfile(p.id)} /> {p.label} <span class="dim small">— {p.help}</span></label>
+      <label class="pf"><input type="radio" name="pf" checked={look.profileChoice === p.id} onchange={() => setProfile(p.id)} /> {p.label}</label>
     {/each}
   </div>
+  <p class="dim small" role="status">
+    {#if look.profileChoice === "auto"}Choisi d'après cet ordinateur ({look.detected || "détection"}) : {PROFILES.find((p) => p.id === look.profile)?.label}. {/if}{PROFILES.find((p) => p.id === look.profile)?.help}.
+  </p>
   {#if look.degrade > 0}
     <p class="small warn">Réductions actives : {DEGRADE_STEPS.slice(0, look.degrade).join(", ")}.
       <Button variant="ghost" onclick={resetDegrade}><RotateCcw size={13} /> Rétablir les effets</Button>
@@ -253,18 +258,24 @@
   .block { display: flex; flex-direction: column; gap: var(--space-2); }
   h2 { font-size: calc(var(--font-size-base) * 16 / 14); margin-bottom: var(--space-1); }
   h3 { font-size: var(--font-size-base); margin-top: var(--space-3); }
-  .themes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
-  .themes li { display: flex; flex-direction: column; gap: 2px; }
-  .theme { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-m); border: 1px solid var(--c-border); background: var(--surface-2); cursor: pointer; text-align: left; min-width: 0; }
-  .theme.on { border-color: var(--c-accent); }
-  .theme :global(svg) { color: var(--on-glass-accent); margin-left: auto; flex: none; }
-  .sw { display: flex; flex: none; border-radius: var(--radius-s); overflow: hidden; border: 1px solid var(--c-border); }
-  .sw i { width: 12px; height: 24px; }
+  .themes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--font-size-base) * 13), 1fr)); gap: var(--space-4) var(--space-3); }
+  .themes li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  /* The preview is the card: no frame of its own around it, a ring when it is the theme in use. */
+  .theme { display: flex; flex-direction: column; gap: var(--space-1); padding: 0; border: 0; background: none; cursor: pointer; text-align: left; min-width: 0; }
+  .theme :global(.thumb) { box-shadow: 0 0 0 1px var(--c-border); transition: box-shadow var(--dur-fast) ease-out; }
+  .theme:hover :global(.thumb) { box-shadow: 0 0 0 1px var(--on-glass-dim); }
+  .theme.on :global(.thumb) { box-shadow: 0 0 0 2px var(--c-accent); }
+  .tname { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); font-weight: 600; min-width: 0; }
+  .tname :global(svg) { color: var(--on-glass-accent); flex: none; }
+  .tuni { font-size: calc(var(--font-size-base) * 12 / 14); }
   .tacts { display: flex; gap: 2px; justify-content: flex-end; }
   .row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .end { justify-content: flex-end; }
-  .profiles { display: flex; flex-direction: column; gap: var(--space-1); }
-  .pf { display: flex; align-items: center; gap: var(--space-2); }
+  .profiles { display: flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-m); background: var(--surface-2); }
+  .pf { position: relative; display: grid; place-items: center; min-height: var(--hit); padding: 0 var(--space-4); border-radius: var(--radius-s); cursor: pointer; }
+  .pf input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .pf:has(input:checked) { background: var(--c-accent); color: var(--c-accent-text); font-weight: 600; }
+  .pf:has(input:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 2px; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); margin: 0; }
   .warn { color: var(--on-glass-warning); }
   .editor { display: flex; flex-direction: column; gap: var(--space-3); }

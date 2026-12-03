@@ -3,8 +3,9 @@
 /** Where a row of the queue goes to play right after the current one (see `Queue::move_item`). */
 export const nextSlot = (from: number, current: number) => (from < current ? current : current + 1);
 
-/** What the user reads after asking to add a track to a playlist. */
-export const addedMessage = (name: string, added: number) => (added > 0 ? `Ajouté à « ${name} ».` : `Déjà dans « ${name} ».`);
+/** What the user reads after asking to add `asked` tracks to a playlist, of which `added` were not in it yet. */
+export const addedMessage = (name: string, added: number, asked = 1) =>
+  added === 0 ? `Déjà dans « ${name} ».` : asked === 1 ? `Ajouté à « ${name} ».` : `${added} titre(s) ajouté(s) à « ${name} ».`;
 
 const TYPED = new Set(["", "text", "search", "url", "email", "password", "number", "tel"]);
 

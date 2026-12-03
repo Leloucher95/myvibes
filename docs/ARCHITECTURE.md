@@ -135,7 +135,8 @@ Changer de thème = remplacer des variables : instantané, sans rechargement.
   "tokens": { "c-bg": "#0b0614", "c-accent": "#ff2a6d", "blur": "12px" },
   "background": { "type": "video", "src": "bg.webm", "fallback": "bg.webp" },
   "look": { "material": "holo", "player": "floating", "mini": "holo", "visualizer": "holo",
-            "layout": "lecteur", "immersive": "three", "scene": "cyberpunk" }
+            "layout": "lecteur", "immersive": "three", "scene": "cyberpunk",
+            "universe": "cyberpunk" }
 }
 ```
 
@@ -148,6 +149,32 @@ dès que l'utilisateur choisit les siens, ils restent les siens (Réglages › A
 laisser de nouveau le thème choisir). La fenêtre du mini-lecteur recharge thème et typographie
 sur l'événement `appearance://changed`. Ajouter un choix = l'ajouter dans `LOOK`, dans
 `universe.ts` et écrire son style avec les tokens.
+
+**Composition par univers** (`look.universe`, posé en `data-universe`). Chacun des 13 thèmes a sa
+propre disposition des trois zones (playlist, pochette/titre/commandes, paroles) et son habillage
+de la coquille. Tout est dans `ui/src/lib/tokens/universes.css` : (1) les jetons de composition à
+leur valeur par défaut (« Cinematic Studio », le thème intégré) ; (2) les règles `.u-*` qui les
+lisent, partagées par `ImmersiveMode.svelte` et par les miniatures de Réglages › Apparence
+(`ThemePreview.svelte`) : une miniature **est** la composition, dessinée avec un `--u` plus petit,
+elle ne peut donc pas mentir ; (3) un bloc par univers. Le DOM du mode immersif est le même
+partout : la grille (`grid-template-areas`) décide de la place de chaque zone. Règles :
+
+- les longueurs d'un univers sont des multiples de `--u` (jamais de `px` ni de `vh` bruts) ;
+- la grille se déclare sur `.u-zones` (c'est là que vivent `--zl` / `--zr`, largeurs choisies par
+  l'utilisateur) ; un jeton qui dépend d'une valeur posée plus bas ne se déclare pas sur `:root` ;
+- une zone sans panneau se teinte en `--surface-quiet` (opacité calculée pour AA,
+  `--glass-floor-quiet`) : le texte n'est jamais posé à nu sur l'image ; `--frost: 0` la retire de
+  la copie floutée ;
+- ce qui « tourne » (bobines, disque de Rétro) suit `--p`, la position rapportée par Rust : aucun
+  mouvement autonome (règle 1) ;
+- sous 780 px de large, le mode immersif montre une zone à la fois (onglets), quel que soit l'univers ;
+- `--cover-tint` (`coverTint.ts`) est la teinte de la pochette en cours ; `--accent-live` la mêle à
+  l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
+  absente, grise ou illisible.
+
+Profils de rendu : `perf-eco` coupe vidéos, animations, flou et transitions ; `perf-equilibre`
+plafonne les animations et réduit flou et transitions (`--fx-blur`, `--fx-motion`) ; `perf-immersif`
+laisse tout.
 
 **Verre sans `backdrop-filter` sur les grandes surfaces.** Un `backdrop-filter` par panneau
 oblige le GPU à refaire un flou sur une grande zone pour chacun d'eux. À la place :
@@ -193,6 +220,9 @@ Menu d'un morceau : `TrackMenu.svelte` (bits-ui `ContextMenu`), le même dans to
 Chaque liste lui dit seulement quelle ligne est sous le pointeur (`find`) ; les dialogues qu'il
 ouvre gardent leur propre morceau, car le menu se referme avant eux. Le sous-menu des playlists a
 son propre portail : rendu dans le menu parent, qui défile, il était rogné au bord de celui-ci.
+Les cartes d'album, d'artiste et de genre de la bibliothèque ont le même menu (`GroupEntry`) : il
+agit alors sur tous leurs morceaux, lus à l'ouverture. Le cœur de la barre de lecture relit le
+favori dans la bibliothèque à chaque changement (`libState.favorites`).
 Le menu contextuel de la WebView est neutralisé partout sauf dans les champs de saisie
 (`trackMenu.ts` › `quietNativeMenu`, appelé une fois par fenêtre dans `main.ts`).
 

@@ -207,11 +207,11 @@
 <style>
   .view { display: flex; flex-direction: column; min-height: 0; flex: 1; }
   .pad { padding: 0 var(--space-4); }
-  .empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+  .empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; min-height: 0; overflow: auto; }
   .empty p, footer p { margin: 0; }
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--on-glass-danger); }
-  ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) 40%; overflow: hidden auto; flex: 1; } /* the enlarged current line must not bring a horizontal scrollbar */
+  ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) var(--lyrics-tail, min(40%, 16em)); overflow: hidden auto; flex: 1; } /* the enlarged current line must not bring a horizontal scrollbar */
   ol button {
     display: block;
     width: 100%;
@@ -221,22 +221,24 @@
     padding: var(--space-2);
     border-radius: var(--radius-s);
     font: inherit;
-    font-family: var(--font-lyrics, var(--font-ui));
-    font-size: var(--lyrics-size);
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--c-text-dim);
+    text-align: var(--lyrics-align, left);
+    font-family: var(--font-lyrics, var(--lyrics-font, var(--font-ui)));
+    font-size: calc(var(--lyrics-size) * var(--lyrics-scale, 1));
+    font-weight: var(--lyrics-weight, 600);
+    line-height: var(--lyrics-lh, 1.35);
+    color: var(--on-glass-dim);
     cursor: pointer;
     transition: color var(--dur-med) ease-out, transform var(--dur-med) ease-out;
-    transform-origin: left center;
+    transform-origin: var(--lyrics-origin, left center);
   }
   .size-s { --lyrics-size: 15px; }
   .size-m { --lyrics-size: 18px; }
   .size-l { --lyrics-size: 24px; }
   ol button:hover { background: var(--surface-2); }
-  ol button.past { opacity: 0.6; }
-  ol button.on { color: var(--c-text); transform: scale(1.04); }
-  .plain { font-family: var(--font-lyrics, var(--font-ui)); white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: var(--lyrics-size); }
+  ol button.past { font-weight: 400; } /* no opacity: the dim colour is already at the AA limit */
+  /* The line that is sung: a universe may frame it (tokens/universes.css). */
+  ol button.on { color: var(--lyrics-on-ink, var(--c-text)); background: var(--lyrics-on-bg, none); box-shadow: var(--lyrics-on-shadow, none); transform: scale(var(--lyrics-on-scale, 1.04)); opacity: 1; }
+  .plain { font-family: var(--font-lyrics, var(--lyrics-font, var(--font-ui))); text-align: var(--lyrics-align, left); white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: calc(var(--lyrics-size) * var(--lyrics-scale, 1)); }
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
   .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }

@@ -22,7 +22,8 @@ function rect(el: HTMLElement): FrostRect {
 
 function measure() {
   queued = false;
-  frost.path = frostPath([...panels].filter(([, on]) => on).map(([el]) => rect(el)));
+  // `--frost: 0` on a panel: its composition gives it no glass (tokens/universes.css).
+  frost.path = frostPath([...panels].filter(([el, on]) => on && getComputedStyle(el).getPropertyValue("--frost").trim() !== "0").map(([el]) => rect(el)));
 }
 
 /** Measures again on the next frame (a panel moved, appeared, changed shape). */

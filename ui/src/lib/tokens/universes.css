@@ -1,0 +1,1086 @@
+/* Universes: the composition of the three zones (playlist, now playing, lyrics) and of the shell.
+   A theme names one (`look.universe`, whitelisted in Rust) and gets the tokens below; it brings no
+   CSS of its own. Three parts:
+     1. the tokens every composition is written with, at their default (« Cinematic Studio »);
+     2. the rules that read them (`.u-*`), shared by the immersive mode and by the previews in the
+        settings, so that a preview is the composition itself, drawn with a smaller `--u`;
+     3. one block per universe.
+   Lengths are multiples of `--u` (one pixel in the app). Text never lies on the bare picture:
+   a zone without a panel is tinted with `--surface-quiet`, whose opacity AA decides. */
+
+/* ------------------------------------------------------------------ 1. tokens, default composition */
+:root, .thumb {
+  --imm-gap: calc(var(--u) * 12);
+  --imm-pad: calc(var(--u) * 12);
+  --imm-veil: 35%;
+  /* A light of its own behind everything (Background.svelte); none by default. */
+  --bg-wash: radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, var(--accent-live) 13%, transparent), transparent 72%),
+    radial-gradient(60% 50% at 0% 100%, color-mix(in srgb, var(--c-focus) 7%, transparent), transparent 70%);
+
+  /* A panel. */
+  --zone-bg: var(--surface);
+  --zone-overlay: var(--panel-overlay);
+  --zone-border: 1px solid var(--c-border);
+  --zone-radius: var(--radius-l);
+  --zone-shadow: var(--shadow), var(--edge);
+  /* Playlist: discreet, no panel. */
+  --list-bg: var(--surface-quiet);
+  --list-overlay: none;
+  --list-border: 1px solid transparent;
+  --list-radius: var(--zone-radius);
+  --list-shadow: none;
+  --list-frost: 0;
+  --list-margin: 0px;
+  --list-split: end; /* the edge of the playlist its splitter is on */
+  --list-split-display: block;
+  /* Lyrics. */
+  --lyrics-bg: var(--zone-bg);
+  --lyrics-overlay: var(--zone-overlay);
+  --lyrics-border: var(--zone-border);
+  --lyrics-radius: var(--zone-radius);
+  --lyrics-shadow: var(--zone-shadow);
+  --lyrics-frost: 1;
+  --lyrics-margin: 0px;
+  --lyrics-split: start;
+  --lyrics-split-display: block;
+  --lyrics-head: block;
+  --lyrics-scale: 0.86;
+  /* Cover and title. */
+  --stage-bg: transparent;
+  --stage-overlay: none;
+  --stage-border: 0 solid transparent;
+  --stage-radius: var(--zone-radius);
+  --stage-shadow: none;
+  --stage-frost: 0;
+  --stage-flow: column;
+  --stage-align: center;
+  --stage-justify: center;
+  --stage-text: center;
+  --stage-gap: calc(var(--u) * 22);
+  --stage-pad: calc(var(--u) * 24);
+  --cover-size: min(66cqw, 100cqh - 13em, calc(var(--u) * 460));
+  --cover-radius: var(--radius-m);
+  --cover-shadow: 0 calc(var(--u) * 28) calc(var(--u) * 70) calc(var(--u) * -26) color-mix(in srgb, var(--accent-live) 70%, transparent), var(--shadow);
+  --cover-mat: 0px;
+  --cover-mat-bg: transparent;
+  --meta-bg: var(--surface-quiet);
+  --meta-pad: calc(var(--u) * 8) calc(var(--u) * 16);
+  --meta-radius: var(--radius-m);
+  --title-size: clamp(calc(var(--u) * 22), 4.6cqw, calc(var(--u) * 40));
+  --title-weight: 600;
+  --title-case: none;
+  --title-track: -0.01em;
+  --title-lh: 1.15;
+  --title-lines: 1;
+  /* A plate behind several zones at once; none by default. */
+  --plate-display: none;
+  --plate-col: stage-start / stage-end;
+  --plate-row: stage-start / deck-end;
+  --plate-margin: 0px;
+  --plate-bg: var(--zone-bg);
+  --plate-overlay: var(--zone-overlay);
+  --plate-border: var(--zone-border);
+  --plate-radius: var(--zone-radius);
+  --plate-shadow: var(--zone-shadow);
+  /* Transport and progress: a low bar. */
+  --deck-bg: var(--zone-bg);
+  --deck-overlay: var(--zone-overlay);
+  --deck-border: var(--zone-border);
+  --deck-radius: var(--zone-radius);
+  --deck-shadow: var(--zone-shadow);
+  --deck-frost: 1;
+  --deck-flow: row;
+  --deck-gap: calc(var(--u) * 20);
+  --deck-pad: calc(var(--u) * 10) calc(var(--viz-w) + var(--u) * 40) calc(var(--u) * 10) calc(var(--u) * 20); /* room for the visualizer */
+  --deck-justify: stretch;
+  --deck-max: none;
+  --deck-margin: 0px;
+  --seek-max: none;
+  --seek-fill: var(--accent-live);
+  --reels: none;
+  /* The visualizer, laid over the cell it is given. */
+  --viz-area: deck;
+  --viz-justify: end;
+  --viz-align: center;
+  --viz-w: min(calc(var(--u) * 220), 24%);
+  --viz-h: calc(var(--u) * 52);
+  --viz-margin: 0 calc(var(--u) * 20);
+  --viz-bg: transparent;
+  --viz-border: 0 solid transparent;
+  --viz-radius: var(--radius-s);
+  --viz-z: 4;
+  /* A row of the playlist. */
+  --queue-cols: minmax(0, 1fr);
+  --queue-rows: none;
+  --queue-flow: row;
+  --queue-auto-cols: auto;
+  --queue-gap: 0px;
+  --row-prefix: none;
+  --row-prefix-current: var(--row-prefix);
+  --row-bg: transparent;
+  --row-hover-bg: var(--surface-2);
+  --row-radius: var(--radius-s);
+  --row-border: 0;
+  --row-pad: calc(var(--u) * 8);
+  --row-current-bg: transparent;
+  --row-current-shadow: none;
+  /* The line of the lyrics that is sung. */
+  --lyrics-align: left;
+  --lyrics-lh: 1.35;
+  --lyrics-weight: 600;
+  --lyrics-on-bg: transparent;
+  --lyrics-on-shadow: none;
+  --lyrics-on-scale: 1.04;
+  --lyrics-origin: left center;
+
+  /* The shell: side bar, main panel, side panels. */
+  --shell-gap: 0px;
+  --content-bg: var(--surface);
+  --content-radius: var(--radius-l) var(--radius-l) 0 0;
+  --content-border: 0 solid transparent;
+  --content-shadow: var(--edge);
+  --side-radius: var(--radius-l) 0 0 0;
+  --nav-radius: var(--radius-s);
+  --nav-case: none;
+  --nav-current-shadow: var(--edge);
+}
+.u-zones {
+  --imm-areas: "list stage lyrics" "deck deck deck";
+  --imm-cols: var(--zl) minmax(0, 1fr) var(--zr);
+  --imm-rows: minmax(0, 1fr) auto;
+}
+
+/* ------------------------------------------------------------------ 2. the composition */
+/* The grid of the zones is declared on the grid itself: `--zl` and `--zr`, the widths the user gave
+   the playlist and the lyrics (0 px while hidden), are set there. */
+.u-zones {
+  display: grid;
+  grid-template-areas: var(--imm-areas);
+  grid-template-columns: var(--imm-cols);
+  grid-template-rows: var(--imm-rows);
+  /* Tab goes through the zones as they are laid out, whichever side a composition puts them on. */
+  reading-flow: grid-rows;
+  /* The gap is a margin of the zones: a hidden zone leaves none behind. */
+  margin: calc(var(--imm-gap) / -2);
+  min-height: 0;
+  min-width: 0;
+}
+.u-zones > *, .u-center > * { margin: calc(var(--imm-gap) / 2); min-width: 0; min-height: 0; }
+.u-center { display: contents; reading-flow: grid-rows; }
+
+.u-list, .u-lyrics, .u-stage, .u-deck, .u-plate { position: relative; z-index: 1; background-clip: padding-box; }
+.u-plate { z-index: 0; }
+.u-list {
+  grid-area: list;
+  background-color: var(--list-bg);
+  background-image: var(--list-overlay);
+  border: var(--list-border);
+  border-radius: var(--list-radius);
+  box-shadow: var(--list-shadow);
+  --frost: var(--list-frost);
+  font-family: var(--list-font, inherit);
+}
+.u-zones > .u-list { margin: calc(var(--imm-gap) / 2 + var(--list-margin)) calc(var(--imm-gap) / 2); }
+.u-lyrics {
+  grid-area: lyrics;
+  background-color: var(--lyrics-bg);
+  background-image: var(--lyrics-overlay);
+  border: var(--lyrics-border);
+  border-radius: var(--lyrics-radius);
+  box-shadow: var(--lyrics-shadow);
+  --frost: var(--lyrics-frost);
+}
+.u-zones > .u-lyrics { margin: calc(var(--imm-gap) / 2 + var(--lyrics-margin)) calc(var(--imm-gap) / 2); }
+.u-plate {
+  display: var(--plate-display);
+  grid-column: var(--plate-col);
+  grid-row: var(--plate-row);
+  background-color: var(--plate-bg);
+  background-image: var(--plate-overlay);
+  border: var(--plate-border);
+  border-radius: var(--plate-radius);
+  box-shadow: var(--plate-shadow);
+  pointer-events: none;
+}
+.u-center > .u-plate { margin: calc(var(--imm-gap) / 2) calc(var(--imm-gap) / 2 + var(--plate-margin)); }
+.u-stage {
+  grid-area: stage;
+  z-index: 3;
+  container-type: size;
+  display: flex;
+  flex-direction: var(--stage-flow);
+  align-items: var(--stage-align);
+  justify-content: var(--stage-justify);
+  gap: var(--stage-gap);
+  padding: var(--stage-pad);
+  text-align: var(--stage-text);
+  background-color: var(--stage-bg);
+  background-image: var(--stage-overlay);
+  border: var(--stage-border);
+  border-radius: var(--stage-radius);
+  box-shadow: var(--stage-shadow);
+  --frost: var(--stage-frost);
+}
+.u-cover {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: var(--cover-size);
+  aspect-ratio: 1;
+  padding: var(--cover-mat);
+  background: var(--cover-mat-bg);
+  border-radius: var(--cover-radius);
+  box-shadow: var(--cover-shadow);
+}
+.u-meta { min-width: 0; max-width: 100%; background: var(--meta-bg); padding: var(--meta-pad); border-radius: var(--meta-radius); }
+.u-title {
+  font-family: var(--title-font, var(--font-display));
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  text-transform: var(--title-case);
+  letter-spacing: var(--title-track);
+  line-height: var(--title-lh);
+  /* One line cut with « … », or a few lines when a composition has the room. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.u-deck {
+  grid-area: deck;
+  z-index: 3;
+  display: flex;
+  flex-direction: var(--deck-flow);
+  align-items: center;
+  justify-content: var(--deck-place, center);
+  justify-self: var(--deck-justify);
+  width: 100%;
+  max-width: var(--deck-max);
+  gap: var(--deck-gap);
+  padding: var(--deck-pad);
+  background-color: var(--deck-bg);
+  background-image: var(--deck-overlay);
+  border: var(--deck-border);
+  border-radius: var(--deck-radius);
+  box-shadow: var(--deck-shadow);
+  --frost: var(--deck-frost);
+  --slider-fill: var(--seek-fill);
+}
+.u-center > .u-deck { margin: calc(var(--imm-gap) / 2 + var(--deck-margin)) calc(var(--imm-gap) / 2) calc(var(--imm-gap) / 2); }
+.u-viz {
+  grid-area: var(--viz-area);
+  z-index: var(--viz-z);
+  justify-self: var(--viz-justify);
+  align-self: var(--viz-align);
+  width: var(--viz-w);
+  height: var(--viz-h);
+  background: var(--viz-bg);
+  border: var(--viz-border);
+  border-radius: var(--viz-radius);
+  overflow: hidden;
+}
+.u-center > .u-viz { margin: calc(var(--imm-gap) / 2 + var(--viz-margin)); }
+/* Two reels that show how far the track is: the left one empties as the right one fills. The
+   position comes from the player (`--p`, 0 to 1): nothing turns on its own. */
+.u-reel {
+  display: var(--reels);
+  flex: none;
+  width: calc(var(--u) * 46);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--c-bg) 0 18%, transparent 19%),
+    conic-gradient(from calc(var(--p, 0) * 3600deg), var(--c-text-dim) 0 4%, transparent 4% 33%, var(--c-text-dim) 33% 37%, transparent 37% 66%, var(--c-text-dim) 66% 70%, transparent 70%),
+    radial-gradient(closest-side, var(--c-surface-2) 0 calc(34% + var(--tape) * 62%), transparent calc(35% + var(--tape) * 62%));
+  box-shadow: inset 0 0 0 1px var(--c-border);
+  --tape: calc(1 - var(--p, 0));
+}
+.u-reel + * ~ .u-reel { --tape: var(--p, 0); }
+
+/* ------------------------------------------------------------------ 3. the universes */
+
+/* AMOLED — Black Dimension. Pure black, no card: space and hairlines separate, light only around
+   the cover and on the progress line. */
+[data-universe="amoled"] {
+  --imm-gap: 0px;
+  --imm-pad: 0px;
+  --bg-wash: none;
+  --zone-bg: var(--surface-quiet);
+  --zone-overlay: none;
+  --zone-border: 0 solid transparent;
+  --zone-radius: 0px;
+  --zone-shadow: none;
+  --list-shadow: inset 1px 0 0 var(--c-border);
+  --list-split: start;
+  --lyrics-shadow: inset 1px 0 0 var(--c-border), inset 0 1px 0 var(--c-border);
+  --lyrics-frost: 0;
+  --lyrics-scale: 0.9;
+  --stage-align: flex-start;
+  --stage-text: left;
+  --stage-pad: calc(var(--u) * 40) 8cqw;
+  --stage-gap: calc(var(--u) * 36);
+  --cover-size: min(48cqw, 100cqh - 17em, calc(var(--u) * 420));
+  --cover-radius: 0px;
+  --cover-shadow: 0 0 0 1px var(--accent-live), 0 0 calc(var(--u) * 56) calc(var(--u) * -12) var(--accent-live);
+  --meta-pad: 0px;
+  --meta-radius: 0px;
+  --title-size: clamp(calc(var(--u) * 28), 6.4cqw, calc(var(--u) * 68));
+  --title-weight: 300;
+  --title-track: -0.03em;
+  --title-lh: 1.05;
+  --title-lines: 2;
+  --deck-shadow: inset 0 1px 0 var(--c-border);
+  --deck-frost: 0;
+  --deck-pad: calc(var(--u) * 14) calc(var(--u) * 24);
+  --seek-max: none;
+  --viz-area: stage;
+  --viz-justify: stretch;
+  --viz-align: end;
+  --viz-w: auto;
+  --viz-h: calc(var(--u) * 64);
+  --viz-margin: 0px;
+  --row-radius: 0px;
+  --row-border: 0;
+  --row-prefix: counter(q, decimal-leading-zero);
+  --row-current-shadow: inset 0 -1px 0 var(--accent-live);
+  --shell-gap: 0px;
+  --content-bg: var(--surface-quiet);
+  --content-radius: 0px;
+  --content-shadow: inset 1px 0 0 var(--c-border), inset 0 1px 0 var(--c-border);
+  --side-radius: 0px;
+  --nav-radius: 0px;
+  --nav-current-shadow: inset 0 -1px 0 var(--c-accent);
+}
+[data-universe="amoled"] .u-zones {
+  --imm-areas: "stage list" "stage lyrics" "deck deck";
+  --imm-cols: minmax(0, 1fr) max(var(--zl), var(--zr));
+  --imm-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+[data-universe="amoled"] .u-zones[data-left="0"] { --imm-areas: "stage lyrics" "stage lyrics" "deck deck"; }
+[data-universe="amoled"] .u-zones[data-right="0"] { --imm-areas: "stage list" "stage list" "deck deck"; }
+
+/* Anime — Japanese Dream. The cover is a volume with its spine, the playlist its chapters, the
+   line that is sung a drawn frame. */
+[data-universe="anime"] {
+  --bg-wash: radial-gradient(60% 50% at 82% 8%, color-mix(in srgb, var(--accent-live) 16%, transparent), transparent 70%);
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --lyrics-scale: 1;
+  --stage-flow: row;
+  --stage-gap: 0px;
+  --stage-text: left;
+  --stage-pad: calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 8);
+  --cover-size: min(100cqw - 6.5em, 100cqh - 2.5em, calc(var(--u) * 620));
+  --cover-radius: calc(var(--u) * 3) 0 0 calc(var(--u) * 3);
+  --cover-mat: calc(var(--u) * 7);
+  --cover-mat-bg: var(--c-text);
+  --cover-shadow: calc(var(--u) * 14) calc(var(--u) * 20) calc(var(--u) * 40) calc(var(--u) * -18) rgb(0 0 0 / 0.7);
+  --meta-bg: var(--c-accent);
+  --meta-pad: calc(var(--u) * 16) calc(var(--u) * 10);
+  --meta-radius: 0 calc(var(--u) * 3) calc(var(--u) * 3) 0;
+  --title-size: clamp(calc(var(--u) * 18), 3.4cqh, calc(var(--u) * 30));
+  --title-weight: 800;
+  --title-track: 0.02em;
+  --deck-bg: transparent;
+  --deck-overlay: none;
+  --deck-border: 0 solid transparent;
+  --deck-shadow: none;
+  --deck-frost: 0;
+  --deck-flow: column;
+  --deck-gap: calc(var(--u) * 6);
+  --deck-pad: 0 calc(var(--u) * 20) calc(var(--u) * 10);
+  --seek-max: calc(var(--u) * 620);
+  --viz-area: stage;
+  --viz-justify: stretch;
+  --viz-align: stretch;
+  --viz-w: auto;
+  --viz-h: auto;
+  --viz-margin: 0px;
+  --viz-z: 2;
+  --row-prefix: counter(q, decimal-leading-zero);
+  --row-radius: 0px;
+  --row-border: 0 0 1px;
+  --row-pad: calc(var(--u) * 10) calc(var(--u) * 8);
+  --row-current-bg: var(--surface-2);
+  --lyrics-on-bg: var(--c-text);
+  --lyrics-on-ink: var(--c-bg);
+  --lyrics-on-shadow: 0 0 0 2px var(--c-bg), calc(var(--u) * 5) calc(var(--u) * 5) 0 0 var(--c-accent);
+  --lyrics-on-scale: 1;
+  --shell-gap: calc(var(--u) * 10);
+  --content-radius: var(--radius-l);
+  --side-radius: var(--radius-l);
+  --nav-radius: var(--radius-pill);
+}
+[data-universe="anime"] .u-zones {
+  --imm-areas: "list stage lyrics" "list deck lyrics";
+}
+/* The spine: title and artist run down it, as on a volume on a shelf. */
+[data-universe="anime"] .u-meta {
+  writing-mode: vertical-rl;
+  align-self: center;
+  height: var(--cover-size);
+  flex: none;
+  color: var(--c-accent-text);
+  --on-glass-dim: var(--c-accent-text);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+  box-shadow: var(--cover-shadow);
+}
+[data-universe="anime"] .u-meta .dim { color: inherit; }
+[data-universe="anime"] .u-meta > * { max-height: 100%; }
+[data-universe="anime"] .u-row::before { font-family: var(--font-display); font-size: 1.5em; font-weight: 800; color: var(--on-glass-accent); min-width: 1.6em; }
+
+/* Cyberpunk — Neon Metropolis. Neon in three places only: the screen that holds the cover, the
+   selected line of the terminal, the edge of the control board. */
+[data-universe="cyberpunk"] {
+  --edge: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 9%, transparent);
+  --panel-overlay: none;
+  --imm-gap: calc(var(--u) * 8);
+  --bg-wash: linear-gradient(to top, color-mix(in srgb, var(--c-accent) 10%, transparent), transparent 45%);
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --list-split: start;
+  --list-font: Consolas, "Cascadia Mono", monospace;
+  --lyrics-split: end;
+  --lyrics-scale: 0.92;
+  --stage-pad: calc(var(--u) * 36) calc(var(--u) * 24) calc(var(--u) * 20);
+  --cover-size: min(62cqw, 100cqh - 14em, calc(var(--u) * 440));
+  --cover-radius: 0px;
+  --cover-shadow: calc(var(--u) * -4) 0 0 0 var(--c-focus), calc(var(--u) * 4) 0 0 0 var(--c-accent), 0 calc(var(--u) * 30) calc(var(--u) * 70) calc(var(--u) * -30) var(--accent-live);
+  --title-case: uppercase;
+  --title-weight: 700;
+  --title-track: 0.06em;
+  --title-size: clamp(calc(var(--u) * 20), 3.6cqw, calc(var(--u) * 34));
+  --deck-radius: 0px;
+  --deck-shadow: inset 0 2px 0 var(--c-focus), 0 calc(var(--u) * -18) calc(var(--u) * 40) calc(var(--u) * -30) var(--c-focus);
+  --deck-border: 0 solid transparent;
+  --deck-margin: 0px;
+  --viz-w: min(calc(var(--u) * 260), 24%);
+  --viz-border: 1px solid var(--c-border);
+  --viz-radius: 0px;
+  --row-prefix: counter(q, decimal-leading-zero);
+  --row-prefix-current: ">";
+  --row-radius: 0px;
+  --row-current-bg: color-mix(in srgb, var(--c-accent) 20%, transparent);
+  --row-current-ink: var(--c-text);
+  --row-current-shadow: inset 0 0 0 1px var(--c-accent);
+  --content-shadow: inset 0 2px 0 color-mix(in srgb, var(--c-focus) 70%, transparent);
+  --nav-font: Consolas, "Cascadia Mono", monospace;
+  --nav-case: uppercase;
+  --nav-track: 0.04em;
+  --nav-current-shadow: inset 0 0 0 1px var(--c-accent);
+}
+[data-universe="cyberpunk"] .u-zones {
+  --imm-areas: "lyrics stage list" "deck deck deck";
+  --imm-cols: var(--zr) minmax(0, 1fr) var(--zl);
+}
+/* Scan lines over the picture, and the four corners of a viewfinder around it. */
+[data-universe="cyberpunk"] .u-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px calc(var(--u) * 4));
+  pointer-events: none;
+}
+[data-universe="cyberpunk"] .u-cover::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -14);
+  border: 1px solid var(--c-focus);
+  --corner: calc(var(--u) * 22);
+  mask:
+    linear-gradient(#000 0 0) top left / var(--corner) var(--corner) no-repeat,
+    linear-gradient(#000 0 0) top right / var(--corner) var(--corner) no-repeat,
+    linear-gradient(#000 0 0) bottom left / var(--corner) var(--corner) no-repeat,
+    linear-gradient(#000 0 0) bottom right / var(--corner) var(--corner) no-repeat;
+  pointer-events: none;
+}
+
+/* Futuriste — Orbital Interface. A cockpit: the projection above, three instruments under it, every
+   module on the same grid, none over another. */
+[data-universe="orbital"] {
+  --edge: inset 0 1px 0 color-mix(in srgb, var(--c-text) 18%, transparent);
+  --panel-overlay: none;
+  --imm-gap: calc(var(--u) * 12);
+  --bg-wash: radial-gradient(90% 60% at 50% 110%, color-mix(in srgb, var(--accent-live) 14%, transparent), transparent 70%);
+  --zone-border: 1px solid color-mix(in srgb, var(--c-text) 20%, transparent);
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --lyrics-scale: 0.8;
+  --stage-bg: var(--surface);
+  --stage-border: var(--zone-border);
+  --stage-shadow: var(--zone-shadow);
+  --stage-frost: 1;
+  --stage-flow: row;
+  --stage-justify: flex-start;
+  --stage-text: left;
+  --stage-gap: 8cqw;
+  --stage-pad: calc(var(--u) * 20) 10cqw;
+  --cover-size: min(100cqh - 6em, 30cqw, calc(var(--u) * 380));
+  --cover-radius: 50%;
+  --cover-shadow: 0 0 0 1px color-mix(in srgb, var(--c-text) 45%, transparent);
+  --meta-bg: transparent;
+  --meta-pad: 0px;
+  --title-size: clamp(calc(var(--u) * 22), 4cqw, calc(var(--u) * 46));
+  --title-weight: 300;
+  --title-case: uppercase;
+  --title-track: 0.14em;
+  --title-lines: 2;
+  --deck-flow: column;
+  --deck-gap: calc(var(--u) * 10);
+  --deck-pad: calc(var(--u) * 18) calc(var(--u) * 24);
+  --deck-place: flex-start;
+  --viz-justify: stretch;
+  --viz-w: auto;
+  --viz-h: auto;
+  --viz-align: stretch;
+  --viz-margin: calc(var(--u) * 118) calc(var(--u) * 24) calc(var(--u) * 20);
+  --row-prefix: counter(q, decimal-leading-zero);
+  --shell-gap: calc(var(--u) * 12);
+  --content-radius: var(--radius-l);
+  --content-border: 1px solid color-mix(in srgb, var(--c-text) 16%, transparent);
+  --side-radius: var(--radius-l);
+  --nav-case: uppercase;
+  --nav-track: 0.08em;
+}
+[data-universe="orbital"] .u-zones {
+  --imm-areas: "stage stage stage" "list deck lyrics";
+  --imm-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+[data-universe="orbital"] .u-zones[data-left="0"][data-right="0"] { --imm-rows: minmax(0, 1fr) auto; }
+/* Two orbits around the cover. */
+[data-universe="orbital"] .u-cover::before, [data-universe="orbital"] .u-cover::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+[data-universe="orbital"] .u-cover::before { inset: -8%; border: 1px solid color-mix(in srgb, var(--accent-live) 70%, transparent); }
+[data-universe="orbital"] .u-cover::after { inset: -17%; border: 1px dashed color-mix(in srgb, var(--c-text) 28%, transparent); }
+
+/* Gaming — Immersive Arena. A head-up display: the featured card on top, the inventory under it,
+   the energy gauge in the bottom strip. Matte metal; colour only on the card and on the gauge. */
+[data-universe="arena"] {
+  --edge: inset 0 1px 0 color-mix(in srgb, var(--c-text) 14%, transparent), inset 0 -1px 0 rgb(0 0 0 / 0.5);
+  --imm-gap: calc(var(--u) * 8);
+  --bg-wash: none;
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --list-split-display: none;
+  --lyrics-scale: 0.88;
+  --stage-bg: var(--surface-2);
+  --stage-overlay: linear-gradient(90deg, var(--c-accent), var(--c-focus) 35%, var(--c-danger) 70%, var(--c-warning));
+  --stage-border: var(--zone-border);
+  --stage-shadow: var(--zone-shadow);
+  --stage-frost: 1;
+  --stage-flow: row;
+  --stage-justify: flex-start;
+  --stage-text: left;
+  --stage-gap: calc(var(--u) * 24);
+  --stage-pad: calc(var(--u) * 18) calc(var(--u) * 320) calc(var(--u) * 16) calc(var(--u) * 16);
+  --cover-size: min(100cqh - calc(var(--u) * 34), 34cqw);
+  --cover-radius: var(--radius-m);
+  --cover-shadow: 0 0 0 2px var(--c-bg), 0 0 0 3px var(--accent-live);
+  --meta-bg: transparent;
+  --meta-pad: 0px;
+  --title-case: uppercase;
+  --title-weight: 700;
+  --title-track: 0.02em;
+  --title-size: clamp(calc(var(--u) * 22), 4.2cqw, calc(var(--u) * 44));
+  --title-lines: 2;
+  --deck-radius: var(--radius-m);
+  --deck-pad: calc(var(--u) * 10) calc(var(--u) * 20);
+  --viz-area: stage;
+  --viz-w: calc(var(--u) * 280);
+  --viz-h: auto;
+  --viz-align: stretch;
+  --viz-margin: calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 18);
+  --viz-bg: var(--c-bg);
+  --viz-border: 1px solid var(--c-border);
+  --queue-cols: repeat(auto-fill, minmax(calc(var(--u) * 176), 1fr));
+  --queue-gap: calc(var(--u) * 8);
+  --row-bg: var(--surface-2);
+  --row-border: 1px;
+  --row-prefix: counter(q, decimal-leading-zero);
+  --row-pad: calc(var(--u) * 10);
+  --row-current-bg: var(--surface-2);
+  --row-current-shadow: inset 0 0 0 2px var(--accent-live);
+  --nav-font: Bahnschrift, var(--font-ui);
+  --nav-case: uppercase;
+  --nav-track: 0.05em;
+}
+[data-universe="arena"] .u-zones {
+  --imm-areas: "stage lyrics" "list lyrics" "deck deck";
+  --imm-cols: minmax(0, 1fr) var(--zr);
+  --imm-rows: minmax(calc(var(--u) * 190), 1fr) minmax(0, 2.4fr) auto;
+}
+[data-universe="arena"] .u-stage { background-size: 100% 3px; background-repeat: no-repeat; }
+[data-universe="arena"] .u-zones[data-left="0"] { --imm-areas: "stage lyrics" "stage lyrics" "deck deck"; }
+/* The gauge reads as segments: the bars the player measures, seen through a comb. */
+[data-universe="arena"] .u-viz canvas { mask: repeating-linear-gradient(to top, #000 0 calc(var(--u) * 5), transparent calc(var(--u) * 5) calc(var(--u) * 7)); }
+
+/* Glassmorphism — Crystal Architecture. Three plates of frosted glass, the middle one in front of
+   the other two, and the transport in a capsule that floats over its lower edge. */
+[data-universe="crystal"] {
+  --imm-gap: calc(var(--u) * 4);
+  --imm-pad: calc(var(--u) * 20);
+  --bg-wash: none;
+  --zone-shadow: 0 calc(var(--u) * 18) calc(var(--u) * 50) calc(var(--u) * -20) rgb(0 0 0 / 0.45), var(--edge);
+  --zone-border: 1px solid color-mix(in srgb, #ffffff 22%, transparent);
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --list-margin: calc(var(--u) * 34);
+  --lyrics-margin: calc(var(--u) * 34);
+  --plate-display: block;
+  --plate-margin: calc(var(--u) * -26);
+  --plate-bg: var(--surface-2);
+  --plate-shadow: 0 calc(var(--u) * 30) calc(var(--u) * 80) calc(var(--u) * -24) rgb(0 0 0 / 0.55), var(--edge);
+  --stage-pad: calc(var(--u) * 28) calc(var(--u) * 28) calc(var(--u) * 96);
+  --meta-bg: transparent;
+  --cover-radius: var(--radius-l);
+  --cover-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 60) calc(var(--u) * -24) rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, #ffffff 30%, transparent);
+  --deck-radius: var(--radius-pill);
+  --deck-bg: var(--surface);
+  --deck-justify: center;
+  --deck-max: calc(var(--u) * 640);
+  --deck-pad: calc(var(--u) * 8) calc(var(--u) * 22) calc(var(--u) * 8) calc(var(--u) * 12);
+  --deck-margin: calc(var(--u) * -12);
+  --deck-gap: calc(var(--u) * 12);
+  --viz-area: stage;
+  --viz-justify: stretch;
+  --viz-align: end;
+  --viz-w: auto;
+  --viz-h: calc(var(--u) * 72);
+  --viz-margin: calc(var(--u) * 14);
+  --row-radius: var(--radius-m);
+  --row-current-bg: var(--surface-2);
+  --lyrics-scale: 0.95;
+  --shell-gap: calc(var(--u) * 10);
+  --content-radius: var(--radius-l);
+  --content-border: 1px solid color-mix(in srgb, #ffffff 18%, transparent);
+  --side-radius: var(--radius-l);
+  --nav-radius: var(--radius-m);
+}
+[data-universe="crystal"] .u-zones {
+  --imm-areas: "list stage lyrics" "list deck lyrics";
+}
+[data-universe="crystal"] .u-plate { z-index: 2; }
+[data-universe="crystal"] .u-zones > .u-list { padding-right: calc(var(--u) * 26); }
+[data-universe="crystal"] .u-zones > .u-lyrics { padding-left: calc(var(--u) * 26); }
+
+/* Live Wallpaper — Living Cinema. The picture first: no panel, the cover alone in the middle, the
+   lyrics as subtitles under it, the transport in a band along the bottom edge. */
+[data-universe="cinema"] {
+  --imm-veil: 10%;
+  --imm-pad: calc(var(--u) * 12) calc(var(--u) * 12) 0;
+  --bg-wash: none;
+  --zone-bg: var(--surface-quiet);
+  --zone-overlay: none;
+  --zone-border: 0 solid transparent;
+  --zone-shadow: none;
+  --lyrics-frost: 0;
+  --lyrics-split-display: none;
+  --lyrics-head: none;
+  --lyrics-tail: 3em;
+  --lyrics-scale: 1;
+  --lyrics-align: center;
+  --lyrics-origin: center;
+  --lyrics-on-scale: 1.08;
+  --stage-pad: calc(var(--u) * 16);
+  --cover-size: min(48cqw, 100cqh - 11em, calc(var(--u) * 340));
+  --cover-shadow: 0 calc(var(--u) * 30) calc(var(--u) * 80) calc(var(--u) * -20) rgb(0 0 0 / 0.65);
+  --title-size: clamp(calc(var(--u) * 20), 3.4cqw, calc(var(--u) * 32));
+  --deck-bg: color-mix(in srgb, var(--c-bg) calc(max(0.72, var(--glass-floor-quiet)) * 100%), transparent);
+  --deck-radius: 0px;
+  --deck-frost: 0;
+  --deck-margin: 0px;
+  --deck-pad: calc(var(--u) * 12) calc(var(--viz-w) + var(--u) * 48) calc(var(--u) * 12) calc(var(--u) * 28);
+  --viz-w: min(calc(var(--u) * 180), 22%);
+  --viz-h: calc(var(--u) * 40);
+  --row-current-bg: transparent;
+  --shell-gap: calc(var(--u) * 8);
+  --content-radius: var(--radius-l);
+  --side-radius: var(--radius-l);
+}
+[data-universe="cinema"] .u-zones {
+  --imm-areas: "list stage ." "list lyrics ." "deck deck deck";
+  --imm-cols: var(--zl) minmax(0, 1fr) var(--zl);
+  --imm-rows: minmax(0, 2.6fr) minmax(calc(var(--u) * 150), 1fr) auto;
+}
+[data-universe="cinema"] .u-center > .u-deck { margin: calc(var(--imm-gap) / 2) calc(var(--imm-gap) / 2 - 12 * var(--u)) 0; }
+[data-universe="cinema"] .u-zones[data-right="0"] { --imm-areas: "list stage ." "list stage ." "deck deck deck"; }
+[data-universe="cinema"] .u-zones[data-left="0"] { --imm-cols: 0px minmax(0, 1fr) 0px; }
+
+/* Minimaliste — Editorial Silence. A page: the title as a headline over a rule, the cover as its
+   figure, two columns of text under it. No shadow, no card. */
+[data-universe="editorial"] {
+  --imm-gap: 0px;
+  --imm-pad: calc(var(--u) * 8) calc(var(--u) * 56) calc(var(--u) * 20);
+  --bg-wash: none;
+  --zone-bg: var(--surface-quiet);
+  --zone-overlay: none;
+  --zone-border: 0 solid transparent;
+  --zone-radius: 0px;
+  --zone-shadow: none;
+  --list-shadow: inset -1px 0 0 var(--c-border);
+  --lyrics-frost: 0;
+  --lyrics-split-display: none;
+  --lyrics-scale: 1.05;
+  --lyrics-weight: 400;
+  --lyrics-lh: 1.55;
+  --lyrics-font: var(--font-display);
+  --lyrics-on-scale: 1;
+  --lyrics-on-shadow: inset 0 -1px 0 var(--c-text);
+  --stage-bg: var(--surface-quiet);
+  --stage-shadow: inset 0 -2px 0 var(--c-text);
+  --stage-radius: 0px;
+  --stage-flow: row-reverse;
+  --stage-align: flex-end;
+  --stage-justify: space-between;
+  --stage-text: left;
+  --stage-gap: calc(var(--u) * 40);
+  --stage-pad: calc(var(--u) * 20) 0 calc(var(--u) * 24);
+  --cover-size: min(100cqh - calc(var(--u) * 44), 26cqw);
+  --cover-radius: 0px;
+  --cover-shadow: none;
+  --meta-bg: transparent;
+  --meta-pad: 0px;
+  --title-size: clamp(calc(var(--u) * 30), 7.4cqw, calc(var(--u) * 92));
+  --title-weight: 400;
+  --title-track: -0.035em;
+  --title-lh: 0.98;
+  --title-lines: 2;
+  --deck-shadow: inset 0 1px 0 var(--c-border);
+  --deck-frost: 0;
+  --deck-pad: calc(var(--u) * 14) calc(var(--viz-w) + var(--u) * 32) calc(var(--u) * 6) 0;
+  --seek-fill: var(--c-text);
+  --viz-w: min(calc(var(--u) * 160), 20%);
+  --viz-h: calc(var(--u) * 36);
+  --viz-margin: 0px;
+  --row-prefix: counter(q);
+  --row-radius: 0px;
+  --row-border: 0 0 1px;
+  --row-pad: calc(var(--u) * 12) calc(var(--u) * 4);
+  --row-current-ink: var(--c-text);
+  --content-bg: var(--surface-quiet);
+  --content-radius: 0px;
+  --content-shadow: inset 1px 0 0 var(--c-border), inset 0 1px 0 var(--c-border);
+  --side-radius: 0px;
+  --nav-radius: 0px;
+  --nav-current-shadow: inset 0 -1px 0 var(--c-text);
+}
+[data-universe="editorial"] .u-zones {
+  --imm-areas: "stage stage" "list lyrics" "deck deck";
+  --imm-cols: var(--zl) minmax(0, 1fr);
+  --imm-rows: minmax(calc(var(--u) * 200), 1fr) minmax(0, 1.9fr) auto;
+}
+[data-universe="editorial"] .u-zones[data-left="0"][data-right="0"] { --imm-areas: "stage stage" "stage stage" "deck deck"; }
+[data-universe="editorial"] .u-zones[data-left="1"][data-right="0"] { --imm-cols: minmax(0, 1fr) 0px; --list-shadow: none; }
+[data-universe="editorial"] .u-row[aria-current] { font-weight: 700; }
+[data-universe="editorial"] .u-row::before { font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+
+/* Nature — Organic Flow. Soft shapes and a diffuse light: the cover in a mat on the left, the
+   lyrics breathing in the middle, the playlist on the right. */
+[data-universe="organic"] {
+  --imm-gap: calc(var(--u) * 16);
+  --imm-pad: calc(var(--u) * 16);
+  --bg-wash: radial-gradient(80% 70% at 12% -10%, color-mix(in srgb, var(--c-text) 12%, transparent), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--c-focus) 9%, transparent), transparent 70%);
+  --zone-radius: calc(var(--u) * 40);
+  --zone-border: 0 solid transparent;
+  --zone-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 60) calc(var(--u) * -30) rgb(0 0 0 / 0.5), var(--edge);
+  --list-split: start;
+  --lyrics-bg: var(--surface-quiet);
+  --lyrics-overlay: none;
+  --lyrics-shadow: none;
+  --lyrics-frost: 0;
+  --lyrics-split-display: none;
+  --lyrics-scale: 1.1;
+  --lyrics-lh: 1.75;
+  --lyrics-weight: 500;
+  --lyrics-on-scale: 1;
+  --plate-display: block;
+  --stage-pad: calc(var(--u) * 32) calc(var(--u) * 28) calc(var(--u) * 84);
+  --cover-size: min(74cqw, 100cqh - 16em, calc(var(--u) * 400));
+  --cover-radius: calc(var(--u) * 34);
+  --cover-mat: calc(var(--u) * 12);
+  --cover-mat-bg: color-mix(in srgb, var(--c-text) 14%, transparent);
+  --cover-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 50) calc(var(--u) * -24) rgb(0 0 0 / 0.5);
+  --meta-bg: transparent;
+  --deck-bg: transparent;
+  --deck-overlay: none;
+  --deck-border: 0 solid transparent;
+  --deck-shadow: none;
+  --deck-frost: 0;
+  --deck-flow: column;
+  --deck-gap: calc(var(--u) * 6);
+  --deck-pad: 0 calc(var(--u) * 28) calc(var(--u) * 22);
+  --viz-area: stage;
+  --viz-justify: stretch;
+  --viz-align: end;
+  --viz-w: auto;
+  --viz-h: calc(var(--u) * 64);
+  --viz-margin: calc(var(--u) * 14) calc(var(--u) * 24);
+  --row-radius: var(--radius-pill);
+  --row-pad: calc(var(--u) * 8) calc(var(--u) * 16);
+  --row-current-bg: var(--surface-bare);
+  --shell-gap: calc(var(--u) * 12);
+  --content-radius: var(--radius-l);
+  --side-radius: var(--radius-l);
+  --nav-radius: var(--radius-pill);
+}
+[data-universe="organic"] .u-zones {
+  --imm-areas: "stage lyrics list" "deck lyrics list";
+  --imm-cols: minmax(calc(var(--u) * 300), 0.9fr) minmax(0, 1fr) var(--zl);
+}
+[data-universe="organic"] .u-zones[data-right="0"] { --imm-areas: "stage stage list" "deck deck list"; }
+[data-universe="organic"] .u-zones > .u-lyrics { padding-inline: calc(var(--u) * 16); }
+
+/* Rétro — Analog Dreams. A hi-fi rack: the record out of its sleeve, a faceplate with two reels
+   that show the progress, the lyrics on the paper of the liner notes, the cassettes on a shelf. */
+[data-universe="analog"] {
+  --imm-gap: calc(var(--u) * 10);
+  --paper: var(--c-text);
+  --ink: var(--c-bg);
+  --ink-dim: color-mix(in srgb, var(--c-bg) 76%, var(--c-text));
+  /* A grain, in one small tile. */
+  --bg-wash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .75  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(90% 80% at 50% 20%, color-mix(in srgb, var(--c-accent) 10%, transparent), transparent 75%);
+  --zone-radius: var(--radius-m);
+  --list-bg: var(--c-bg);
+  --list-border: 1px solid var(--c-border);
+  --list-shadow: inset 0 calc(var(--u) * 10) calc(var(--u) * 18) calc(var(--u) * -10) rgb(0 0 0 / 0.7);
+  --list-split-display: none;
+  --lyrics-bg: var(--paper);
+  --lyrics-overlay: none;
+  --lyrics-border: 1px solid var(--ink-dim);
+  --lyrics-shadow: var(--shadow);
+  --lyrics-frost: 0;
+  --lyrics-scale: 0.95;
+  --lyrics-lh: 1.5;
+  --lyrics-on-scale: 1;
+  --stage-bg: var(--surface);
+  --stage-overlay: var(--panel-overlay);
+  --stage-border: var(--zone-border);
+  --stage-shadow: var(--zone-shadow);
+  --stage-frost: 1;
+  --stage-flow: row;
+  --stage-text: left;
+  --stage-gap: 18cqh;
+  --stage-pad: calc(var(--u) * 24) 6cqw;
+  --cover-size: min(100cqh - calc(var(--u) * 64), 34cqw, calc(var(--u) * 400));
+  --cover-radius: calc(var(--u) * 2);
+  --cover-shadow: 0 calc(var(--u) * 14) calc(var(--u) * 30) calc(var(--u) * -12) rgb(0 0 0 / 0.7);
+  --meta-bg: transparent;
+  --meta-pad: 0px;
+  --title-size: clamp(calc(var(--u) * 22), 4.4cqw, calc(var(--u) * 46));
+  --title-weight: 700;
+  --title-lines: 2;
+  --deck-bg: var(--surface-2);
+  --deck-pad: calc(var(--u) * 12) calc(var(--viz-w) + var(--u) * 44) calc(var(--u) * 12) calc(var(--u) * 18);
+  --deck-gap: calc(var(--u) * 16);
+  --reels: block;
+  --viz-w: min(calc(var(--u) * 210), 24%);
+  --viz-h: calc(var(--u) * 54);
+  --viz-bg: var(--c-bg);
+  --viz-border: 1px solid var(--c-border);
+  --queue-cols: none;
+  --queue-rows: repeat(2, minmax(0, 1fr));
+  --queue-flow: column;
+  --queue-auto-cols: calc(var(--u) * 216);
+  --queue-gap: calc(var(--u) * 8);
+  --row-bg: var(--paper);
+  --row-ink: var(--ink);
+  --row-ink-dim: var(--ink-dim);
+  --row-radius: calc(var(--u) * 3);
+  --row-border: calc(var(--u) * 5) 0;
+  --row-pad: calc(var(--u) * 5) calc(var(--u) * 10);
+  --row-current-bg: var(--c-accent);
+  --row-current-ink: var(--c-accent-text);
+  --row-current-ink-dim: var(--c-accent-text);
+  --row-hover-bg: color-mix(in srgb, var(--c-text) 82%, var(--c-accent));
+  --content-radius: var(--radius-l) var(--radius-l) 0 0;
+  --nav-radius: var(--radius-s);
+}
+[data-universe="analog"] .u-zones {
+  --imm-areas: "stage lyrics" "deck lyrics" "list list";
+  --imm-cols: minmax(0, 1fr) var(--zr);
+  --imm-rows: minmax(0, 1fr) auto calc(var(--u) * 208);
+}
+[data-universe="analog"] .u-zones[data-left="0"] { --imm-areas: "stage lyrics" "deck lyrics"; --imm-rows: minmax(0, 1fr) auto; }
+/* The liner notes: the theme's two colours the other way round, so the contrast is the same. */
+[data-universe="analog"] .u-lyrics {
+  --c-text: var(--ink);
+  --c-text-dim: var(--ink-dim);
+  --on-glass: var(--ink);
+  --on-glass-dim: var(--ink-dim);
+  --on-glass-accent: var(--ink);
+  --on-glass-danger: var(--ink);
+  --c-border: color-mix(in srgb, var(--ink) 28%, transparent);
+  --surface-2: color-mix(in srgb, var(--ink) 9%, transparent);
+  --c-focus: var(--ink);
+  --lyrics-on-bg: color-mix(in srgb, var(--c-accent) 55%, var(--paper));
+  color: var(--ink);
+}
+/* A cassette: its label between two bands of colour. */
+[data-universe="analog"] .u-row { border-color: var(--c-accent); }
+[data-universe="analog"] .u-row[aria-current] { border-color: var(--ink); }
+/* The record, half out of its sleeve; it turns with the position the player reports. */
+[data-universe="analog"] .u-cover::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  border-radius: 50%;
+  translate: 46% 0;
+  rotate: calc(var(--p, 0) * 3600deg);
+  background:
+    radial-gradient(closest-side, var(--c-bg) 0 3%, transparent 4%),
+    conic-gradient(var(--c-accent) 0 25%, var(--c-warning) 25% 50%, var(--c-accent) 50% 75%, var(--c-warning) 75%) center / 34% 34% no-repeat,
+    repeating-radial-gradient(closest-side, #0c0a08 0 2px, #1c1814 2px 3px);
+  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 24) calc(var(--u) * -10) rgb(0 0 0 / 0.8);
+}
+
+/* Verre — Liquid Glass. One sheet of pearl glass holds the three zones; an iridescent line runs
+   along its edge; the transport is a glass capsule under it. */
+[data-universe="liquid"] {
+  --imm-gap: 0px;
+  --imm-pad: calc(var(--u) * 20) calc(var(--u) * 28) calc(var(--u) * 16);
+  --bg-wash: radial-gradient(70% 60% at 20% 0%, color-mix(in srgb, #ffffff 55%, transparent), transparent 70%),
+    radial-gradient(60% 60% at 100% 90%, color-mix(in srgb, var(--accent-live) 22%, transparent), transparent 70%);
+  --zone-radius: calc(var(--u) * 36);
+  --zone-border: 0 solid transparent;
+  --zone-bg: transparent;
+  --zone-overlay: none;
+  --zone-shadow: none;
+  --list-bg: transparent;
+  --list-shadow: inset -1px 0 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  --list-radius: 0px;
+  --lyrics-bg: transparent;
+  --lyrics-shadow: inset 1px 0 0 color-mix(in srgb, var(--c-text) 12%, transparent);
+  --lyrics-radius: 0px;
+  --lyrics-frost: 0;
+  --lyrics-scale: 0.95;
+  --plate-display: block;
+  --plate-col: 1 / -1;
+  --plate-row: 1 / 2;
+  --plate-bg: var(--surface);
+  --plate-overlay: none;
+  --plate-shadow: var(--shadow), var(--edge);
+  --stage-pad: calc(var(--u) * 28) calc(var(--u) * 28) calc(var(--u) * 92);
+  --meta-bg: transparent;
+  --cover-radius: var(--radius-l);
+  --cover-shadow: 0 calc(var(--u) * 26) calc(var(--u) * 60) calc(var(--u) * -28) color-mix(in srgb, var(--accent-live) 80%, transparent), 0 0 0 1px color-mix(in srgb, #ffffff 70%, transparent);
+  --deck-bg: var(--surface);
+  --deck-border: 1px solid color-mix(in srgb, #ffffff 60%, transparent);
+  --deck-radius: var(--radius-pill);
+  --deck-shadow: var(--shadow), var(--edge);
+  --deck-justify: center;
+  --deck-max: calc(var(--u) * 720);
+  --deck-margin: calc(var(--u) * 12);
+  --deck-pad: calc(var(--u) * 8) calc(var(--u) * 24) calc(var(--u) * 8) calc(var(--u) * 12);
+  --deck-gap: calc(var(--u) * 12);
+  --viz-area: stage;
+  --viz-justify: stretch;
+  --viz-align: end;
+  --viz-w: auto;
+  --viz-h: calc(var(--u) * 68);
+  --viz-margin: calc(var(--u) * 16) calc(var(--u) * 28);
+  --row-radius: var(--radius-pill);
+  --row-pad: calc(var(--u) * 8) calc(var(--u) * 16);
+  --row-current-bg: var(--surface-2);
+  --shell-gap: calc(var(--u) * 12);
+  --content-radius: var(--radius-l);
+  --content-border: 1px solid color-mix(in srgb, #ffffff 55%, transparent);
+  --side-radius: var(--radius-l);
+  --nav-radius: var(--radius-pill);
+}
+[data-universe="liquid"] .u-zones {
+  --imm-areas: "list stage lyrics" ". deck .";
+}
+/* The plate is the only panel: with nothing in the middle row there is still the sheet. */
+[data-universe="liquid"] .u-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(118deg, #ffffff, color-mix(in srgb, var(--c-accent) 45%, #ffffff) 28%, #ffd9ef 52%, #c9f7ea 76%, #ffffff);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.85;
+}
+
+/* Vert — Emerald Luxury. A showcase: the cover in the middle on tinted glass, a soft emerald glow
+   behind it, the lyrics and the playlist as two narrow leaves; ivory hairlines. */
+[data-universe="emerald"] {
+  --imm-gap: calc(var(--u) * 14);
+  --imm-pad: calc(var(--u) * 14);
+  --bg-wash: radial-gradient(60% 55% at 50% 42%, color-mix(in srgb, var(--accent-live) 16%, transparent), transparent 72%);
+  --zone-border: 1px solid color-mix(in srgb, var(--c-text) 24%, transparent);
+  --list-bg: var(--surface);
+  --list-border: var(--zone-border);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  --list-split: start;
+  --lyrics-split: end;
+  --lyrics-scale: 0.86;
+  --plate-display: block;
+  --plate-bg: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor-2)) * 100%), transparent);
+  --stage-pad: calc(var(--u) * 40) calc(var(--u) * 28) calc(var(--u) * 16);
+  --cover-size: min(56cqw, 100cqh - 13em, calc(var(--u) * 400));
+  --cover-radius: var(--radius-s);
+  --cover-shadow: 0 0 0 1px color-mix(in srgb, var(--c-text) 55%, transparent), 0 calc(var(--u) * 24) calc(var(--u) * 50) calc(var(--u) * -24) rgb(0 0 0 / 0.7);
+  --meta-bg: transparent;
+  --title-weight: 500;
+  --title-track: 0.01em;
+  --deck-bg: transparent;
+  --deck-overlay: none;
+  --deck-border: 0 solid transparent;
+  --deck-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-text) 20%, transparent);
+  --deck-radius: 0px;
+  --deck-frost: 0;
+  --deck-flow: column;
+  --deck-gap: calc(var(--u) * 6);
+  --deck-pad: calc(var(--u) * 16) calc(var(--u) * 28) calc(var(--u) * 92);
+  --viz-area: deck;
+  --viz-justify: stretch;
+  --viz-align: end;
+  --viz-w: auto;
+  --viz-h: calc(var(--u) * 64);
+  --viz-margin: calc(var(--u) * 12) calc(var(--u) * 28);
+  --row-border: 0 0 1px;
+  --row-radius: 0px;
+  --row-current-bg: transparent;
+  --shell-gap: calc(var(--u) * 8);
+  --content-radius: var(--radius-l);
+  --content-border: 1px solid color-mix(in srgb, var(--c-text) 18%, transparent);
+  --side-radius: var(--radius-l);
+  --nav-current-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 30%, transparent);
+}
+[data-universe="emerald"] .u-zones {
+  --imm-areas: "lyrics stage list" "lyrics deck list";
+  --imm-cols: var(--zr) minmax(0, 1fr) var(--zl);
+}
+/* The glow behind the cover: a gradient, not a blur filter. */
+[data-universe="emerald"] .u-cover::before {
+  content: "";
+  position: absolute;
+  inset: -34%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-live) 46%, transparent), transparent);
+  pointer-events: none;
+}

@@ -31,15 +31,18 @@
     min-height: 38px;
     padding: 0 var(--space-3);
     border: 0;
-    border-radius: var(--radius-s);
+    border-radius: var(--nav-radius);
     background: transparent;
+    font-family: var(--nav-font, inherit);
+    text-transform: var(--nav-case);
+    letter-spacing: var(--nav-track, inherit);
     color: var(--c-text-dim);
     cursor: pointer;
     text-align: left;
     transition: background var(--dur-fast), color var(--dur-fast);
   }
   .item:hover { background: var(--surface-bare); color: var(--c-text); }
-  .current { background: var(--surface-bare); box-shadow: var(--edge); color: var(--c-text); font-weight: 600; }
+  .current { background: var(--surface-bare); box-shadow: var(--nav-current-shadow); color: var(--c-text); font-weight: 600; }
   .current :global(svg) { color: var(--on-glass-accent); }
   .item :global(svg) { flex: none; }
   .kbd { margin-top: auto; font-size: calc(var(--font-size-base) * 11 / 14); padding: var(--space-2) var(--space-3); }

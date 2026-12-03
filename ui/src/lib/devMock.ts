@@ -12,6 +12,14 @@ const codecs = [
   { codec: "MP3", sampleRate: 44100, bitDepth: null, bitrate: 320 },
 ];
 
+// Sample covers, drawn here: three coloured ones, one nearly grey (no accent to take from it),
+// and one album without a cover.
+const coverOf = (album: number) => {
+  const look = [["#e4572e", "#f3a712"], ["#2a6fdb", "#19c3b1"], ["#8a8d91", "#b9bcc0"], null][album];
+  if (!look) return null;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${look[0]}"/><stop offset="1" stop-color="${look[1]}"/></linearGradient></defs><rect width="320" height="320" fill="url(#g)"/><circle cx="212" cy="118" r="74" fill="#ffffff" fill-opacity=".22"/><rect x="34" y="226" width="180" height="16" rx="8" fill="#000000" fill-opacity=".3"/></svg>`)}`;
+};
+
 const tracks = Array.from({ length: 240 }, (_, i) => ({
   id: i + 1,
   path: `C:\\Musique\\piste-${i + 1}.flac`,
@@ -26,7 +34,7 @@ const tracks = Array.from({ length: 240 }, (_, i) => ({
   duration: 150 + ((i * 37) % 180),
   ...codecs[i % codecs.length],
   channels: i % 17 === 0 ? 6 : 2,
-  cover: null,
+  cover: coverOf(i % albums.length),
   missing: i % 53 === 0,
   favorite: i % 7 === 0,
   plays: (i * 13) % 20,
@@ -36,7 +44,7 @@ const tracks = Array.from({ length: 240 }, (_, i) => ({
   peak: i % 4 === 3 ? null : 0.98,
 }));
 
-const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: null });
+const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: t.cover });
 
 const state = {
   status: "paused",
@@ -62,6 +70,10 @@ const playlists = [
 ];
 
 const settings = new Map<string, string>();
+// `?theme=anime&profile=eco` opens the preview on a theme or a performance profile.
+const asked = new URLSearchParams(location.search);
+if (asked.has("theme")) settings.set("theme.active", asked.get("theme")!);
+if (asked.has("profile")) settings.set("perf.profile", asked.get("profile")!);
 // The real bundled theme files, read by Vite.
 const themeFiles = import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, object>;
 const themes = Object.values(themeFiles).map((t) => ({ ...t, builtin: true, backgroundPath: null, fallbackPath: null }));
@@ -104,6 +116,15 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
         state.duration = state.current.duration;
         state.position = 0;
         state.status = "playing";
+      }
+      if (c.type === "jump" || c.type === "next" || c.type === "prev") {
+        const to = c.type === "jump" ? (c.index as number) : state.index + (c.type === "next" ? 1 : -1);
+        if (queue[to]) {
+          state.index = to;
+          state.current = queue[to];
+          state.duration = state.current.duration;
+          state.position = 0;
+        }
       }
       setTimeout(() => {
         emit("player://state", state);
@@ -226,6 +247,7 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
     case "downloads_tools":
       return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false, updating: false, checkedAt: Math.floor(Date.now() / 1000) - 3 * 3600 };
     case "lyrics_get":
+      if (/ [48]$/.test(String(args.title))) return null; // « Morceau 4 » and « Morceau 8 » have no lyrics
       return {
         synced: [[0, "Première ligne d'exemple"], [4, "Les paroles suivent la lecture"], [8, "Cliquez une ligne pour y aller"], [12, "♪"], [64, "Ligne à 1:04"], [66, "Ligne à 1:06"], [68, "Ligne à 1:08"], [70, "Ligne à 1:10"], [72, "Ligne à 1:12"]],
         plain: null,
@@ -262,6 +284,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
 export function installDevMock() {
   mockWindows("main");
   mockIPC((cmd, args) => handle(cmd, args as Record<string, unknown>), { shouldMockEvents: true });
+  // The sample covers are data URLs already: there is no file to convert.
+  (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string) => string } }).__TAURI_INTERNALS__.convertFileSrc = (p) => p;
   // Simulated ticking only exists in this browser preview; the real app gets positions from Rust.
   setInterval(() => {
     if (state.status !== "playing") return;

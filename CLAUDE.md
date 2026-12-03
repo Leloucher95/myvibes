@@ -72,7 +72,8 @@ qui n'a pas été mesuré.
   commande au lecteur. Il n'a pas de réglage de volume.
 - Clic droit : jamais le menu de la WebView (`quietNativeMenu`, sauf dans les champs de saisie).
   Toute liste de morceaux passe par `TrackMenu.svelte` : elle lui fournit `find`, qui dit quelle
-  ligne est sous le pointeur ; ne pas écrire un autre menu de morceau.
+  ligne est sous le pointeur ; ne pas écrire un autre menu de morceau. Une carte qui vaut pour
+  plusieurs morceaux (album, artiste, genre) lui rend un `GroupEntry`.
 - Téléchargements : le fichier arrive directement dans le dossier choisi (`Artiste - Titre.ext`),
   sans sous-dossier, jamais par-dessus un fichier existant.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
@@ -84,6 +85,12 @@ qui n'a pas été mesuré.
 - Univers d'un thème : champ `look` de `theme.json`, valeurs de la liste blanche `themes::LOOK`
   (miroir : `ui/src/lib/universe.ts`). Un thème ne transporte ni CSS ni script ; un nouveau matériau
   ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
+- Composition d'un thème : `look.universe` (13 valeurs), posé en `data-universe` ; tout vit dans
+  `ui/src/lib/tokens/universes.css` (jetons, règles `.u-*`, un bloc par univers). Longueurs en
+  multiples de `--u` ; la grille se déclare sur `.u-zones` ; une zone sans panneau prend
+  `--surface-quiet` ; ce qui tourne suit `--p` (position rapportée par Rust). Les miniatures de
+  Réglages › Apparence (`ThemePreview.svelte`) réutilisent ces mêmes règles : ne pas les redessiner
+  à part. Voir docs/ARCHITECTURE.md › « Composition par univers ».
 - Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
   `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.
 - `backdrop-filter` interdit sur toute surface de plus de 400 px. Ces panneaux portent
@@ -131,9 +138,8 @@ qui n'a pas été mesuré.
 - Publier une version : monter `version` dans `src-tauri/tauri.conf.json`, puis
   `powershell -File scripts\release.ps1 -Notes "…"` (installateur signé + `latest.json`),
   `-Publish` pour créer la release GitHub `v<version>`.
-- L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json` :
-  **le dépôt étant privé, ce lien n'est pas accessible sans compte** ; il faut des releases
-  publiques (dépôt public, ou un dépôt public dédié aux releases et changer `endpoints`).
+- L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json`
+  (le dépôt est public : le lien est accessible sans compte).
 - Contrôle automatique une fois par jour (jamais en édition portable), bouton dans
   Réglages › À propos ; l'installation passe par l'installateur NSIS en mode passif.
 - `pnpm tauri build` seul exige `TAURI_SIGNING_PRIVATE_KEY` (artefacts de mise à jour

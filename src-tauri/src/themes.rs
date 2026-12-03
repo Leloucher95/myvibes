@@ -54,6 +54,25 @@ pub const LOOK: &[(&str, &[&str])] = &[
     ("visualizer", &["bars", "wave", "circle", "spectrum", "vu", "particles", "holo", "minimal"]),
     ("layout", &["equilibre", "lecteur", "bibliotheque", "minimal"]),
     ("immersive", &["three", "player-lyrics", "player-only", "library-player"]),
+    // The composition of the three zones and of the shell (`ui/src/lib/tokens/universes.css`).
+    (
+        "universe",
+        &[
+            "studio",
+            "amoled",
+            "anime",
+            "cyberpunk",
+            "orbital",
+            "arena",
+            "crystal",
+            "cinema",
+            "editorial",
+            "organic",
+            "analog",
+            "liquid",
+            "emerald",
+        ],
+    ),
     (
         "scene",
         &[
@@ -446,15 +465,20 @@ mod tests {
     fn bundled_themes_define_a_universe() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes");
         let mut ids = Vec::new();
+        let mut universes = std::collections::BTreeSet::new();
         for e in std::fs::read_dir(dir).unwrap().flatten() {
             let t: Theme = serde_json::from_str(&std::fs::read_to_string(e.path().join("theme.json")).unwrap()).unwrap();
             for (key, _) in LOOK {
                 assert!(t.look.contains_key(*key), "{} has no `{key}`", t.id);
             }
+            universes.insert(t.look["universe"].clone());
             ids.push(t.id);
         }
         assert!(ids.iter().any(|i| i == "vert"), "the « Vert (style Apple) » theme is missing");
         assert!(ids.len() >= 12);
+        // Each bundled theme has a composition of its own; "studio" is left to the built-in default.
+        assert_eq!(universes.len(), ids.len());
+        assert!(!universes.contains("studio"));
     }
 
     #[test]

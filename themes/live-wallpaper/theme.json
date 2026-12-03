@@ -30,6 +30,7 @@
     "visualizer": "bars",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "nature"
+    "scene": "nature",
+    "universe": "cinema"
   }
 }

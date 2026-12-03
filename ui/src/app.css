@@ -50,6 +50,8 @@ input { accent-color: var(--c-accent); }
 /* Performance profiles (see appearance.svelte.ts). !important beats the theme's inline tokens. */
 html.no-blur { --blur: 0px !important; --backdrop: none !important; --raised: 100% !important; }
 html.perf-eco { --motion-speed: 0 !important; }
+/* « Équilibré »: shorter transitions and a lighter blur; « Immersif » leaves both whole. */
+html.perf-equilibre { --fx-motion: 0.6; --fx-blur: 0.6; }
 /* Menus (bits-ui context and dropdown menus): small surfaces, they keep their own blur. */
 .menu {
   min-width: 220px;

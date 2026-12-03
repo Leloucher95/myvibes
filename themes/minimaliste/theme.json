@@ -3,22 +3,23 @@
   "name": "Minimaliste",
   "version": 1,
   "tokens": {
-    "c-bg": "#f6f5f2",
-    "c-surface": "#ffffff",
-    "c-surface-2": "#efede8",
-    "c-border": "#dedad2",
-    "c-text": "#1d1b18",
-    "c-text-dim": "#5f5a52",
-    "c-accent": "#2f5d50",
-    "c-accent-text": "#ffffff",
-    "c-focus": "#2f5d50",
+    "c-bg": "#f4f1ea",
+    "c-surface": "#fbf9f4",
+    "c-surface-2": "#ebe6db",
+    "c-border": "#d5cdbd",
+    "c-text": "#22201d",
+    "c-text-dim": "#5e584f",
+    "c-accent": "#6f5239",
+    "c-accent-text": "#fbf9f4",
+    "c-focus": "#22201d",
     "c-danger": "#b3261e",
     "c-success": "#1e7a46",
     "c-warning": "#8a5a00",
-    "radius-s": "4px",
-    "radius-m": "6px",
-    "radius-l": "10px",
-    "shadow": "0 6px 18px rgb(0 0 0 / 0.08)"
+    "radius-s": "2px",
+    "radius-m": "3px",
+    "radius-l": "4px",
+    "shadow": "none",
+    "font-display": "\"Sitka Display\", \"Sitka Text\", Georgia, serif"
   },
   "background": {
     "type": "generated",
@@ -30,7 +31,8 @@
     "mini": "clean",
     "visualizer": "minimal",
     "layout": "minimal",
-    "immersive": "player-lyrics",
-    "scene": "abstrait"
+    "immersive": "three",
+    "scene": "abstrait",
+    "universe": "editorial"
   }
 }

@@ -70,7 +70,7 @@
   }
   :global(.slider[data-disabled]) { opacity: 0.4; cursor: default; }
   .track { position: relative; flex: 1; height: 4px; border-radius: 4px; background: var(--c-border); overflow: hidden; }
-  :global(.slider .range) { position: absolute; height: 100%; background: var(--c-text); }
+  :global(.slider .range) { position: absolute; height: 100%; background: var(--slider-fill, var(--c-text)); }
   :global(.slider:hover .range) { background: var(--c-accent); }
   :global(.slider .thumb) {
     display: block;
