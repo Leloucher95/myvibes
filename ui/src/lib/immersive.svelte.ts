@@ -62,12 +62,18 @@ export function availableWidth(windowWidth: number, zonesWidth: number | null): 
 }
 
 /** `layout` is what the user set; `shown` is that layout fitted to the current window. */
-export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false });
+/** Under this window width the three zones do not fit side by side: one is shown at a time. */
+export const COMPACT = 780;
+
+export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false, compact: false });
 
 function fit() {
   const zones = document.querySelector<HTMLElement>(".imm .zones");
   imm.shown = clampLayout(imm.layout, availableWidth(innerWidth, zones?.clientWidth ?? null));
+  imm.compact = innerWidth < COMPACT;
 }
+
+const themeLayout = () => immersiveLayout(currentLook().immersive, currentLook().universe);
 
 let busy = false; // a fullscreen switch is in flight: ignore repeated F11 until it settles
 let returnFocus: HTMLElement | null = null;
@@ -100,7 +106,7 @@ export async function openImmersive() {
     /* browser preview: no native window */
   }
   // Until the user arranges the zones, each theme opens on its own arrangement.
-  if (!customized) imm.layout = immersiveLayout(currentLook().immersive);
+  if (!customized) imm.layout = themeLayout();
   imm.open = true;
   busy = false;
   requestAnimationFrame(fit);
@@ -144,7 +150,7 @@ export function setWidth(z: "left" | "right", px: number) {
 
 /** Back to the arrangement of the active theme, which is followed again from now on. */
 export function resetLayout() {
-  imm.layout = immersiveLayout(currentLook().immersive);
+  imm.layout = themeLayout();
   fit();
   customized = false;
   return setSetting("immersive.layout", "");

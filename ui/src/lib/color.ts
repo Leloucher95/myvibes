@@ -54,3 +54,33 @@ export function contrastThrough(text: string, layers: string[]): number {
     }),
   );
 }
+
+/**
+ * A colour for accents, taken from the pixels of a picture (RGBA bytes): the hue its vivid pixels
+ * agree on, at a set lightness so that it stays an accent whatever the picture. Null when the
+ * picture is too grey, too dark, too light or of too many colours to give one.
+ */
+export function tintFrom(px: ArrayLike<number>): string | null {
+  let [x, y, sat, weight] = [0, 0, 0, 0];
+  for (let i = 0; i + 3 < px.length; i += 4) {
+    const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255];
+    const max = Math.max(r, g, b);
+    const chroma = max - Math.min(r, g, b);
+    if (chroma < 0.1) continue; // grey, black or white: no hue to speak of
+    const hue = (max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) * (Math.PI / 3);
+    x += Math.cos(hue) * chroma;
+    y += Math.sin(hue) * chroma;
+    sat += (chroma / (1 - Math.abs(max + max - chroma - 1) || 1)) * chroma;
+    weight += chroma;
+  }
+  const pixels = px.length / 4;
+  if (!pixels || weight / pixels < 0.06 || Math.hypot(x, y) / weight < 0.35) return null;
+  const h = ((Math.atan2(y, x) * 3) / Math.PI + 6) % 6;
+  const s = Math.min(0.85, Math.max(0.5, sat / weight));
+  // HSL (lightness 0.6) to hex.
+  const c = (1 - Math.abs(2 * 0.6 - 1)) * s;
+  const m = 0.6 - c / 2;
+  const k = c * (1 - Math.abs((h % 2) - 1));
+  const [r, g, b] = [[c, k, 0], [k, c, 0], [0, c, k], [0, k, c], [k, 0, c], [c, 0, k]][Math.floor(h) % 6];
+  return "#" + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join("");
+}

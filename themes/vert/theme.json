@@ -3,24 +3,24 @@
   "name": "Vert (style Apple)",
   "version": 1,
   "tokens": {
-    "c-bg": "#0b130f",
-    "c-surface": "#1c2721",
-    "c-surface-2": "#27352d",
-    "c-border": "#4b5f53",
-    "c-text": "#f3f8f4",
-    "c-text-dim": "#c3d1c7",
-    "c-accent": "#34c759",
-    "c-accent-text": "#04210e",
-    "c-focus": "#8fe7ab",
+    "c-bg": "#070f0b",
+    "c-surface": "#0f2219",
+    "c-surface-2": "#163024",
+    "c-border": "#3d5a4b",
+    "c-text": "#f4f1e6",
+    "c-text-dim": "#c2cdc0",
+    "c-accent": "#3ddc97",
+    "c-accent-text": "#03170d",
+    "c-focus": "#f4f1e6",
     "c-danger": "#ff6961",
     "c-success": "#30d158",
     "c-warning": "#ffd60a",
-    "surface-opacity": "0.44",
+    "surface-opacity": "0.5",
     "blur": "36px",
     "glass": "0.9",
-    "radius-s": "10px",
-    "radius-m": "18px",
-    "radius-l": "28px",
+    "radius-s": "6px",
+    "radius-m": "10px",
+    "radius-l": "14px",
     "motion-speed": "1",
     "font-ui": "Segoe UI Variable Text, Segoe UI, sans-serif",
     "font-display": "Segoe UI Variable Display, Segoe UI, sans-serif",
@@ -29,7 +29,7 @@
   "background": {
     "type": "generated",
     "src": "aurora",
-    "tint": "#30d158"
+    "tint": "#1fae78"
   },
   "look": {
     "material": "glass",
@@ -38,6 +38,7 @@
     "visualizer": "wave",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "forets"
+    "scene": "forets",
+    "universe": "emerald"
   }
 }

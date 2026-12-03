@@ -137,7 +137,7 @@
   .artist { font-size: calc(var(--font-size-base) * 12 / 14); }
   .center { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
   .buttons { display: flex; align-items: center; gap: var(--space-2); }
-  .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; }
+  .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; --slider-fill: var(--seek-fill); }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
   .volume { width: 110px; }
   .warn { color: var(--on-glass-warning); font-size: calc(var(--font-size-base) * 12 / 14); margin-right: var(--space-2); }

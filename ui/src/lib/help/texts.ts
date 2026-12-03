@@ -96,10 +96,10 @@ export const HELP = {
     advanced: "Multiplicateur de 0 à 2 dans l'éditeur (jusqu'à 3 dans un fichier de thème) appliqué aux deux durées de base, 120 ms et 220 ms. Forcé à 0 par le profil Économie et par la préférence système « réduire les animations ».",
   },
   "perf.profile": {
-    title: "Profil de performance",
+    title: "Profil de rendu",
     short: "Le niveau d'effets visuels que Myvibes s'autorise sur cet ordinateur.",
     beginner: "« Économie » coupe presque tous les effets pour ménager l'ordinateur et la batterie. « Immersif » active tout. « Équilibré » est un compromis. En cas de doute, laissez « Automatique ».",
-    intermediate: "Économie : fond fixe, pas de flou, visualiseur simplifié. Équilibré : animations plafonnées, flou léger. Immersif : tous les effets, réduits d'eux-mêmes si l'affichage ralentit. La musique n'est jamais touchée : seul l'affichage change.",
+    intermediate: "Économie : vidéos et animations coupées, pas de flou, transitions instantanées, visualiseur simplifié. Équilibré : animations plafonnées, flou allégé, transitions raccourcies. Immersif : tous les effets, réduits d'eux-mêmes si l'affichage ralentit. La musique n'est jamais touchée : seul l'affichage change.",
     advanced: "« Automatique » choisit d'après le nombre de cœurs, la mémoire et la carte graphique détectés. En Équilibré et Immersif, si les images tardent, quatre réductions s'enchaînent : fréquence abaissée, vidéo remplacée par son image, flou coupé, animation de fond suspendue. Mesures réelles : Ctrl+Maj+M.",
   },
   "lyrics.offset": {

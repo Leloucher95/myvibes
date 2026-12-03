@@ -3,29 +3,29 @@
   "name": "Nature",
   "version": 1,
   "tokens": {
-    "c-bg": "#10180f",
-    "c-surface": "#172216",
-    "c-surface-2": "#1f2d1d",
-    "c-border": "#2f4430",
-    "c-text": "#eef5e9",
-    "c-text-dim": "#b0c4a8",
-    "c-accent": "#9bd770",
-    "c-accent-text": "#12200b",
-    "c-focus": "#c7e8a0",
+    "c-bg": "#0e1913",
+    "c-surface": "#16261d",
+    "c-surface-2": "#1f3327",
+    "c-border": "#365040",
+    "c-text": "#f3efe2",
+    "c-text-dim": "#b7c5ae",
+    "c-accent": "#a9cf8e",
+    "c-accent-text": "#11200f",
+    "c-focus": "#9fd3e3",
     "c-danger": "#ff8a7a",
     "c-success": "#9bd770",
-    "c-warning": "#f2c94c",
-    "radius-s": "8px",
-    "radius-m": "12px",
-    "radius-l": "18px",
+    "c-warning": "#e0a96d",
+    "radius-s": "12px",
+    "radius-m": "18px",
+    "radius-l": "30px",
     "surface-opacity": "0.62",
     "blur": "14px",
     "glass": "0.35"
   },
   "background": {
     "type": "generated",
-    "src": "particles",
-    "tint": "#c7e8a0"
+    "src": "aurora",
+    "tint": "#7fb7a0"
   },
   "look": {
     "material": "glass-light",
@@ -33,7 +33,8 @@
     "mini": "glass",
     "visualizer": "wave",
     "layout": "equilibre",
-    "immersive": "player-lyrics",
-    "scene": "forets"
+    "immersive": "three",
+    "scene": "forets",
+    "universe": "organic"
   }
 }

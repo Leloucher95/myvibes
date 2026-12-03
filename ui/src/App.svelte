@@ -44,7 +44,8 @@
   import { initLibrary } from "./lib/library.svelte";
   import { nav } from "./lib/nav.svelte";
   import { ui } from "./lib/uiState.svelte";
-  import { initPlayer } from "./lib/player.svelte";
+  import { initPlayer, ps } from "./lib/player.svelte";
+  import { trackCoverTint } from "./lib/coverTint";
   import { handleShortcut } from "./lib/shortcuts";
   import { initUpdates } from "./lib/updates.svelte";
   import { initScene } from "./lib/scene.svelte";
@@ -72,6 +73,9 @@
     initDownloads();
     appInfo().then((i) => initUpdates(i.portable));
   });
+
+  // A halo or the progress bar leans towards the colour of the cover that plays.
+  $effect(() => trackCoverTint(ps.current?.cover));
 
   // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
   $effect(() => suggestLayout(layoutName(currentLook())));
@@ -114,16 +118,17 @@
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }
   .shell.away { display: none; }
-  .body { flex: 1; display: flex; min-height: 0; }
+  /* A universe may set the modules of the shell apart (--shell-gap) or leave them flush. */
+  .body { flex: 1; display: flex; min-height: 0; gap: var(--shell-gap); padding: 0 var(--shell-gap) var(--shell-gap) 0; }
   .content {
     flex: 1;
     min-width: 0;
     overflow: auto;
-    background: var(--surface);
-    border-top-left-radius: var(--radius-l);
-    border-top-right-radius: var(--radius-l);
+    background: var(--content-bg);
+    border: var(--content-border);
+    border-radius: var(--content-radius);
     padding: var(--space-5);
     background-image: var(--panel-overlay);
-    box-shadow: var(--edge);
+    box-shadow: var(--content-shadow);
   }
 </style>

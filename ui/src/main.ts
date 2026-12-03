@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import "./lib/tokens/tokens.css";
 import "./lib/tokens/materials.css";
+import "./lib/tokens/universes.css";
 import "./app.css";
 import App from "./App.svelte";
 import Mini from "./Mini.svelte";

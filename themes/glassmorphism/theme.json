@@ -35,6 +35,7 @@
     "visualizer": "spectrum",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "abstrait"
+    "scene": "abstrait",
+    "universe": "crystal"
   }
 }

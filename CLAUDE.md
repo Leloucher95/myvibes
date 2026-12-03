@@ -85,6 +85,12 @@ qui n'a pas été mesuré.
 - Univers d'un thème : champ `look` de `theme.json`, valeurs de la liste blanche `themes::LOOK`
   (miroir : `ui/src/lib/universe.ts`). Un thème ne transporte ni CSS ni script ; un nouveau matériau
   ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
+- Composition d'un thème : `look.universe` (13 valeurs), posé en `data-universe` ; tout vit dans
+  `ui/src/lib/tokens/universes.css` (jetons, règles `.u-*`, un bloc par univers). Longueurs en
+  multiples de `--u` ; la grille se déclare sur `.u-zones` ; une zone sans panneau prend
+  `--surface-quiet` ; ce qui tourne suit `--p` (position rapportée par Rust). Les miniatures de
+  Réglages › Apparence (`ThemePreview.svelte`) réutilisent ces mêmes règles : ne pas les redessiner
+  à part. Voir docs/ARCHITECTURE.md › « Composition par univers ».
 - Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
   `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.
 - `backdrop-filter` interdit sur toute surface de plus de 400 px. Ces panneaux portent

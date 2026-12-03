@@ -1,18 +1,20 @@
 /* Design tokens: the ONLY source of colors, sizes and timings for every component.
    Themes override these variables on :root (see theme.ts). */
-:root {
-  --c-bg: #0f0d17;
-  --c-surface: #17141f;
-  --c-surface-2: #221d2e;
-  --c-border: #2e2840;
-  --c-text: #f1eef8;
-  --c-text-dim: #a8a1bb;
-  --c-accent: #8b6cff;
-  --c-accent-text: #0f0d17;
+:root, .tokens-default {
+  --c-bg: #0b0d1c;
+  --c-surface: #13162b;
+  --c-surface-2: #1c2040;
+  --c-border: #2c3157;
+  --c-text: #eef0fb;
+  --c-text-dim: #a6aacb;
+  --c-accent: #8f7dff;
+  --c-accent-text: #0b0d1c;
   --c-danger: #ff6b85;
   --c-success: #3ddc97;
   --c-warning: #ffc857;
-  --c-focus: #c4b5ff;
+  --c-focus: #c5bcff;
+}
+:root {
   --c-close: #c42b1c; /* Windows close-button convention */
   --c-close-text: #ffffff;
 
@@ -50,6 +52,7 @@
   --glass-floor: 0;
   --glass-floor-2: 0; /* the same for --surface-2 */
   --glass-floor-bare: 0; /* the same for --surface-bare, with the full text colour */
+  --glass-floor-quiet: 0; /* the same for --surface-quiet: the background colour over the scrim alone */
   /* Text on a panel: a material may change it, and the floors above are computed for the dim one.
      The coloured ones are the theme's colours, moved towards the text colour when AA needs it. */
   --on-glass: var(--c-text);
@@ -62,26 +65,47 @@
   --motion-speed: 1;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 
-  /* derived, never set by themes */
-  --dur-fast: calc(120ms * var(--motion-speed));
-  --dur-med: calc(220ms * var(--motion-speed));
+  --titlebar-h: 36px;
+  --playerbar-h: 84px;
+  --sidebar-w: 216px;
+  --hit: 32px;
+  /* What a performance profile leaves of the transitions and of the blur (app.css, appearance.svelte.ts). */
+  --fx-motion: 1;
+  --fx-blur: 1;
+  /* The colour taken from the cover that plays; the theme's accent until one is found (coverTint.svelte.ts). */
+  --cover-tint: var(--c-accent);
+}
+
+/* One pixel of a composition (tokens/universes.css). A preview in the settings draws the same
+   composition with a smaller one, a share of its own width: registered as a length, so that this
+   share is computed once, where it is set, and not again in every zone that reads it. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+/* Derived, never set by themes. Computed again on a `.thumb`, which re-declares a theme's colours. */
+:root, .thumb {
+  --dur-fast: calc(120ms * var(--motion-speed) * var(--fx-motion));
+  --dur-med: calc(220ms * var(--motion-speed) * var(--fx-motion));
   --surface: color-mix(in srgb, var(--c-surface) calc(max(var(--surface-opacity), var(--glass-floor)) * 100%), transparent);
   --surface-2: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor-2)) * 100%), transparent);
   /* The tint of what lies straight on the scrim, outside the blurred copy (the side bar's items). */
   --surface-bare: color-mix(in srgb, var(--c-surface-2) calc(max(var(--surface-opacity), var(--glass-floor-bare)) * 100%), transparent);
+  /* A zone without a panel: only as much of the background colour as its dim text needs for AA. */
+  --surface-quiet: color-mix(in srgb, var(--c-bg) calc(var(--glass-floor-quiet) * 100%), transparent);
   /* Floating layers (menus, dialogs, toasts) stay more opaque than panels: text sits on them. */
   --raised: calc((var(--surface-opacity) + 2) / 3 * 100%);
-  --backdrop: blur(var(--blur)) saturate(calc(1 + var(--glass) * 0.6));
+  --backdrop: blur(calc(var(--blur) * var(--fx-blur))) saturate(calc(1 + var(--glass) * 0.6));
   /* Glass volume: bright top rim, faint opposite rim, inner glow above and shade below. */
   --edge:
     inset 0 1px 0 rgb(255 255 255 / calc(var(--glass) * 0.42)),
     inset 0 -1px 0 rgb(255 255 255 / calc(var(--glass) * 0.12)),
     inset 0 10px 20px -14px rgb(255 255 255 / calc(var(--glass) * 0.3)),
     inset 0 -10px 20px -14px rgb(0 0 0 / calc(var(--glass) * 0.3));
-  --titlebar-h: 36px;
-  --playerbar-h: 84px;
-  --sidebar-w: 216px;
-  --hit: 32px;
+  /* What the cover lends to a halo or to the progress bar: mostly the theme's accent. */
+  --accent-live: color-mix(in oklab, var(--c-accent) 62%, var(--cover-tint));
 }
 
 @media (prefers-reduced-motion: reduce) {

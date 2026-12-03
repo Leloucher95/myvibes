@@ -8,5 +8,6 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5173, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   build: { outDir: "../dist", emptyOutDir: true, target: "es2022" },
-  test: { root: ".", include: ["ui/src/**/*.test.ts"] },
+  // css: tests read the stylesheets of ui/src/lib/tokens (default colours, universes) as text.
+  test: { root: ".", include: ["ui/src/**/*.test.ts"], css: true },
 });

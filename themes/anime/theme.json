@@ -32,6 +32,7 @@
     "visualizer": "particles",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "anime"
+    "scene": "anime",
+    "universe": "anime"
   }
 }

@@ -272,7 +272,7 @@
       target.width = w;
       target.height = h;
     }
-    const blur = frostBlur(blurPx, innerWidth, num("--frost-gain", 1));
+    const blur = frostBlur(blurPx, innerWidth, num("--frost-gain", 1) * num("--fx-blur", 1));
     const filter = `blur(${blur.toFixed(2)}px) saturate(${(1 + num("--glass", 0) * 0.6).toFixed(2)})`;
     const veil = num("--frost-veil", 0);
     const ground = css("--c-bg");
@@ -333,7 +333,8 @@
 </div>
 
 <style>
-  .bg { position: fixed; inset: 0; z-index: -1; background: var(--c-bg); overflow: hidden; }
+  /* Under the picture: the background colour, and the light a universe may add to it (tokens/universes.css). */
+  .bg { position: fixed; inset: 0; z-index: -1; background-color: var(--c-bg); background-image: var(--bg-wash); overflow: hidden; }
   img, video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* Keeps text readable over any image: the theme's background color, partly opaque. */
   .soft { image-rendering: auto; transform: scale(1.15); z-index: 0; }

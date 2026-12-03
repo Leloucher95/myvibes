@@ -34,9 +34,9 @@ export const TOKEN_KEYS = [
 
 export type Profile = "eco" | "equilibre" | "immersif";
 export const PROFILES: { id: Profile; label: string; help: string }[] = [
-  { id: "eco", label: "Économie", help: "Fond fixe, visualiseur simplifié, flou désactivé : consommation minimale" },
-  { id: "equilibre", label: "Équilibré", help: "Animations à 30 images/s, flou léger" },
-  { id: "immersif", label: "Immersif", help: "Tous les effets ; réduits automatiquement si le PC ralentit" },
+  { id: "eco", label: "Économie", help: "Vidéos, animations et flou coupés, transitions instantanées, visualiseur simplifié : la charge la plus faible" },
+  { id: "equilibre", label: "Équilibré", help: "Animations plafonnées à 30 images/s, flou allégé, transitions raccourcies" },
+  { id: "immersif", label: "Immersif", help: "Tous les effets, animations jusqu'à 60 images/s ; réduits d'eux-mêmes si l'affichage ralentit" },
 ];
 
 /** Steps applied in order when frames get slow (cahier des charges §8). */
@@ -105,6 +105,8 @@ export function refreshGlass() {
   // The side bar lies on the scrim alone, outside the blurred copy: the item it marks as current
   // gets its own floor there, for the full text colour it is written in.
   root.style.setProperty("--glass-floor-bare", String(glassFloor({ surface: surfaces[1], text, bg, veil: scrim })));
+  // A zone without a panel (tokens/universes.css): the background colour itself, as much as dim text needs.
+  root.style.setProperty("--glass-floor-quiet", String(glassFloor({ surface: bg, text: dim, bg, veil: scrim })));
   const opacity = parseFloat(v("--surface-opacity"));
   const panels = surfaces.flatMap((surface, i) => glassPanels({ surface, bg, veil: veils[i], opacity: Math.max(Number.isFinite(opacity) ? opacity : 1, floors[i]) }));
   for (const name of ["accent", "danger", "warning", "success"]) root.style.setProperty(`--on-glass-${name}`, readableOn(v(`--c-${name}`), text, panels));

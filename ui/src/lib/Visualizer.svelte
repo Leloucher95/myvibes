@@ -101,7 +101,7 @@
   {#if eff.paused}
     <div class="idle paused">
       <p class="dim">Animations réduites dans Windows : visualiseur en pause.</p>
-      <Button variant="ghost" onclick={() => setViz({ force: true })}>Animer quand même</Button>
+      <span title="Animations réduites dans Windows : visualiseur en pause."><Button variant="ghost" onclick={() => setViz({ force: true })}>Animer quand même</Button></span>
     </div>
   {:else}
     <canvas bind:this={canvas} aria-label="Visualiseur du signal audio"></canvas>
@@ -110,10 +110,14 @@
 </div>
 
 <style>
-  .viz { position: relative; width: 100%; height: 100%; min-height: 80px; display: grid; place-items: center; }
+  .viz { position: relative; width: 100%; height: 100%; display: grid; place-items: center; container-type: size; }
   /* Out of the flow: a canvas has an intrinsic size that would otherwise stretch its container. */
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .idle { position: absolute; margin: 0; padding: 0 var(--space-3); text-align: center; font-size: calc(var(--font-size-base) * 12 / 14); }
   .paused { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
   .paused p { margin: 0; }
+  /* A low strip has no room for the sentence: the button alone, the sentence as its tooltip. */
+  @container (max-height: 76px) {
+    .paused p, p.idle { display: none; }
+  }
 </style>

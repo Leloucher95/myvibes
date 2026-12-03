@@ -32,6 +32,7 @@
     "visualizer": "holo",
     "layout": "lecteur",
     "immersive": "three",
-    "scene": "cyberpunk"
+    "scene": "cyberpunk",
+    "universe": "cyberpunk"
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUT_NAMES, LOOK_VALUES, applyLook, effectiveMaterial, immersiveLayout, layoutName, resolveLook } from "./universe";
+import { LAYOUT_NAMES, LOOK_VALUES, UNIVERSE_LABEL, applyLook, effectiveMaterial, immersiveLayout, layoutName, resolveLook } from "./universe";
 import themesRs from "../../../src-tauri/src/themes.rs?raw";
+import universesCss from "./tokens/universes.css?raw";
 import { PRESETS } from "./layout.svelte";
 import { CATEGORIES } from "./sceneLib";
 import { clampLayout } from "./immersive.svelte";
@@ -48,24 +49,24 @@ describe("universe", () => {
   });
 
   it("has a default for everything a theme leaves out", () => {
-    expect(resolveLook(undefined)).toEqual({ material: "flat", player: "bar", mini: "clean", visualizer: null, layout: null, immersive: "three", scene: null });
+    expect(resolveLook(undefined)).toEqual({ material: "flat", player: "bar", mini: "clean", visualizer: null, layout: null, immersive: "three", scene: null, universe: "studio" });
   });
 
   it("keeps the whitelisted choices of a theme", () => {
-    const l = resolveLook({ material: "holo", player: "floating", mini: "holo", visualizer: "vu", layout: "lecteur", immersive: "player-lyrics", scene: "cyberpunk" });
-    expect(l).toEqual({ material: "holo", player: "floating", mini: "holo", visualizer: "vu", layout: "lecteur", immersive: "player-lyrics", scene: "cyberpunk" });
+    const l = resolveLook({ material: "holo", player: "floating", mini: "holo", visualizer: "vu", layout: "lecteur", immersive: "player-lyrics", scene: "cyberpunk", universe: "analog" });
+    expect(l).toEqual({ material: "holo", player: "floating", mini: "holo", visualizer: "vu", layout: "lecteur", immersive: "player-lyrics", scene: "cyberpunk", universe: "analog" });
   });
 
   it("ignores what it does not know (theme made for another version)", () => {
-    const l = resolveLook({ material: "lava", player: "bar; }", mini: "", visualizer: "lasers", layout: "x", immersive: "y", scene: "../z", script: "alert(1)" });
+    const l = resolveLook({ material: "lava", player: "bar; }", mini: "", visualizer: "lasers", layout: "x", immersive: "y", scene: "../z", universe: "url(x)", script: "alert(1)" });
     expect(l).toEqual(resolveLook(undefined));
   });
 
   it("writes the look as attributes and removes them with the defaults", () => {
     const attrs = new Map<string, string>();
     const el = { setAttribute: (k: string, v: string) => attrs.set(k, v), removeAttribute: (k: string) => attrs.delete(k) };
-    applyLook(resolveLook({ material: "holo", player: "deck", mini: "analog" }), el);
-    expect(Object.fromEntries(attrs)).toEqual({ "data-material": "holo", "data-player": "deck", "data-mini": "analog" });
+    applyLook(resolveLook({ material: "holo", player: "deck", mini: "analog", universe: "cinema" }), el);
+    expect(Object.fromEntries(attrs)).toEqual({ "data-material": "holo", "data-player": "deck", "data-mini": "analog", "data-universe": "cinema" });
     applyLook(resolveLook(undefined), el);
     expect(attrs.size).toBe(0);
   });
@@ -84,5 +85,19 @@ describe("universe", () => {
     expect(shown("library-player")).toEqual([true, false]);
     // Whatever the arrangement, it fits a normal window as is.
     for (const k of ["three", "player-lyrics", "player-only", "library-player"] as const) expect(clampLayout(immersiveLayout(k), 1400)).toEqual(immersiveLayout(k));
+  });
+
+  it("gives each bundled theme a composition of its own, written in the stylesheet, and its three zones", () => {
+    const universes = bundled.map((t) => t.look.universe);
+    expect(new Set(universes).size).toBe(bundled.length);
+    expect(universes).not.toContain("studio"); // the built-in default's
+    for (const t of bundled) {
+      expect(universesCss, t.id).toContain(`[data-universe="${t.look.universe}"] {`);
+      expect(t.look.immersive, t.id).toBe("three");
+      // The widths a composition opens with fit a normal window as they are.
+      const layout = immersiveLayout("three", resolveLook(t.look).universe);
+      expect(clampLayout(layout, 1400), t.id).toEqual(layout);
+    }
+    for (const u of LOOK_VALUES.universe) expect(UNIVERSE_LABEL[u], u).toBeTruthy();
   });
 });

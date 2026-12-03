@@ -3,22 +3,23 @@
   "name": "Gaming",
   "version": 1,
   "tokens": {
-    "c-bg": "#0a0f14",
-    "c-surface": "#0f1820",
-    "c-surface-2": "#16232e",
-    "c-border": "#22384a",
-    "c-text": "#e8f6ff",
-    "c-text-dim": "#8fb3c9",
-    "c-accent": "#00e5ff",
-    "c-accent-text": "#001018",
-    "c-focus": "#7df3ff",
+    "c-bg": "#0b0d10",
+    "c-surface": "#14181d",
+    "c-surface-2": "#1c2229",
+    "c-border": "#2f3842",
+    "c-text": "#eef2f6",
+    "c-text-dim": "#9aa7b4",
+    "c-accent": "#39d5ff",
+    "c-accent-text": "#00141c",
+    "c-focus": "#9be9ff",
     "c-danger": "#ff5c7a",
     "c-success": "#39ff9f",
     "c-warning": "#ffd166",
     "radius-s": "3px",
     "radius-m": "6px",
     "radius-l": "10px",
-    "surface-opacity": "0.88"
+    "surface-opacity": "0.88",
+    "font-display": "Bahnschrift, \"Segoe UI\", sans-serif"
   },
   "background": {
     "type": "generated",
@@ -32,6 +33,7 @@
     "visualizer": "bars",
     "layout": "equilibre",
     "immersive": "three",
-    "scene": "gaming"
+    "scene": "gaming",
+    "universe": "arena"
   }
 }
