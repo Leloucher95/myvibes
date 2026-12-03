@@ -20,6 +20,9 @@ const SEARCH_URL: &str = "https://musicbrainz.org/ws/2/recording";
 const MAX_COVER: u64 = 5 * 1024 * 1024;
 /// MusicBrainz asks for one request per second at most.
 const PACE: Duration = Duration::from_millis(1100);
+/// MusicBrainz answers 503 now and then even at this pace: the same track is asked again after
+/// these waits, and the run stops only when they are used up in a row.
+const RETRY: [Duration; 3] = [Duration::from_secs(5), Duration::from_secs(15), Duration::from_secs(60)];
 
 // ---------------------------------------------------------------- choosing a release
 
@@ -367,13 +370,21 @@ fn run(app: &AppHandle) -> Result<(), String> {
     let covers = state.data_dir.join("covers");
     let agent = agent();
     let mut unseen = 0; // completed tracks the interface has not been told about yet
+    let mut failures = 0; // busy answers in a row
     let outcome = (|| {
         while enabled(&c) {
             let Some(t) = next_todo(&c).map_err(err)? else { break };
             let found = match search(&agent, &t.artist, &t.title) {
                 Ok(found) => found,
-                Err(Later(why)) => return Err(why),
+                Err(Later(why)) => {
+                    let Some(wait) = RETRY.get(failures) else { return Err(why) };
+                    failures += 1;
+                    log::info!("enrich: {why}, asking again in {} s", wait.as_secs());
+                    std::thread::sleep(*wait);
+                    continue;
+                }
             };
+            failures = 0;
             let chosen = choose(&t.artist, &t.title, t.duration, t.album.as_deref(), &found);
             // A cover that cannot be fetched does not hold the rest back.
             let cover = chosen.as_ref().filter(|_| !t.has_cover).and_then(|f| match fetch_cover(&agent, &f.group) {
