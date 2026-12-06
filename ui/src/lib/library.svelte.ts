@@ -68,7 +68,6 @@ export const lib = {
   groups: (by: "artist" | "genre" | "year") => invoke<Group[]>("library_groups", { by }),
   setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }).then(() => void libState.favorites++),
   updateTrack: (id: number, patch: Partial<Track>) => invoke<void>("library_update_track", { id, patch }),
-  duplicates: () => invoke<Track[][]>("library_duplicates"),
   folders: () => invoke<Folder[]>("library_folders"),
   addFolder: (path: string) => invoke<void>("library_add_folder", { path }),
   removeFolder: (id: number) => invoke<void>("library_remove_folder", { id }),

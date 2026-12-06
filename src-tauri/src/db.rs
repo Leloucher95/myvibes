@@ -86,6 +86,17 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE tracks ADD COLUMN mbid TEXT;
     ALTER TABLE tracks ADD COLUMN enriched TEXT;
     "#,
+    // 5 - what a track said before the clean-up corrected its title, kept to undo it
+    r#"
+    CREATE TABLE title_fixes (
+        track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        album TEXT NOT NULL,
+        edited INTEGER NOT NULL,
+        fixed_at INTEGER NOT NULL
+    );
+    "#,
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
@@ -180,5 +191,36 @@ mod tests {
             )
             .unwrap();
         assert_eq!(fresh, 1);
+    }
+
+    #[test]
+    fn version_5_keeps_what_a_version_4_library_holds_and_has_nothing_to_undo() {
+        let mut c = Connection::open_in_memory().unwrap();
+        c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        migrate_to(&mut c, 4).unwrap();
+        c.execute_batch(
+            "INSERT INTO tracks(id, path, size, mtime, title, artist, album, edited, loudness, added_at)
+               VALUES (7, 'C:/Music/a.flac', 10, 20, 'AUD', 'Artiste', 'Album', 1, -14.5, 5);
+             INSERT INTO favorites(track_id, added_at) VALUES (7, 0);",
+        )
+        .unwrap();
+        migrate_to(&mut c, 5).unwrap();
+        let kept: (String, bool, f64) = c
+            .query_row("SELECT title, edited, loudness FROM tracks WHERE id = 7", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap();
+        assert_eq!(kept, ("AUD".into(), true, -14.5));
+        let n: i64 = c.query_row("SELECT count(*) FROM favorites", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 1);
+        let fixes: i64 = c.query_row("SELECT count(*) FROM title_fixes", [], |r| r.get(0)).unwrap();
+        assert_eq!(fixes, 0);
+        // What is kept to undo a correction leaves with its track.
+        c.execute(
+            "INSERT INTO title_fixes(track_id, title, artist, album, edited, fixed_at) VALUES (7, 'AUD', 'a', 'b', 0, 0)",
+            [],
+        )
+        .unwrap();
+        c.execute("DELETE FROM tracks WHERE id = 7", []).unwrap();
+        let fixes: i64 = c.query_row("SELECT count(*) FROM title_fixes", [], |r| r.get(0)).unwrap();
+        assert_eq!(fixes, 0);
     }
 }

@@ -302,6 +302,19 @@ déjà présent n'est pas ajouté une seconde fois, une playlist intelligente re
 `library_track` renvoie un titre par son identifiant (la file d'attente ne transporte que ce
 qu'il faut au moteur pour lire).
 
+Nettoyage (Réglages › Nettoyage, `library/cleanup.rs`, `CleanupSettings.svelte`) :
+- **Titres génériques** (`is_generic` : « AUD », « Track 01 »…) : les tags du fichier sont relus
+  par `scan::read_meta` ; un tag titre fiable devient une proposition, sinon l'utilisateur saisit
+  le titre (rien n'est deviné). Seule la base est corrigée ; la cinquième migration (`title_fixes`)
+  garde les valeurs d'avant pour « Annuler les corrections ». Aucun fichier n'est renommé.
+- **Doublons** : groupes par artiste + titre + durée à 2 s près, plus empreinte SHA-256 des seuls
+  fichiers de même taille, lue en tâche de fond hors du verrou de la base. Même empreinte =
+  « copie identique », sinon « version différente ». Rien n'est coché d'avance et il reste
+  toujours un fichier par groupe.
+- **Suppression** : corbeille Windows (`recycle`, refusée hors disque fixe), jamais de suppression
+  directe. Le morceau reste en base, marqué `missing` : playlists, favoris et historique
+  reviennent au scan suivant si le fichier est restauré.
+
 ## 6. Moteur de téléchargement existant
 
 Phase 0 : lecture complète de `Immersion.ps1`, `Sources_Etendues.ps1` et du `.bat`,
