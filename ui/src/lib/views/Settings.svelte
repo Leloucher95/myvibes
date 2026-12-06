@@ -3,7 +3,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { DropdownMenu } from "bits-ui";
   import {
-    AudioWaveform, ChevronsRight, CircleHelp, Download, Film, FolderPlus, Image, Info, Library, Palette, RefreshCw, Search, SlidersHorizontal, Trash2,
+    AudioWaveform, ChevronsRight, CircleHelp, Download, Eraser, Film, FolderPlus, Image, Info, Library, Palette, RefreshCw, Search, SlidersHorizontal, Trash2,
     TriangleAlert, Type,
   } from "@lucide/svelte";
   import Button from "../ui/Button.svelte";
@@ -16,14 +16,15 @@
   import AudioSettings from "../AudioSettings.svelte";
   import NormalizeSettings from "../NormalizeSettings.svelte";
   import EnrichSettings from "../EnrichSettings.svelte";
+  import CleanupSettings from "../CleanupSettings.svelte";
   import VisualizerSettings from "../VisualizerSettings.svelte";
   import TypographySettings from "../TypographySettings.svelte";
   import Select from "../ui/Select.svelte";
   import { help, setHelpLevel } from "../help/store.svelte";
   import { LEVELS, type HelpLevel } from "../help/texts";
-  import { lib, libState, type Folder, type Track } from "../library.svelte";
+  import { lib, libState, type Folder } from "../library.svelte";
   import { appInfo, type AppInfo } from "../api";
-  import { formatTime, timeAgo } from "../format";
+  import { timeAgo } from "../format";
   import { toast } from "../toast.svelte";
   import { upd, checkUpdates, installUpdate } from "../updates.svelte";
   import { nav, openSettings } from "../nav.svelte";
@@ -32,14 +33,12 @@
 
   const ICONS = {
     appearance: Palette, background: Image, scenes: Film, typography: Type, audio: SlidersHorizontal,
-    visualizer: AudioWaveform, library: Library, downloads: Download, help: CircleHelp, about: Info,
+    visualizer: AudioWaveform, library: Library, cleanup: Eraser, downloads: Download, help: CircleHelp, about: Info,
   } satisfies Record<SettingsTab, unknown>;
   const MORE_WIDTH = 48;
 
   let folders = $state<Folder[]>([]);
   let info = $state<AppInfo | null>(null);
-  let dupes = $state<Track[][] | null>(null);
-  let dupesOpen = $state(false);
   let removing = $state<Folder | null>(null);
 
   let query = $state("");
@@ -132,11 +131,6 @@
     removing = null;
     folders = await lib.folders();
   }
-
-  async function findDupes() {
-    dupes = await lib.duplicates();
-    dupesOpen = true;
-  }
 </script>
 
 <section class="settings">
@@ -227,10 +221,11 @@
             <div class="row">
               <Button onclick={addFolder}><FolderPlus size={16} /> Ajouter un dossier</Button>
               <Button disabled={libState.scanning} onclick={() => lib.scan()}><RefreshCw size={16} /> {libState.scanning ? "Analyse en cours…" : "Analyser maintenant"}</Button>
-              <Button variant="ghost" onclick={findDupes}>Rechercher les doublons</Button>
             </div>
           </div>
           <EnrichSettings />
+        {:else if tab === "cleanup"}
+          <CleanupSettings />
         {:else if tab === "downloads"}
           <DownloadSettings />
         {:else if tab === "help"}
@@ -275,23 +270,6 @@
     {/if}
   </div>
 </section>
-
-<Modal bind:open={dupesOpen} title="Doublons" description="Même artiste et même titre, durées à moins de 2 secondes. Rien n'est supprimé automatiquement." width={640}>
-  {#if dupes && dupes.length === 0}
-    <p>Aucun doublon trouvé.</p>
-  {:else if dupes}
-    <ul class="dupes">
-      {#each dupes as g, i (i)}
-        <li>
-          <strong>{g[0].artist} — {g[0].title}</strong>
-          {#each g as t (t.id)}
-            <div class="dim small">{formatTime(t.duration)} · {t.codec ?? "?"} · {t.path}</div>
-          {/each}
-        </li>
-      {/each}
-    </ul>
-  {/if}
-</Modal>
 
 <Modal open={removing !== null} title="Retirer ce dossier ?" description="Ses titres quittent la bibliothèque (et les playlists). Les fichiers restent sur le disque.">
   <p class="small">{removing?.path}</p>
@@ -376,5 +354,4 @@
   .small { font-size: calc(var(--font-size-base) * 12 / 14); word-break: break-all; }
   .update { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--c-accent); border-radius: var(--radius-m); background: var(--surface-2); }
   .notes { white-space: pre-line; }
-  .dupes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); user-select: text; }
 </style>

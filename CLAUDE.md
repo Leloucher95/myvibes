@@ -116,6 +116,12 @@ qui n'a pas été mesuré.
   résultat que si titre, artiste et durée concordent, et l'album quand le fichier en nomme un
   (`enrich::choose`), et note ce qu'elle a
   rempli pour pouvoir le retirer. Toute nouvelle adresse passe par `enrich::cover_url_allowed`.
+- Nettoyage (`library/cleanup.rs`, Réglages › Nettoyage) : un seul lecteur de tags (`scan::read_meta`)
+  et un seul détecteur de doublons (`cleanup::group`) ; ne pas en écrire d'autres. Un titre n'est
+  jamais deviné : proposition tirée des tags du fichier, ou saisie de l'utilisateur. Toute correction
+  garde l'ancienne valeur dans `title_fixes` (annulable). Un fichier ne quitte son dossier que coché
+  par l'utilisateur, confirmé, et par la corbeille Windows (`cleanup::recycle`) ; son morceau reste
+  en base, marqué `missing`. Empreintes de fichiers : en tâche de fond, hors du verrou de la base.
 - Typographie de l'utilisateur : variables CSS posées sur `<body>` par `typo.svelte.ts` (jamais sur
   `<html>`, réservé aux jetons du thème). Un nom de police passe toujours par `validFontName`.
 - Réglages : un écran par onglet (`ui/src/lib/settingsNav.ts`). Un nouveau réglage que l'on doit

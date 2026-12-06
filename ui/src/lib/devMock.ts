@@ -61,6 +61,11 @@ const state = {
   gainDb: null as number | null,
 };
 const loudness = { enabled: false, running: false, measured: 180, pending: 58, unmeasurable: 2 };
+// Two tracks with a title that says nothing, for the clean-up screen; the first one's "file" has a real title.
+tracks[4].title = "AUD";
+tracks[9].title = "AUD-20240131-WA0007";
+const cleanupTags: Record<number, string> = { 5: "Titre lu dans le fichier" };
+const titleFixes = new Map<number, string>();
 const enrich = { enabled: false, running: false, pending: 37, lookedUp: 0, completed: 0 };
 let queue = tracks.slice(0, 8).map(item);
 
@@ -174,8 +179,47 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
     }
     case "library_folders":
       return [{ id: 1, path: "C:\\Users\\Moi\\Musique", tracks: tracks.length, exists: true }];
-    case "library_duplicates":
-      return [];
+    case "cleanup_titles":
+      return {
+        rows: tracks
+          .filter((t) => /^AUD/.test(t.title))
+          .map((t) => ({ track: t, proposal: cleanupTags[t.id] ? { title: cleanupTags[t.id], artist: t.artist, album: t.album } : null })),
+        undoable: titleFixes.size,
+      };
+    case "cleanup_apply_titles": {
+      const requests = args.requests as { id: number; title: string | null }[];
+      for (const r of requests) {
+        const t = tracks.find((x) => x.id === r.id)!;
+        if (!titleFixes.has(t.id)) titleFixes.set(t.id, t.title);
+        t.title = r.title ?? cleanupTags[t.id];
+      }
+      setTimeout(() => emit("library://changed"));
+      return requests.length;
+    }
+    case "cleanup_undo_titles": {
+      const n = titleFixes.size;
+      for (const [id, title] of titleFixes) tracks.find((t) => t.id === id)!.title = title;
+      titleFixes.clear();
+      setTimeout(() => emit("library://changed"));
+      return n;
+    }
+    case "cleanup_duplicates": {
+      const present = (ids: number[]) => ids.map((id) => tracks.find((t) => t.id === id)!).filter((t) => !t.missing);
+      const groups = [
+        present([2, 3, 4]).map((t, i) => ({ track: { ...t, title: tracks[1].title, artist: tracks[1].artist }, size: i < 2 ? 31_457_280 : 7_340_032, copy: i < 2 ? 0 : null })),
+        present([11, 12]).map((t) => ({ track: { ...t, title: tracks[10].title, artist: tracks[10].artist }, size: 9_000_000 + t.id, copy: null })),
+      ];
+      // A pair of identical files only counts while both are there.
+      for (const g of groups) if (g.filter((t) => t.copy === 0).length < 2) for (const t of g) t.copy = null;
+      setTimeout(() => emit("cleanup://progress", [2, 2]));
+      return groups.filter((g) => g.length > 1).map((g) => ({ tracks: g }));
+    }
+    case "cleanup_trash": {
+      const ids = args.ids as number[];
+      for (const t of tracks) if (ids.includes(t.id)) t.missing = true;
+      setTimeout(() => emit("library://changed"));
+      return { trashed: ids.length, errors: [] };
+    }
     case "playlist_list":
       return playlists.map((p) => ({ id: p.id, name: p.name, smart: p.smart, tracks: p.ids.length, duration: p.ids.length * 200, cover: null }));
     case "playlist_tracks": {

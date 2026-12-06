@@ -1,4 +1,5 @@
 //! Music library: folders, tracks, favorites, playlists (manual and smart), history, stats.
+pub mod cleanup;
 pub mod scan;
 pub mod smart;
 
@@ -270,36 +271,6 @@ pub async fn library_update_track(id: i64, patch: TrackPatch, state: State<'_, A
     )
     .map_err(err)?;
     Ok(())
-}
-
-/// Duplicates = same artist and title (case and accents ignored) and durations within 2 s.
-#[tauri::command]
-pub async fn library_duplicates(state: State<'_, AppState>) -> CmdResult<Vec<Vec<Track>>> {
-    let c = state.db.lock().map_err(err)?;
-    let all = query_tracks(&c, "WHERE t.missing = 0", &[]).map_err(err)?;
-    let mut groups: std::collections::HashMap<String, Vec<Track>> = Default::default();
-    for t in all {
-        groups.entry(format!("{}|{}", scan::fold(&t.artist), scan::fold(&t.title))).or_default().push(t);
-    }
-    let mut out = Vec::new();
-    for (_, mut g) in groups {
-        g.sort_by(|a, b| a.duration.total_cmp(&b.duration));
-        let mut cluster: Vec<Track> = Vec::new();
-        for t in g {
-            if cluster.last().is_some_and(|l| (t.duration - l.duration).abs() > 2.0) {
-                if cluster.len() > 1 {
-                    out.push(std::mem::take(&mut cluster));
-                } else {
-                    cluster.clear();
-                }
-            }
-            cluster.push(t);
-        }
-        if cluster.len() > 1 {
-            out.push(cluster);
-        }
-    }
-    Ok(out)
 }
 
 #[derive(Serialize)]

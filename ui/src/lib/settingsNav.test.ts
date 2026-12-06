@@ -15,15 +15,16 @@ const SCREEN_SOURCES: Record<string, string[]> = {
   audio: [file("AudioSettings"), file("NormalizeSettings")],
   visualizer: [file("VisualizerSettings")],
   library: [file("views/Settings"), file("EnrichSettings")],
+  cleanup: [file("CleanupSettings")],
   downloads: [file("DownloadSettings")],
   help: [file("views/Settings")],
   about: [file("views/Settings")],
 };
 
 describe("settings tabs", () => {
-  it("lists the ten screens in order", () => {
-    expect(TABS.map((t) => t.id)).toEqual(["appearance", "background", "scenes", "typography", "audio", "visualizer", "library", "downloads", "help", "about"]);
-    expect(TABS.map((t) => t.label)).toEqual(["Apparence", "Fond", "Scènes", "Typographie", "Audio", "Visualiseur", "Bibliothèque", "Téléchargements", "Aide", "À propos"]);
+  it("lists the eleven screens in order", () => {
+    expect(TABS.map((t) => t.id)).toEqual(["appearance", "background", "scenes", "typography", "audio", "visualizer", "library", "cleanup", "downloads", "help", "about"]);
+    expect(TABS.map((t) => t.label)).toEqual(["Apparence", "Fond", "Scènes", "Typographie", "Audio", "Visualiseur", "Bibliothèque", "Nettoyage", "Téléchargements", "Aide", "À propos"]);
   });
 
   it("shows as many tabs as fit, keeping room for the overflow button", () => {
@@ -72,7 +73,10 @@ describe("settings search", () => {
   it("finds a setting by what it does, without accents or case", () => {
     expect(searchSettings("egaliseur").map((e) => e.tab)).toContain("audio");
     expect(searchSettings("ÉGALISEUR").map((e) => e.tab)).toContain("audio");
-    expect(searchSettings("doublons")[0].tab).toBe("library");
+    expect(searchSettings("doublons").map((e) => e.tab)).toEqual(["cleanup", "cleanup"]);
+    expect(searchSettings("nettoyage")[0].tab).toBe("cleanup");
+    expect(searchSettings("AUD").map((e) => e.target)).toContain("cleanup-titles");
+    expect(searchSettings("corbeille").map((e) => e.target)).toContain("cleanup-dupes");
     expect(searchSettings("pixabay")[0].tab).toBe("scenes");
   });
 
