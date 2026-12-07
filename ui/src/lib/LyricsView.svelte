@@ -1,7 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
-  import { SlidersHorizontal } from "@lucide/svelte";
+  import { SlidersHorizontal, X } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Help from "./ui/Help.svelte";
@@ -12,7 +12,8 @@
   import { activeLine, offsetKey } from "./lyricsOffset";
 
   type Size = "s" | "m" | "l";
-  let { size: initialSize = "m" }: { size?: Size } = $props();
+  /** `source: false` (immersive mode): the line that names the source is never shown. */
+  let { size: initialSize = "m", source = true }: { size?: Size; source?: boolean } = $props();
 
   interface Lyrics { synced: [number, string][]; plain: string | null; source: string; confidence: number | null; lrclibId: number | null }
   interface Candidate { id: number; trackName: string; artistName: string; albumName: string; duration: number; synced: boolean; score: number }
@@ -29,6 +30,14 @@
   let candidates = $state<Candidate[] | null>(null);
   let pickError = $state("");
   let pickFor: ReturnType<typeof track> = null;
+
+  let srcHidden = $state(false);
+  const showSrc = $derived(source && !srcHidden);
+  getSetting("lyrics.source.hidden").then((v) => (srcHidden = v === "1"));
+  async function hideSource(hidden: boolean) {
+    srcHidden = hidden;
+    await setSetting("lyrics.source.hidden", hidden ? "1" : "0");
+  }
 
   getSetting("lyrics.online").then((v) => (online = v === "1"));
   getSetting("lyrics.size").then((v) => {
@@ -157,13 +166,16 @@
   {/if}
 
   {#if ps.current && lyrics}
-    <footer class="pad">
+    <footer class="pad" class:bare={!showSrc}>
       <div class="src">
-        <p class="dim small">
+        {#if showSrc}<p class="dim small">
           Source : {lyrics.source}{lyrics.confidence !== null && lyrics.confidence < 1 ? ` · correspondance ${pct(lyrics.confidence)}` : ""}{lyrics.synced.length ? "" : " (non synchronisées)"}.
           {#if online}<button class="link" onclick={openPicker}>Pas les bonnes paroles ?</button>{/if}
-        </p>
+        </p>{/if}
+        <span class="acts">
+        {#if showSrc}<IconButton label="Masquer la source des paroles" size="s" onclick={() => hideSource(true)}><X size={14} /></IconButton>{/if}
         <IconButton label="Réglages des paroles (décalage, taille du texte)" size="s" active={toolsOpen} aria-expanded={toolsOpen} aria-controls="lyrics-tools" onclick={() => (toolsOpen = !toolsOpen)}><SlidersHorizontal size={14} /></IconButton>
+        </span>
       </div>
       <div class="tools" id="lyrics-tools" role="group" aria-label="Réglages des paroles" hidden={!toolsOpen}>
         {#if lyrics.synced.length}
@@ -175,6 +187,9 @@
         {/if}
         <Button variant="ghost" onclick={() => cycleSize(-1)} disabled={size === "s"}>A−</Button>
         <Button variant="ghost" onclick={() => cycleSize(1)} disabled={size === "l"}>A+</Button>
+        <!-- What the hidden line offered stays within reach here. -->
+        {#if !showSrc && online}<Button variant="ghost" onclick={openPicker}>Pas les bonnes paroles ?</Button>{/if}
+        {#if source && srcHidden}<Button variant="ghost" onclick={() => hideSource(false)}>Afficher la source</Button>{/if}
       </div>
     </footer>
   {/if}
@@ -241,6 +256,8 @@
   .plain { font-family: var(--font-lyrics, var(--lyrics-font, var(--font-ui))); text-align: var(--lyrics-align, left); white-space: pre-line; overflow: auto; flex: 1; line-height: 1.5; font-size: calc(var(--lyrics-size) * var(--lyrics-scale, 1)); }
   footer { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-3); border-top: 1px solid var(--c-border); }
   .src { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .acts { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+  footer.bare { border-top: 0; }
   .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
   .link { border: 0; background: none; color: var(--on-glass-accent); cursor: pointer; padding: 0; text-decoration: underline; font: inherit; font-size: calc(var(--font-size-base) * 12 / 14); }
   .cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); max-height: 50vh; overflow: auto; }

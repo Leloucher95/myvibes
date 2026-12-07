@@ -187,7 +187,7 @@
       <div class="split sr" role="separator" aria-orientation="vertical" aria-label="Largeur des paroles" aria-valuenow={imm.shown.right.width} aria-valuemin={220} aria-valuemax={560} tabindex="0" onpointerdown={(e) => drag("right", e)} onkeydown={(e) => nudge("right", e)}></div>
       <section class="panel right u-lyrics" aria-label="Paroles" use:frosted>
         <h2>Paroles</h2>
-        <LyricsView size="l" />
+        <LyricsView size="l" source={false} />
       </section>
     {/if}
   </div>

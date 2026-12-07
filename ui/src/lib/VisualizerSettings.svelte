@@ -34,7 +34,7 @@
 
   <div class="preview"><Visualizer /></div>
   {#if !animate}
-    <p class="dim small" role="note">Animations désactivées (profil Économie, réduction automatique ou réglage « Animations ») : le visualiseur affiche le style simplifié, quels que soient le style et le détail choisis ici.</p>
+    <p class="dim small" role="note">Animations désactivées (profil Économie, réduction automatique ou réglage « Animations ») : le visualiseur est dessiné au détail le plus bas. « Celui du thème » devient alors le style simplifié ; un style choisi ici est conservé.</p>
   {/if}
   {#if reducedMotion.current}
     <label class="check"><input type="checkbox" checked={s.force} onchange={(e) => setViz({ force: e.currentTarget.checked })} /> Animer le visualiseur même si Windows réduit les animations</label>
