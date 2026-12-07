@@ -90,12 +90,13 @@ export const shownStyle = (s: VizSettings, themeStyle: VizStyle | null): VizStyl
 
 /**
  * What is really drawn: reduced motion pauses (unless the user chose to animate anyway); with animations off (Économie profile, automatic
- * reduction, user toggle) only the light style remains, three times less often; the balanced
+ * reduction, user toggle) the theme's style gives way to the light one, three times less often; the balanced
  * profile caps the level of detail.
  */
 export function effectiveViz(s: VizSettings, env: { profile: Profile; animate: boolean; reducedMotion: boolean }): { paused: boolean; style: VizStyle; detail: Detail; every: number } {
   if (env.reducedMotion && !s.force) return { paused: true, style: "minimal", detail: "low", every: 3 };
-  if (!env.animate) return { paused: false, style: "minimal", detail: "low", every: 3 };
+  // A style the user picked themself stays theirs: drawn at low detail and three times less often.
+  if (!env.animate) return { paused: false, style: s.followTheme ? "minimal" : s.style, detail: "low", every: 3 };
   const detail = env.profile === "immersif" || s.detail === "low" ? s.detail : "medium";
   return { paused: false, style: s.style, detail, every: 1 };
 }

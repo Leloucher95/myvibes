@@ -49,6 +49,10 @@ describe("effectiveViz", () => {
     expect(effectiveViz(s, { profile: "eco", animate: false, reducedMotion: false })).toEqual({ paused: false, style: "minimal", detail: "low", every: 3 });
   });
 
+  it("keeps a style the user chose themself when animations are off, drawn lightly", () => {
+    expect(effectiveViz({ ...s, followTheme: false }, { profile: "eco", animate: false, reducedMotion: false })).toEqual({ paused: false, style: "particles", detail: "low", every: 3 });
+  });
+
   it("caps the detail on the balanced profile", () => {
     expect(effectiveViz(s, { profile: "equilibre", animate: true, reducedMotion: false })).toEqual({ paused: false, style: "particles", detail: "medium", every: 1 });
   });
