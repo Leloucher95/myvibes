@@ -129,8 +129,8 @@ fn lyrics_dir(app: &AppHandle) -> PathBuf {
 
 fn cache_file(app: &AppHandle, artist: &str, title: &str, duration: f64) -> PathBuf {
     use sha2::{Digest, Sha256};
-    // "v3": answers cached before scored matching existed are asked again.
-    let key = format!("v3\u{1f}{}", track_key(artist, title, duration));
+    // "v4": "nothing found" answers cached before file names were searched by their words are asked again.
+    let key = format!("v4\u{1f}{}", track_key(artist, title, duration));
     let hex: String = Sha256::digest(key.as_bytes()).iter().take(12).map(|b| format!("{b:02x}")).collect();
     lyrics_dir(app).join(format!("{hex}.json"))
 }
@@ -153,9 +153,14 @@ fn get_json<T: serde::de::DeserializeOwned>(
     }
 }
 
-/// Search by cleaned artist + title; if nothing, by title alone. (LRCLIB cannot search lyrics text.)
+/// Search by cleaned artist + title; if nothing, by title alone, then by their words in any field.
+/// Without an artist, the title's words are all there is. (LRCLIB cannot search lyrics text.)
 fn search(artist: &str, title: &str) -> Result<Vec<LrcLib>, String> {
     let a = agent();
+    let any = |q: String| get_json(a.get("https://lrclib.net/api/search").query("q", &q)).map(Option::unwrap_or_default);
+    if no_artist(artist) {
+        return any(keywords(title));
+    }
     let (artist, title) = (clean_artist(artist), clean_title(title));
     let list: Vec<LrcLib> =
         get_json(a.get("https://lrclib.net/api/search").query("artist_name", &artist).query("track_name", &title))?
@@ -163,7 +168,11 @@ fn search(artist: &str, title: &str) -> Result<Vec<LrcLib>, String> {
     if !list.is_empty() {
         return Ok(list);
     }
-    Ok(get_json(a.get("https://lrclib.net/api/search").query("track_name", &title))?.unwrap_or_default())
+    let list: Vec<LrcLib> = get_json(a.get("https://lrclib.net/api/search").query("track_name", &title))?.unwrap_or_default();
+    if !list.is_empty() {
+        return Ok(list);
+    }
+    any(keywords(&format!("{artist} {title}")))
 }
 
 /// A record the user chose is kept on disk: it plays offline and is not asked again.
@@ -224,7 +233,8 @@ fn online(app: &AppHandle, artist: &str, title: &str, album: &str, duration: f64
     if duration > 0.0 {
         req = req.query("duration", format!("{}", duration.round() as i64));
     }
-    let exact: Option<LrcLib> = get_json(req)?;
+    // The exact lookup needs an artist.
+    let exact: Option<LrcLib> = if no_artist(artist) { None } else { get_json(req)? };
     // The exact lookup also needs the album to match, which a downloaded file's album often won't.
     let picked = match exact {
         Some(r) => {
@@ -275,6 +285,8 @@ const NOISE: &[&str] = &[
     "lyrics",
     "lyric",
     "paroles",
+    "letra",
+    "letras",
     "clip",
     "visualizer",
     "visualiser",
@@ -334,6 +346,27 @@ pub fn clean_title(s: &str) -> String {
     tidy(&t)
 }
 
+/// What a raw file name adds around the song: "carla_morrison_disfruto_letra_mp3_2932".
+const FILE_NOISE: &[&str] = &["mp3", "m4a", "mp4", "128k", "256k", "320k", "kbps"];
+
+fn no_artist(artist: &str) -> bool {
+    let a = clean_artist(artist);
+    a.is_empty() || a == crate::library::scan::UNKNOWN_ARTIST
+}
+
+/// The words of a title that name the song: separators, packaging and a trailing serial number dropped.
+fn keywords(title: &str) -> String {
+    let cleaned = clean_title(&title.replace('_', " ")).to_lowercase();
+    let mut words: Vec<&str> = cleaned
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty() && !NOISE.contains(w) && !FILE_NOISE.contains(w))
+        .collect();
+    while words.len() > 1 && words.last().is_some_and(|w| w.bytes().all(|b| b.is_ascii_digit())) {
+        words.pop();
+    }
+    words.join(" ")
+}
+
 /// Main artist only: no " - Topic" channel suffix, no VEVO, no featured artists.
 /// "&" and " x " are kept: they are part of many duo and band names.
 pub fn clean_artist(s: &str) -> String {
@@ -385,7 +418,12 @@ pub fn score(
         let d = (cand_duration - duration).abs();
         if d <= 2.0 { 1.0 } else { (1.0 - (d - 2.0) / 8.0).max(0.0) as f32 }
     };
-    let base = 0.4 * similarity(&ct, &t) + 0.4 * similarity(&clean_artist(cand_artist), &clean_artist(artist)) + 0.2 * dur;
+    let base = if no_artist(artist) {
+        // No artist to compare: the title's words must be the candidate's artist and title together.
+        0.8 * similarity(&format!("{} {ct}", clean_artist(cand_artist)), &keywords(title)) + 0.2 * dur
+    } else {
+        0.4 * similarity(&ct, &t) + 0.4 * similarity(&clean_artist(cand_artist), &clean_artist(artist)) + 0.2 * dur
+    };
     // Synced lyrics break ties without lifting a poor match.
     let mut s = base * 0.95 + if synced { 0.05 } else { 0.0 };
     if has_word(&ct, VARIANTS) != has_word(&t, VARIANTS) {
@@ -649,6 +687,26 @@ mod tests {
         assert!(
             auto_pick(vec![rec(1, "Other song", "Someone", 180.0, true)], "S", "A", 180.0).is_none(),
             "a poor match is not taken"
+        );
+    }
+
+    #[test]
+    fn raw_file_name_without_artist_is_matched_by_its_words() {
+        let raw = "carla_morrison_disfruto_letra_mp3_2932";
+        assert_eq!(keywords(raw), "carla morrison disfruto");
+        assert_eq!(keywords("1979"), "1979", "a number alone is a title");
+        assert_eq!(clean_title("Carla Morrison - Disfruto (letra)"), "Carla Morrison - Disfruto");
+        let list = vec![
+            rec(1, "Disfruto (Amice Remix)", "Carla Morrison", 264.0, true),
+            rec(2, "Carla Morrison - Disfruto (letra)", "Carla Morrison", 247.0, true),
+            rec(3, "Disfruto", "Otra", 247.0, true),
+        ];
+        let (best, conf) = auto_pick(list, raw, crate::library::scan::UNKNOWN_ARTIST, 247.0).unwrap();
+        assert_eq!(best.id, 2);
+        assert!(conf >= 0.9, "conf {conf}");
+        assert!(
+            auto_pick(vec![rec(3, "Disfruto", "Otra", 247.0, true)], raw, "", 247.0).is_none(),
+            "same title by someone the file name does not mention is not taken"
         );
     }
 
