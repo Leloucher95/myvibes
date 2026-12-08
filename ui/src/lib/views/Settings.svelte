@@ -3,7 +3,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { DropdownMenu } from "bits-ui";
   import {
-    AudioWaveform, ChevronsRight, CircleHelp, Download, Eraser, Film, FolderPlus, Image, Info, Library, Palette, RefreshCw, Search, SlidersHorizontal, Trash2,
+    AudioWaveform, ChevronsRight, CircleHelp, Download, Eraser, FileText, Film, FolderPlus, Image, Info, Library, Palette, RefreshCw, Search, SlidersHorizontal, Trash2,
     TriangleAlert, Type,
   } from "@lucide/svelte";
   import Button from "../ui/Button.svelte";
@@ -23,7 +23,7 @@
   import { help, setHelpLevel } from "../help/store.svelte";
   import { LEVELS, type HelpLevel } from "../help/texts";
   import { lib, libState, type Folder } from "../library.svelte";
-  import { appInfo, type AppInfo } from "../api";
+  import { appInfo, showLog, type AppInfo } from "../api";
   import { timeAgo } from "../format";
   import { toast } from "../toast.svelte";
   import { upd, checkUpdates, installUpdate } from "../updates.svelte";
@@ -263,6 +263,9 @@
                 {/if}
                 <div><Button disabled={upd.checking || upd.installing} onclick={() => checkUpdates(true)}><RefreshCw size={16} /> {upd.checking ? "Vérification…" : "Rechercher une mise à jour"}</Button></div>
               {/if}
+              <h3>Journal</h3>
+              <p class="dim small">Myvibes note dans un fichier ce qui a échoué : fichiers illisibles, téléchargements, erreurs de l'interface. Rien n'est envoyé : en cas de problème, joignez ce fichier à votre message.</p>
+              <div><Button id="show-log" onclick={() => showLog().catch((e) => toast(String(e), "error"))}><FileText size={16} /> Afficher le journal</Button></div>
             {/if}
           </div>
         {/if}
