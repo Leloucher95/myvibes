@@ -81,7 +81,13 @@ if (asked.has("theme")) settings.set("theme.active", asked.get("theme")!);
 if (asked.has("profile")) settings.set("perf.profile", asked.get("profile")!);
 // The real bundled theme files, read by Vite.
 const themeFiles = import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, object>;
-const themes = Object.values(themeFiles).map((t) => ({ ...t, builtin: true, backgroundPath: null, fallbackPath: null }));
+// A bundled theme's own picture, served by Vite (`convertFileSrc` is the identity here).
+const themeImages = import.meta.glob("../../../themes/*/*.{webp,jpg,jpeg,png,avif}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const themes = Object.entries(themeFiles).map(([file, t]) => {
+  const bg = (t as { background?: { type?: string; src?: string } }).background;
+  const backgroundPath = bg?.type === "image" ? (themeImages[file.replace("theme.json", bg.src ?? "")] ?? null) : null;
+  return { ...t, builtin: true, backgroundPath, fallbackPath: null };
+});
 
 const mockScenes: { id: string; name: string; kind: string; path: string; fallbackPath: string | null }[] = [
   { id: "foret-1a2b3c", name: "Forêt (exemple)", kind: "image", path: "", fallbackPath: null },
@@ -157,9 +163,9 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return null;
     }
     case "library_albums":
-      return albums.map((a, i) => ({ album: a, artist: artists[i], year: 2020 + i, cover: null, tracks: 60, duration: 12000 }));
+      return albums.map((a, i) => ({ album: a, artist: artists[i], year: 2020 + i, cover: coverOf(i % albums.length), tracks: 60, duration: 12000 }));
     case "library_groups":
-      return (args.by === "genre" ? ["Électro", "Pop", "Jazz"] : artists).map((n) => ({ name: n, tracks: 48, albums: 4, cover: null }));
+      return (args.by === "genre" ? ["Électro", "Pop", "Jazz"] : artists).map((n, i) => ({ name: n, tracks: 48, albums: 4, cover: coverOf(i % albums.length) }));
     case "library_history":
       return tracks.slice(0, 10).map((t, i) => ({ playedAt: 1_795_000_000 - i * 600, listened: 120, track: t }));
     case "library_stats":

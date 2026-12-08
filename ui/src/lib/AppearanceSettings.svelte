@@ -14,7 +14,7 @@
   import { describeLook, resolveLook, UNIVERSE_LABEL } from "./universe";
   import ThemePreview from "./ThemePreview.svelte";
   import { followThemeLayout } from "./layout.svelte";
-  import { resetLayout } from "./immersive.svelte";
+  import { imm, resetLayout, setLayoutTools } from "./immersive.svelte";
   import { setViz } from "./viz/store.svelte";
 
   const COLOR_KEYS: [string, string][] = [
@@ -177,6 +177,7 @@
   <div class="row">
     <Button variant="ghost" onclick={followTheme}><RotateCcw size={14} /> Laisser le thème choisir la disposition et le visualiseur</Button>
   </div>
+  <label class="check"><input type="checkbox" id="immersive-tools" checked={imm.tools} onchange={(e) => setLayoutTools(e.currentTarget.checked)} /> Commandes de disposition en mode immersif <span class="dim small">(les deux boutons des zones et « Disposition par défaut », en haut à gauche ; masquées, les zones restent comme vous les avez laissées)</span></label>
 
   <div class="withhelp"><h3>Profil de rendu</h3><Help id="perf.profile" /></div>
   <!-- One choice among four: native radios (arrow keys move the choice), drawn as one segmented control. -->
@@ -270,6 +271,7 @@
   .tuni { font-size: calc(var(--font-size-base) * 12 / 14); }
   .tacts { display: flex; gap: 2px; justify-content: flex-end; }
   .row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .check { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
   .end { justify-content: flex-end; }
   .profiles { display: flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-m); background: var(--surface-2); }
   .pf { position: relative; display: grid; place-items: center; min-height: var(--hit); padding: 0 var(--space-4); border-radius: var(--radius-s); cursor: pointer; }

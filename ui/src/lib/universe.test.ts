@@ -30,7 +30,7 @@ describe("universe", () => {
   it("knows the three depths of glass and the pill player", () => {
     expect(resolveLook({ material: "glass-light", player: "pill" })).toMatchObject({ material: "glass-light", player: "pill" });
     expect(resolveLook({ material: "glass-deep" }).material).toBe("glass-deep");
-    expect(bundled.filter((t) => t.look.player === "pill").map((t) => t.id).sort()).toEqual(["glassmorphism", "verre", "vert"]);
+    expect(bundled.filter((t) => t.look.player === "pill").map((t) => t.id).sort()).toEqual(["glassmorphism", "nature", "verre", "vert"]);
   });
 
   it("falls back to standard glass on an integrated GPU with a moving background", () => {

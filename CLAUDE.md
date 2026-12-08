@@ -69,7 +69,10 @@ qui n'a pas été mesuré.
   (un seul moteur audio à la fois : deux ouvertures simultanées de la carte son échouent)
 - UI : `pnpm check` (svelte-check), `pnpm test` (vitest, fichiers `ui/src/**/*.test.ts`)
 - Mode immersif (3 zones, plein écran) : F11 ; l'ouvrir ou le quitter ne doit jamais envoyer de
-  commande au lecteur. Il n'a pas de réglage de volume.
+  commande au lecteur. Il n'a pas de réglage de volume, sauf dans celui du thème Futuriste
+  (décision du propriétaire, 8 décembre 2026) : cet univers (`orbital`) a son propre écran,
+  `ImmersiveHolo.svelte`, qui réutilise les commandes, les listes, les paroles et le visualiseur
+  existants ; il ne contient aucune logique de lecture. Les autres thèmes gardent l'écran commun.
 - Clic droit : jamais le menu de la WebView (`quietNativeMenu`, sauf dans les champs de saisie).
   Toute liste de morceaux passe par `TrackMenu.svelte` : elle lui fournit `find`, qui dit quelle
   ligne est sous le pointeur ; ne pas écrire un autre menu de morceau. Une carte qui vaut pour

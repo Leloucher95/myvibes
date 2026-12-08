@@ -23,13 +23,12 @@
     "glass": "0.35"
   },
   "background": {
-    "type": "generated",
-    "src": "aurora",
-    "tint": "#7fb7a0"
+    "type": "image",
+    "src": "foret.webp"
   },
   "look": {
     "material": "glass-light",
-    "player": "floating",
+    "player": "pill",
     "mini": "glass",
     "visualizer": "wave",
     "layout": "equilibre",

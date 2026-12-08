@@ -143,6 +143,19 @@
   --nav-radius: var(--radius-s);
   --nav-case: none;
   --nav-current-shadow: var(--edge);
+  /* The side bar as panes of its own (navigation, then what was played last), a rail of shortcuts
+     at the far end, an edge around the player: none by default. */
+  --nav-bg: transparent;
+  --nav-border: 0 solid transparent;
+  --nav-pane-radius: 0px;
+  --nav-shadow: none;
+  --nav-frost: 0;
+  --nav-grow: 1;
+  --nav-inset: 0px;
+  --recent-display: none;
+  --rail-display: none;
+  --bar-tools: contents;
+  --bar-border: 0 solid transparent;
 }
 .u-zones {
   --imm-areas: "list stage lyrics" "deck deck deck";
@@ -551,7 +564,58 @@
   --side-radius: var(--radius-l);
   --nav-case: uppercase;
   --nav-track: 0.08em;
+  /* Its immersive mode is a scene of its own (ImmersiveHolo.svelte): one tilted frame afloat in
+     space. The three lights derive from the theme's accent: as it is, then towards blue, then violet. */
+  --holo-a: var(--c-accent);
+  --holo-m: oklch(from var(--c-accent) calc(l * 0.8) calc(c * 1.35) calc(h + 50));
+  --holo-b: oklch(from var(--c-accent) calc(l * 0.74) calc(c * 1.5) calc(h + 85));
+  --holo-edge: calc(var(--u) * 3);
+  --holo-radius: calc(var(--u) * 34);
+  --holo-depth: calc(var(--u) * 1250);
+  --holo-tilt: rotateY(-15deg) rotateX(4deg);
+  --holo-glass: color-mix(in srgb, var(--c-surface) 94%, transparent);
+  --holo-line: color-mix(in srgb, var(--holo-a) 26%, transparent);
+  --holo-halo: 0 0 calc(var(--u) * 34) color-mix(in srgb, var(--holo-a) 48%, transparent);
+  --holo-glow: 0 0 calc(var(--u) * 50) color-mix(in srgb, var(--holo-a) 55%, transparent), 0 0 calc(var(--u) * 110) color-mix(in srgb, var(--holo-b) 42%, transparent),
+    0 calc(var(--u) * 60) calc(var(--u) * 80) calc(var(--u) * -30) rgb(0 0 0 / 0.9);
+  --holo-space: radial-gradient(38% 30% at 66% 16%, color-mix(in srgb, var(--holo-b) 56%, transparent), transparent 72%),
+    radial-gradient(36% 30% at 24% 28%, color-mix(in srgb, var(--holo-m) 46%, transparent), transparent 70%),
+    radial-gradient(16% 12% at 40% 12%, color-mix(in srgb, var(--holo-a) 22%, transparent), transparent 72%),
+    radial-gradient(28% 24% at 93% 52%, color-mix(in srgb, var(--holo-a) 22%, transparent), transparent 70%),
+    radial-gradient(24% 22% at 4% 60%, color-mix(in srgb, var(--holo-b) 30%, transparent), transparent 70%),
+    radial-gradient(20% 14% at 78% 40%, color-mix(in srgb, var(--holo-m) 24%, transparent), transparent 72%),
+    color-mix(in srgb, var(--c-bg) 40%, #000);
+  /* A card of the galleries, and the small panels. */
+  --holo-card: calc(var(--u) * 138);
+  --holo-panel: calc(var(--u) * 244);
+  --holo-card-radius: calc(var(--u) * 14);
+  --holo-card-shadow: 0 calc(var(--u) * 22) calc(var(--u) * 36) calc(var(--u) * -18) rgb(0 0 0 / 0.9);
+  /* Stars by the tile, at two depths; the grid of the floor; the light the floor returns. */
+  --holo-star-tile: calc(var(--u) * 260);
+  --holo-stars-near: radial-gradient(1.2px 1.2px at 12% 18%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 38% 62%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 71% 34%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 88% 81%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 54% 9%, var(--holo-star) 50%, transparent 51%);
+  --holo-stars-far: radial-gradient(1px 1px at 22% 72%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 64% 14%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 81% 58%, var(--holo-a) 50%, transparent 51%), radial-gradient(1px 1px at 43% 39%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 7% 31%, var(--holo-b) 50%, transparent 51%);
+  --holo-grid-step: calc(var(--u) * 56);
+  --holo-grid: linear-gradient(color-mix(in srgb, var(--holo-a) 34%, transparent) 0 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--holo-a) 34%, transparent) 0 1px, transparent 1px);
+  --holo-pulse: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--holo-a) 38%, transparent), color-mix(in srgb, var(--holo-b) 20%, transparent) 46%, transparent 72%);
+  --holo-star: color-mix(in srgb, var(--c-text) 90%, transparent);
+  --holo-stars: radial-gradient(1.5px 1.5px at 6% 9%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 15% 19%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 21% 6%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 30% 14%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 39% 7%, var(--holo-star) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 49% 3%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 56% 15%, var(--holo-star) 50%, transparent 51%), radial-gradient(2px 2px at 65% 6%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 74% 17%, var(--holo-star) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 86% 21%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(2px 2px at 96% 31%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 3% 37%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 98% 53%, var(--holo-star) 50%, transparent 51%), radial-gradient(1px 1px at 9% 58%, var(--holo-star) 50%, transparent 51%),
+    radial-gradient(2px 2px at 83% 41%, var(--holo-a) 50%, transparent 51%), radial-gradient(2px 2px at 17% 33%, var(--holo-b) 50%, transparent 51%);
+  --holo-galaxy: radial-gradient(closest-side, color-mix(in srgb, var(--c-text) 90%, transparent), color-mix(in srgb, var(--holo-b) 40%, transparent) 30%, color-mix(in srgb, var(--holo-m) 14%, transparent) 62%, transparent);
+  --holo-floor: radial-gradient(64% 120% at 50% 0%, color-mix(in srgb, var(--holo-a) 30%, transparent), transparent 72%),
+    radial-gradient(34% 70% at 50% 0%, color-mix(in srgb, var(--holo-b) 36%, transparent), transparent 72%), color-mix(in srgb, var(--c-bg) 70%, #000);
 }
+/* The thumbnail leans as the frame does. */
+.thumb[data-universe="orbital"] > .u-zones { transform: perspective(var(--holo-depth)) var(--holo-tilt); }
 [data-universe="orbital"] .u-zones {
   --imm-areas: "stage stage stage" "list deck lyrics";
   --imm-rows: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -792,62 +856,70 @@
 [data-universe="editorial"] .u-row[aria-current] { font-weight: 700; }
 [data-universe="editorial"] .u-row::before { font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 1.6em; }
 
-/* Nature — Organic Flow. Soft shapes and a diffuse light: the cover in a mat on the left, the
-   lyrics breathing in the middle, the playlist on the right. */
+/* Nature — Organic Flow. Panes of glass afloat over the landscape, each drawn with a thin light
+   rim. The immersive mode is laid out as the window is: the playlist where the side bar stands,
+   one large pane for the cover and the lyrics where the main panel is, the capsule of controls
+   centred under them. The landscape stays sharp between the panes. */
 [data-universe="organic"] {
-  --imm-gap: calc(var(--u) * 16);
+  --rim: calc(var(--u) * 1.5) solid color-mix(in srgb, var(--c-text) 72%, transparent);
+  --imm-gap: calc(var(--u) * 20);
   --imm-pad: calc(var(--u) * 16);
-  --bg-wash: radial-gradient(80% 70% at 12% -10%, color-mix(in srgb, var(--c-text) 12%, transparent), transparent 70%),
-    radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--c-focus) 9%, transparent), transparent 70%);
-  --zone-radius: calc(var(--u) * 40);
-  --zone-border: 0 solid transparent;
-  --zone-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 60) calc(var(--u) * -30) rgb(0 0 0 / 0.5), var(--edge);
-  --list-split: start;
-  --lyrics-bg: var(--surface-quiet);
+  --bg-wash: none;
+  --zone-radius: calc(var(--u) * 28);
+  --zone-border: var(--rim);
+  --zone-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 60) calc(var(--u) * -30) rgb(0 0 0 / 0.5);
+  --list-bg: var(--surface);
+  --list-overlay: var(--zone-overlay);
+  --list-border: var(--rim);
+  --list-shadow: var(--zone-shadow);
+  --list-frost: 1;
+  /* The lyrics have no pane of their own: they share the large one with the cover. */
+  --lyrics-bg: transparent;
   --lyrics-overlay: none;
+  --lyrics-border: 0 solid transparent;
   --lyrics-shadow: none;
   --lyrics-frost: 0;
-  --lyrics-split-display: none;
-  --lyrics-scale: 1.1;
-  --lyrics-lh: 1.75;
+  --lyrics-scale: 0.95;
+  --lyrics-lh: 1.6;
   --lyrics-weight: 500;
   --lyrics-on-scale: 1;
   --plate-display: block;
-  --stage-pad: calc(var(--u) * 32) calc(var(--u) * 28) calc(var(--u) * 84);
-  --cover-size: min(74cqw, 100cqh - 16em, calc(var(--u) * 400));
-  --cover-radius: calc(var(--u) * 34);
-  --cover-mat: calc(var(--u) * 12);
-  --cover-mat-bg: color-mix(in srgb, var(--c-text) 14%, transparent);
+  --plate-col: stage-start / lyrics-end;
+  --plate-row: stage-start / stage-end;
+  --stage-gap: calc(var(--u) * 20);
+  --cover-size: min(66cqw, 100cqh - 12em, calc(var(--u) * 380));
+  --cover-radius: var(--radius-m);
   --cover-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 50) calc(var(--u) * -24) rgb(0 0 0 / 0.5);
   --meta-bg: transparent;
-  --deck-bg: transparent;
-  --deck-overlay: none;
-  --deck-border: 0 solid transparent;
-  --deck-shadow: none;
-  --deck-frost: 0;
-  --deck-flow: column;
-  --deck-gap: calc(var(--u) * 6);
-  --deck-pad: 0 calc(var(--u) * 28) calc(var(--u) * 22);
-  --viz-area: stage;
-  --viz-justify: stretch;
-  --viz-align: end;
-  --viz-w: auto;
-  --viz-h: calc(var(--u) * 64);
-  --viz-margin: calc(var(--u) * 14) calc(var(--u) * 24);
+  --meta-pad: 0px;
+  --deck-radius: var(--radius-pill);
+  --deck-max: calc(var(--u) * 812);
+  --deck-justify: center;
   --row-radius: var(--radius-pill);
   --row-pad: calc(var(--u) * 8) calc(var(--u) * 16);
   --row-current-bg: var(--surface-bare);
-  --shell-gap: calc(var(--u) * 12);
+  --shell-gap: calc(var(--u) * 16);
   --content-radius: var(--radius-l);
+  --content-border: var(--rim);
+  --content-shadow: none;
   --side-radius: var(--radius-l);
   --nav-radius: var(--radius-pill);
+  --nav-bg: var(--surface);
+  --nav-border: var(--rim);
+  --nav-pane-radius: var(--radius-l);
+  --nav-frost: 1;
+  --nav-grow: 0;
+  --nav-inset: var(--shell-gap);
+  --recent-display: flex;
+  --rail-display: flex;
+  --bar-tools: none;
+  --bar-border: var(--rim);
 }
-[data-universe="organic"] .u-zones {
-  --imm-areas: "stage lyrics list" "deck lyrics list";
-  --imm-cols: minmax(calc(var(--u) * 300), 0.9fr) minmax(0, 1fr) var(--zl);
+[data-universe="organic"] .u-zones { --imm-areas: "list stage lyrics" "deck deck deck"; }
+/* The visualizer stays inside the capsule, which is centred and no wider than `--deck-max`. */
+[data-universe="organic"] .u-center > .u-viz {
+  margin: calc(var(--imm-gap) / 2) max(calc(var(--imm-gap) / 2 + var(--u) * 20), calc((100% - var(--deck-max)) / 2 + var(--u) * 20));
 }
-[data-universe="organic"] .u-zones[data-right="0"] { --imm-areas: "stage stage list" "deck deck list"; }
-[data-universe="organic"] .u-zones > .u-lyrics { padding-inline: calc(var(--u) * 16); }
 
 /* Rétro — Analog Dreams. A hi-fi rack: the record out of its sleeve, a faceplate with two reels
    that show the progress, the lyrics on the paper of the liner notes, the cassettes on a shelf. */

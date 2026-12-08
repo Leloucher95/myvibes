@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Futuriste · Mode immersif</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #b4f3ff;outline-offset:3px}
+.card{transition:transform 3.2s linear}
+.card.quick{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card.jump{transition:none}
+.face{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.card:hover .face,.card:focus-visible .face{transform:scale(1.1);box-shadow:0 0 0 2px #5ee6ff,0 18px 40px -10px rgba(94,230,255,.6)}
+.info{opacity:0;transition:opacity .2s}
+.card:hover .info,.card:focus-visible .info{opacity:1}
+.drawer{transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.ghost:hover{background:rgba(94,230,255,.14)}
+@media (prefers-reduced-motion:reduce){.card,.face,.info,.drawer{transition:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 810px; overflow: hidden; color: #e4ebf5; font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 14px; background: radial-gradient(36% 28% at 66% 18%, rgba(124,92,255,0.5), transparent 72%), radial-gradient(34% 28% at 26% 30%, rgba(40,120,255,0.38), transparent 70%), radial-gradient(20% 12% at 60% 22%, rgba(255,150,220,0.3), transparent 70%), radial-gradient(26% 22% at 90% 52%, rgba(94,230,255,0.16), transparent 70%), radial-gradient(22% 20% at 6% 60%, rgba(160,107,255,0.2), transparent 70%), #02040c">
+<svg aria-hidden="true" viewBox="0 0 1440 810" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<g fill="#e4ebf5"><circle cx="90" cy="70" r="1.4"/><circle cx="210" cy="150" r="1"/><circle cx="300" cy="46" r="2.4"/><circle cx="430" cy="110" r="1"/><circle cx="560" cy="60" r="1.2"/><circle cx="700" cy="24" r="1.5"/><circle cx="800" cy="120" r="1"/><circle cx="930" cy="52" r="1.8"/><circle cx="1060" cy="140" r="1"/><circle cx="1240" cy="170" r="1.3"/><circle cx="1390" cy="250" r="2"/><circle cx="50" cy="300" r="1.1"/><circle cx="1410" cy="430" r="1.2"/><circle cx="130" cy="470" r="1"/><circle cx="1330" cy="560" r="1"/><circle cx="640" cy="150" r="0.9"/><circle cx="880" cy="170" r="0.9"/></g>
+<defs><radialGradient id="gal"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.12" stop-color="#ffd9f4" stop-opacity="0.7"/><stop offset="0.45" stop-color="#8f7bff" stop-opacity="0.35"/><stop offset="1" stop-color="#4f7dff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="930" cy="118" rx="250" ry="58" fill="url(#gal)" transform="rotate(-22 930 118)"/>
+<ellipse cx="930" cy="118" rx="150" ry="20" fill="none" stroke="#e4ebf5" stroke-opacity="0.35" transform="rotate(-22 930 118)"/>
+<g fill="#5ee6ff"><circle cx="1180" cy="330" r="2.2"/><circle cx="1215" cy="372" r="1.4"/><circle cx="1150" cy="392" r="1.8"/><circle cx="1238" cy="318" r="1.2"/><circle cx="250" cy="250" r="1.8"/><circle cx="214" cy="286" r="1.2"/></g>
+<g fill="#ff9be0"><circle cx="1196" cy="350" r="1.8"/><circle cx="1168" cy="362" r="2.4"/><circle cx="1226" cy="396" r="1.4"/><circle cx="236" cy="270" r="2.2"/><circle cx="280" cy="296" r="1.4"/></g>
+<path d="M1100 40h180l24 24h110M24 110h130l20 20h70M1300 600h110M30 610h120" fill="none" stroke="#5ee6ff" stroke-opacity="0.5" stroke-width="1.2"/>
+<path d="M40 150a700 300 0 0 1 1360 0" fill="none" stroke="#5ee6ff" stroke-opacity="0.28" stroke-width="1.5"/>
+<path d="M-40 210a780 340 0 0 1 1520 0" fill="none" stroke="#5ee6ff" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="2 10"/>
+<rect y="640" width="1440" height="170" fill="#050915"/>
+<ellipse cx="720" cy="700" rx="470" ry="52" fill="#5ee6ff" opacity="0.2"/>
+<path d="M300 648h840" stroke="#5ee6ff" stroke-opacity="0.5" stroke-width="2"/>
+<ellipse cx="720" cy="690" rx="250" ry="20" fill="#a06bff" opacity="0.2"/>
+<path d="M0 640h1440" stroke="#1d2c4d"/>
+<path d="M0 676h330M1110 676h330" stroke="#5ee6ff" stroke-width="3" stroke-linecap="round"/>
+<path d="M0 720h190M1250 720h190" stroke="#4f7dff" stroke-width="2" stroke-linecap="round"/>
+</svg>
+
+<div onWheel="{{wheelL}}" onMouseEnter="{{holdLOn}}" onMouseLeave="{{holdLOff}}" style="position: absolute; left: 0; top: 150px; width: 720px; height: 440px; perspective: 1000px; perspective-origin: 100% 45%">
+<sc-for list="{{left}}" as="c" hint-placeholder-count="7">
+<button class="{{c.cls}}" aria-label="{{c.aria}}" onClick="{{c.pick}}" style="position: absolute; left: 0; top: 110px; width: 150px; height: 200px; padding: 0; border: 0; background: none; z-index: {{c.zi}}; transform: {{c.tf}}">
+<span class="face" style="display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; width: 100%; height: 100%; padding: 10px; border-radius: 14px; border: 1.5px solid {{c.edge}}; background: {{c.art}}; text-align: left; box-shadow: 0 22px 36px -18px rgba(0,0,0,0.9)">
+<span aria-hidden="true"></span>
+<span class="info" style="display: block; padding: 6px 8px; border-radius: 8px; background: rgba(2,6,15,0.86)"><span style="display: block; font-weight: 600; font-size: 13px">{{c.t}}</span><span style="display: block; font-size: 12px; color: #9db0cb">{{c.s}}</span></span>
+</span>
+</button>
+</sc-for>
+</div>
+<div onWheel="{{wheelR}}" onMouseEnter="{{holdROn}}" onMouseLeave="{{holdROff}}" style="position: absolute; right: 0; top: 150px; width: 720px; height: 440px; perspective: 1000px; perspective-origin: 0% 45%">
+<sc-for list="{{right}}" as="c" hint-placeholder-count="7">
+<button class="{{c.cls}}" aria-label="{{c.aria}}" onClick="{{c.pick}}" style="position: absolute; right: 0; top: 110px; width: 150px; height: 200px; padding: 0; border: 0; background: none; z-index: {{c.zi}}; transform: {{c.tf}}">
+<span class="face" style="display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; width: 100%; height: 100%; padding: 10px; border-radius: 14px; border: 1.5px solid {{c.edge}}; background: {{c.art}}; text-align: left; box-shadow: 0 22px 36px -18px rgba(0,0,0,0.9)">
+<span aria-hidden="true"></span>
+<span class="info" style="display: block; padding: 6px 8px; border-radius: 8px; background: rgba(2,6,15,0.86)"><span style="display: block; font-weight: 600; font-size: 13px">{{c.t}}</span><span style="display: block; font-size: 12px; color: #9db0cb">{{c.s}}</span></span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<div style="position: absolute; left: 26px; top: 596px; display: flex; gap: 8px; z-index: 30">
+<button class="ghost" aria-label="Galerie de gauche : reculer" onClick="{{prevL}}" style="width: 44px; height: 44px; border: 1px solid #5ee6ff; border-radius: 50%; background: rgba(6,12,32,0.9); display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ee6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="ghost" aria-label="Galerie de gauche : avancer" onClick="{{nextL}}" style="width: 44px; height: 44px; border: 1px solid #5ee6ff; border-radius: 50%; background: rgba(6,12,32,0.9); display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ee6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div style="position: absolute; right: 26px; top: 596px; display: flex; gap: 8px; z-index: 30">
+<button class="ghost" aria-label="Galerie de droite : reculer" onClick="{{prevR}}" style="width: 44px; height: 44px; border: 1px solid #5ee6ff; border-radius: 50%; background: rgba(6,12,32,0.9); display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ee6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="ghost" aria-label="Galerie de droite : avancer" onClick="{{nextR}}" style="width: 44px; height: 44px; border: 1px solid #5ee6ff; border-radius: 50%; background: rgba(6,12,32,0.9); display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ee6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+
+<div style="position: absolute; left: 370px; top: 148px; width: 700px; height: 470px; perspective: 1250px; z-index: 20">
+<div style="box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; border: 3px solid transparent; border-radius: 34px; background: linear-gradient(rgba(8,14,38,0.94), rgba(10,12,40,0.94)) padding-box, linear-gradient(125deg, #5ee6ff, #4f7dff 45%, #a06bff) border-box; box-shadow: 0 0 50px rgba(94,230,255,0.55), 0 0 110px rgba(160,107,255,0.4), 0 60px 80px -30px rgba(0,0,0,0.95); transform: rotateY(-16deg) rotateX(4deg); overflow: hidden">
+<div style="flex: none; height: 66px; display: flex; align-items: center; gap: 16px; padding: 0 14px 0 22px; border-bottom: 1px solid #22335c">
+<svg role="img" aria-label="Myvibes" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5ee6ff" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg>
+<span style="font-weight: 600; letter-spacing: 0.04em">Myvibes</span>
+<div style="flex: 1; min-width: 0; padding-left: 14px; border-left: 1px solid #22335c">
+<h1 style="margin: 0; font-size: 19px; font-weight: 600; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif">{{nowTitle}}</h1>
+<div style="font-size: 12px; color: #9db0cb">{{nowLine}}</div>
+</div>
+<button class="ghost" aria-label="Réglages" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg></button>
+<button class="ghost" aria-label="Menu" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button class="ghost" aria-label="Revenir à l’interface classique" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div style="flex: 1; min-height: 0; display: flex">
+<nav aria-label="Bibliothèque" style="flex: none; width: 150px; display: flex; flex-direction: column; padding: 10px 8px; border-right: 1px solid #22335c">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+<button class="ghost" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13px">{{n}}</button>
+</sc-for>
+</nav>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 18px">
+<div style="align-self: stretch; display: flex; align-items: center; gap: 14px">
+<svg aria-hidden="true" viewBox="0 0 100 80" preserveAspectRatio="none" style="flex: 1; min-width: 0; height: 90px" stroke="#5ee6ff" stroke-width="2.4" stroke-linecap="round"><path d="M4 36v8M12 30v20M20 24v32M28 34v12M36 18v44M44 28v24M52 10v60M60 26v28M68 16v48M76 30v20M84 22v36M92 12v56" vector-effect="non-scaling-stroke"/></svg>
+<button aria-label="{{toggleLabel}}" onClick="{{toggle}}" style="flex: none; width: 96px; height: 96px; border: 2px solid #5ee6ff; border-radius: 50%; background: rgba(94,230,255,0.14); box-shadow: 0 0 30px rgba(94,230,255,0.45); display: grid; place-items: center"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="#e4ebf5" stroke="#e4ebf5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="{{toggleIcon}}"/></svg></button>
+<svg role="img" aria-label="Visualiseur" viewBox="0 0 100 80" preserveAspectRatio="none" style="flex: 1; min-width: 0; height: 90px" stroke="#a06bff" stroke-width="2.4" stroke-linecap="round"><path d="M8 12v56M16 22v36M24 30v20M32 16v48M40 26v28M48 10v60M56 28v24M64 18v44M72 34v12M80 24v32M88 30v20M96 36v8" vector-effect="non-scaling-stroke"/></svg>
+</div>
+<div style="font-size: 12px; color: #9db0cb; letter-spacing: 0.08em; text-transform: uppercase">{{stateLabel}}</div>
+</div>
+<section class="drawer" aria-label="Paroles" style="flex: none; width: {{drawerW}}; overflow: hidden; background: rgba(4,8,24,0.72); border-left: 1px solid {{drawerEdge}}">
+<div style="box-sizing: border-box; width: 220px; height: 100%; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9db0cb">Paroles</div>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; line-height: 1.5">
+<div style="font-size: 13px; color: #9db0cb">[ligne déjà chantée]</div>
+<div style="font-size: 17px; font-weight: 600; color: #ffffff">[ligne chantée en ce moment]</div>
+<div style="font-size: 13px; color: #b9c7dc">[ligne suivante]</div>
+<div style="font-size: 13px; color: #b9c7dc">[ligne suivante]</div>
+</div>
+<button class="ghost" aria-pressed="true" style="min-height: 44px; padding: 0 12px; border: 1px solid #5ee6ff; border-radius: 999px; background: none; font-size: 12px">Défilement automatique</button>
+</div>
+</section>
+</div>
+<div style="flex: none; padding: 10px 22px 14px; border-top: 1px solid #22335c; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 12px; font-variant-numeric: tabular-nums">
+<span>1:34</span>
+<div style="flex: 1; height: 4px; border-radius: 999px; background: #22335c"><div style="width: 38%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ee6ff, #a06bff)"></div></div>
+<span>4:07</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<button class="ghost" aria-label="Lecture aléatoire" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l8 10h5M3 17h4l2.5-3M14.5 10L15 7h5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
+<button class="ghost" aria-label="Précédent" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 5v14M19 5l-10 7 10 7z"/></svg></button>
+<button aria-label="{{toggleLabel}}" onClick="{{toggle}}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: #5ee6ff; color: #021a22; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="{{toggleIcon}}"/></svg></button>
+<button class="ghost" aria-label="Suivant" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+<button class="ghost" aria-label="Répétition" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 12v3a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/></svg></button>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg role="img" aria-label="Volume" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6"/></svg>
+<div style="width: 90px; height: 4px; border-radius: 999px; background: #22335c"><div style="width: 70%; height: 100%; border-radius: 999px; background: #e4ebf5"></div></div>
+</div>
+<button class="ghost" aria-pressed="{{lyricsOn}}" onClick="{{toggleLyrics}}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{lyricsEdge}}; border-radius: 999px; background: none; font-size: 13px">Paroles</button>
+<button class="ghost" style="min-height: 44px; padding: 0 14px; border: 1px solid #2a3f66; border-radius: 999px; background: none; font-size: 13px">File d’attente</button>
+</div>
+</div>
+</div>
+</div>
+
+<section aria-label="De votre bibliothèque" style="position: absolute; left: 44px; top: 34px; width: 250px; perspective: 800px; z-index: 25">
+<div style="padding: 12px 14px; border: 1px solid rgba(94,230,255,0.6); border-radius: 14px; background: rgba(8,14,38,0.92); box-shadow: 0 18px 30px -16px rgba(0,0,0,0.9); transform: rotateY(16deg)">
+<div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9db0cb">De votre bibliothèque</div>
+<div style="margin-top: 8px; font-size: 13px"><span style="color: #9db0cb">Ajouté récemment · </span>Racines, Amaya</div>
+<div style="margin-top: 4px; font-size: 13px"><span style="color: #9db0cb">Le plus écouté · </span>Nova Lane</div>
+</div>
+</section>
+<section aria-label="Son" style="position: absolute; right: 44px; top: 34px; width: 250px; perspective: 800px; z-index: 25">
+<div style="padding: 12px 14px; border: 1px solid rgba(160,107,255,0.7); border-radius: 14px; background: rgba(8,14,38,0.92); box-shadow: 0 18px 30px -16px rgba(0,0,0,0.9); transform: rotateY(-16deg)">
+<div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9db0cb">Son</div>
+<div style="margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="flex: none; width: 62px">Volume</span><div style="flex: 1; height: 4px; border-radius: 999px; background: #22335c"><div style="width: 70%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ee6ff, #a06bff)"></div></div></div>
+<div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 13px"><span>Égaliseur</span><span style="color: #9db0cb">Désactivé</span></div>
+<div style="margin-top: 4px; display: flex; justify-content: space-between; font-size: 13px"><span>Sortie</span><span style="color: #9db0cb">Périphérique par défaut</span></div>
+</div>
+</section>
+<section aria-label="En cours" style="position: absolute; right: 60px; top: 672px; width: 260px; perspective: 800px; z-index: 25">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 1px solid rgba(94,230,255,0.6); border-radius: 14px; background: rgba(8,14,38,0.92); box-shadow: 0 18px 30px -16px rgba(0,0,0,0.9); transform: rotateY(-14deg) rotateX(6deg)">
+<div style="flex: none; width: 48px; height: 48px; border-radius: 8px; background: {{nowTint}}"></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 13px">{{nowTitle}}</div><div style="font-size: 12px; color: #9db0cb">{{nowArtist}}</div></div>
+<div style="font-size: 12px; color: #5ee6ff">{{stateLabel}}</div>
+</div>
+</section>
+
+<sc-if value="{{hasOpen}}" hint-placeholder-val="{{false}}">
+<section aria-label="{{openKind}}" style="position: absolute; left: 44px; top: 196px; width: 300px; box-sizing: border-box; padding: 14px; border: 1px solid #5ee6ff; border-radius: 16px; background: rgba(6,10,30,0.97); box-shadow: 0 30px 50px -20px rgba(0,0,0,0.95); z-index: 40">
+<div style="display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9db0cb">{{openKind}}</div><h2 style="margin: 2px 0 0; font-size: 20px; font-weight: 600">{{openTitle}}</h2></div>
+<button class="ghost" aria-label="Fermer" onClick="{{closeOpen}}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div style="display: flex; gap: 8px; margin: 10px 0">
+<button onClick="{{playAll}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #5ee6ff; color: #021a22; font-weight: 600; font-size: 13px">Tout lire</button>
+<button class="ghost" onClick="{{playShuffled}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #2a3f66; border-radius: 999px; background: none; font-size: 13px">Aléatoire</button>
+</div>
+<sc-for list="{{openTracks}}" as="t" hint-placeholder-count="3">
+<button class="ghost" onClick="{{t.play}}" style="display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; text-align: left; align-items: center; font-size: 13px"><span>{{t.title}}</span><span style="color: #9db0cb">{{t.artist}}</span></button>
+</sc-for>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+state = { now: 0, paused: false, lyrics: false, offL: 0, offR: 0, dirL: 1, dirR: 1, quickL: false, quickR: false, holdL: false, holdR: false, open: null };
+componentDidMount() {
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+this.timer = setInterval(() => this.setState((s) => ({
+offL: s.holdL ? s.offL : s.offL + 1, dirL: 1, quickL: false,
+offR: s.holdR ? s.offR : s.offR + 1, dirR: 1, quickR: false
+})), 3200);
+}
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const s = this.state;
+const T = [['Néons', 'Kiro', 'Minuit', '#1b2f6b'], ['Minuit', 'Nova Lane', 'Minuit', '#35505a'], ['Horizons', 'Delta Nine', 'Horizons', '#4a3f36'], ['Racines', 'Amaya', 'Racines', '#55523a'], ['Morceau 5', 'Kiro', 'Minuit', '#5a3550'], ['Morceau 6', 'Nova Lane', 'Horizons', '#2f5a52'], ['Morceau 7', 'Amaya', 'Racines', '#5a4a2f']]
+.map((t) => ({ title: t[0], artist: t[1], album: t[2], tint: t[3] }));
+const ICON = {
+track: 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+album: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+artist: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0'
+};
+const KIND = { album: 'Album', artist: 'Artiste' };
+const L = [['album', 'Minuit'], ['track', 2], ['artist', 'Nova Lane'], ['track', 3], ['album', 'Racines'], ['track', 1], ['artist', 'Delta Nine']];
+const R = [['artist', 'Amaya'], ['track', 4], ['album', 'Horizons'], ['track', 5], ['artist', 'Kiro'], ['track', 6], ['track', 0]];
+// Stand-ins for covers and artist pictures: in the app each card shows the real cover from the library.
+const COVERS = [
+'radial-gradient(circle at 30% 28%, #ffd27a 0 16%, transparent 17%), linear-gradient(160deg, #ff7a59, #7a2f8f)',
+'conic-gradient(from 210deg at 60% 62%, #0b1b4d, #2d7dd2, #9be7ff, #0b1b4d)',
+'radial-gradient(circle at 70% 76%, #f1f1f1 0 28%, #2a9d8f 29% 54%, #264653 55%)',
+'linear-gradient(180deg, #f72585, #3a0ca3 60%, #0b0f2e)',
+'radial-gradient(circle at 50% 42%, #fff3b0 0 12%, #e09f3e 13% 38%, #540b0e 39%)',
+'repeating-linear-gradient(135deg, #0d1b2a 0 14px, #e63946 14px 20px, #f1faee 20px 24px)',
+'radial-gradient(circle at 24% 80%, #90e0ef 0 22%, transparent 23%), linear-gradient(200deg, #03045e, #0077b6 55%, #caf0f8)'
+];
+const FACES = [
+'radial-gradient(circle at 50% 36%, #f2d0b0 0 17%, transparent 18%), radial-gradient(ellipse at 50% 104%, #1d3557 0 46%, transparent 47%), linear-gradient(#6d9dc5, #a8dadc)',
+'radial-gradient(circle at 50% 36%, #c68863 0 17%, transparent 18%), radial-gradient(ellipse at 50% 104%, #3c1642 0 46%, transparent 47%), linear-gradient(#f6ae2d, #f26419)',
+'radial-gradient(circle at 50% 36%, #8d5b3e 0 17%, transparent 18%), radial-gradient(ellipse at 50% 104%, #0b3d2e 0 46%, transparent 47%), linear-gradient(#b8f2e6, #5e6472)'
+];
+const side = (list, off, dir, quick, sign) => list.map((c, i) => {
+const n = list.length;
+const p = ((i - off) % n + n) % n;
+const x = -320 + p * 130;
+const wrapped = (dir > 0 && p === n - 1) || (dir < 0 && p === 0);
+const isTrack = c[0] === 'track';
+const t = isTrack ? T[c[1]] : null;
+const title = isTrack ? t.title : c[1];
+const sub = isTrack ? t.artist : KIND[c[0]];
+return {
+t: title, s: sub, icon: ICON[c[0]],
+art: c[0] === 'artist' ? FACES[i % 3] : COVERS[(i * 3 + (sign > 0 ? 0 : 2)) % 7],
+edge: isTrack && c[1] === s.now ? '#ffffff' : 'rgba(94,230,255,0.55)',
+zi: 3 - (i % 3),
+cls: 'card' + (wrapped ? ' jump' : quick ? ' quick' : ''),
+tf: 'translateX(' + sign * x + 'px) translateY(' + [40, -46, 104][i % 3] + 'px) translateZ(' + [40, -240, -110][i % 3] + 'px) rotateY(' + sign * [36, 22, 44][i % 3] + 'deg) rotateZ(' + sign * [-3, 2.5, -1.5][i % 3] + 'deg) scale(' + [1.12, 0.86, 1][i % 3] + ')',
+aria: (isTrack ? 'Lire ' + title + ', ' + sub : 'Ouvrir ' + sub.toLowerCase() + ' ' + title),
+pick: () => (isTrack ? this.setState({ now: c[1], paused: false }) : this.setState({ open: { kind: c[0], title: c[1] } }))
+};
+});
+const now = T[s.now];
+const open = s.open;
+const openList = open ? T.map((t, i) => ({ t, i })).filter((e) => (open.kind === 'album' ? e.t.album : e.t.artist) === open.title) : [];
+const step = (key, dirKey, quickKey, d) => () => this.setState((st) => ({ [key]: st[key] + d, [dirKey]: d, [quickKey]: true }));
+return {
+left: side(L, s.offL, s.dirL, s.quickL, 1),
+right: side(R, s.offR, s.dirR, s.quickR, -1),
+nav: ['Bibliothèque', 'Playlists', 'Artistes', 'Albums', 'Favoris', 'File d’attente'],
+nowTitle: now.title, nowArtist: now.artist, nowLine: now.artist + ' · ' + now.album, nowTint: now.tint,
+stateLabel: s.paused ? 'En pause' : 'En lecture',
+toggleLabel: s.paused ? 'Lecture' : 'Pause',
+toggleIcon: s.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14',
+toggle: () => this.setState({ paused: !s.paused }),
+lyricsOn: s.lyrics ? 'true' : 'false',
+lyricsEdge: s.lyrics ? '#5ee6ff' : '#2a3f66',
+drawerW: s.lyrics ? '220px' : '0px',
+drawerEdge: s.lyrics ? '#22335c' : 'transparent',
+toggleLyrics: () => this.setState({ lyrics: !s.lyrics }),
+prevL: step('offL', 'dirL', 'quickL', -1), nextL: step('offL', 'dirL', 'quickL', 1),
+prevR: step('offR', 'dirR', 'quickR', -1), nextR: step('offR', 'dirR', 'quickR', 1),
+wheelL: (e) => step('offL', 'dirL', 'quickL', e.deltaY > 0 ? 1 : -1)(),
+wheelR: (e) => step('offR', 'dirR', 'quickR', e.deltaY > 0 ? 1 : -1)(),
+holdLOn: () => this.setState({ holdL: true }), holdLOff: () => this.setState({ holdL: false }),
+holdROn: () => this.setState({ holdR: true }), holdROff: () => this.setState({ holdR: false }),
+hasOpen: !!open,
+openKind: open ? KIND[open.kind] : '',
+openTitle: open ? open.title : '',
+openTracks: openList.map((e) => ({ title: e.t.title, artist: e.t.artist, play: () => this.setState({ now: e.i, paused: false }) })),
+playAll: () => openList.length && this.setState({ now: openList[0].i, paused: false }),
+playShuffled: () => openList.length && this.setState({ now: openList[Math.floor(Math.random() * openList.length)].i, paused: false }),
+closeOpen: () => this.setState({ open: null })
+};
+}
+}
+</script>
+</body>
+</html>

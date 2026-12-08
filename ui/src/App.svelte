@@ -3,10 +3,12 @@
   import TitleBar from "./lib/TitleBar.svelte";
   import Sidebar from "./lib/Sidebar.svelte";
   import PlayerBar from "./lib/PlayerBar.svelte";
+  import ShellTools from "./lib/ShellTools.svelte";
   import QueuePanel from "./lib/QueuePanel.svelte";
   import LyricsPanel from "./lib/LyricsPanel.svelte";
   import PerfOverlay from "./lib/PerfOverlay.svelte";
   import ImmersiveMode from "./lib/ImmersiveMode.svelte";
+  import ImmersiveHolo from "./lib/ImmersiveHolo.svelte";
   import { imm, initImmersive } from "./lib/immersive.svelte";
   import Toasts from "./lib/ui/Toasts.svelte";
   import Home from "./lib/views/Home.svelte";
@@ -18,7 +20,7 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { currentLook, initAppearance, look, syncLook } from "./lib/appearance.svelte";
+  import { currentLook, initAppearance, look, shownLook, syncLook } from "./lib/appearance.svelte";
   import { frosted } from "./lib/frost.svelte";
   import { initLayout, suggestLayout } from "./lib/layout.svelte";
   import { layoutName } from "./lib/universe";
@@ -106,11 +108,13 @@
     </main>
     <!-- One lyrics view at a time: the immersive mode has its own (shared state stays in settings). -->
     {#if ui.queueOpen}<QueuePanel />{:else if ui.lyricsOpen && !imm.open}<LyricsPanel />{/if}
+    <aside class="rail" aria-label="Raccourcis" use:frosted><ShellTools /></aside>
   </div>
   <PlayerBar />
 </div>
 <!-- Outside the shell, which is hidden while the immersive mode is open. -->
-{#if imm.open}<ImmersiveMode />{/if}
+<!-- Futuriste has a scene of its own; a narrow window falls back to the shared one, which shows one zone at a time. -->
+{#if imm.open}{#if shownLook().universe === "orbital" && !imm.compact}<ImmersiveHolo />{:else}<ImmersiveMode />{/if}{/if}
 <Toasts />
 {#if ui.perfOpen}<PerfOverlay />{/if}
 <CommandPalette bind:open={paletteOpen} />
@@ -130,5 +134,18 @@
     padding: var(--space-5);
     background-image: var(--panel-overlay);
     box-shadow: var(--content-shadow);
+  }
+  /* The shortcuts of the player bar, in a capsule at the far end, where the composition has one. */
+  .rail {
+    display: var(--rail-display);
+    flex-direction: column;
+    align-self: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-1);
+    background-color: var(--nav-bg);
+    background-clip: padding-box;
+    border: var(--nav-border);
+    border-radius: var(--radius-pill);
+    --frost: var(--nav-frost);
   }
 </style>

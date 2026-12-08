@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { Heart, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, ListMusic, PictureInPicture2, MicVocal, Maximize2 } from "@lucide/svelte";
+  import { Heart, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Slider from "./ui/Slider.svelte";
   import SeekBar from "./SeekBar.svelte";
-  import { openImmersive } from "./immersive.svelte";
+  import ShellTools from "./ShellTools.svelte";
   import Cover from "./Cover.svelte";
   import { player } from "./api";
   import { ps } from "./player.svelte";
-  import { ui } from "./uiState.svelte";
   import { frosted } from "./frost.svelte";
   import { shownLook } from "./appearance.svelte";
   import { lib, libState } from "./library.svelte";
@@ -73,10 +72,7 @@
 
   <div class="right">
     {#if !ps.deviceOk}<span class="warn" role="status">Aucune sortie audio</span>{/if}
-    <IconButton label="Paroles" active={ui.lyricsOpen && !ui.queueOpen} onclick={() => { ui.lyricsOpen = !(ui.lyricsOpen && !ui.queueOpen); ui.queueOpen = false; }}><MicVocal size={18} /></IconButton>
-    <IconButton label="File d'attente" active={ui.queueOpen} onclick={() => { ui.queueOpen = !ui.queueOpen; if (ui.queueOpen) ui.lyricsOpen = false; }}><ListMusic size={18} /></IconButton>
-    <IconButton label="Mini-lecteur" onclick={() => ui.openMini()}><PictureInPicture2 size={18} /></IconButton>
-    <IconButton label="Mode immersif (F11)" onclick={openImmersive}><Maximize2 size={18} /></IconButton>
+    <div class="tools"><ShellTools /></div>
     <IconButton label={ps.muted ? "Réactiver le son" : "Couper le son"} onclick={() => player({ type: "mute", muted: !ps.muted })}>
       {#if ps.muted || ps.volume === 0}<VolumeX size={18} />{:else if ps.volume < 0.5}<Volume1 size={18} />{:else}<Volume2 size={18} />{/if}
     </IconButton>
@@ -99,8 +95,10 @@
   /* Universes (look.player): a floating rounded bar, or a hi-fi faceplate. */
   :global(html[data-player="floating"]) .bar {
     margin: 0 var(--space-3) var(--space-3);
+    border: var(--bar-border);
     border-radius: var(--radius-l);
     background-color: var(--surface);
+    background-clip: padding-box;
     background-image: var(--panel-overlay);
     box-shadow: var(--shadow), var(--edge);
   }
@@ -113,8 +111,10 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--space-3);
     padding: 0 var(--space-3);
+    border: var(--bar-border);
     border-radius: var(--radius-pill);
     background-color: var(--surface);
+    background-clip: padding-box;
     background-image: var(--panel-overlay);
     box-shadow: var(--shadow), var(--edge);
   }
@@ -139,6 +139,8 @@
   .buttons { display: flex; align-items: center; gap: var(--space-2); }
   .seek { display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 640px; --slider-fill: var(--seek-fill); }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+  /* Gone from the bar where the composition shows them in a rail (App.svelte). */
+  .tools { display: var(--bar-tools); }
   .volume { width: 110px; }
   .warn { color: var(--on-glass-warning); font-size: calc(var(--font-size-base) * 12 / 14); margin-right: var(--space-2); }
 </style>

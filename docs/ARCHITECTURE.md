@@ -167,7 +167,22 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
   la copie floutée ;
 - ce qui « tourne » (bobines, disque de Rétro) suit `--p`, la position rapportée par Rust : aucun
   mouvement autonome (règle 1) ;
-- sous 780 px de large, le mode immersif montre une zone à la fois (onglets), quel que soit l'univers ;
+- exception voulue par le propriétaire : l'univers `orbital` (Futuriste) n'utilise pas ce DOM commun
+  en mode immersif mais une scène à lui (`ImmersiveHolo.svelte` : un cadre incliné dans l'espace,
+  ses listes dans `HoloBrowse.svelte`, deux galeries de pochettes derrière lui dans
+  `HoloGallery.svelte` — un nombre fixe de cartes, quelle que soit la bibliothèque, calcul dans
+  `holo.ts` —, de petits panneaux dans `HoloPanels.svelte`), avec un réglage de volume. Le
+  défilement des galeries est un décor (coupé comme les fonds animés) ; la lueur du sol suit le
+  niveau mesuré par Rust. Ses couleurs, son inclinaison et
+  son halo restent des jetons (`--holo-*`, dérivés de l'accent du thème). Elle n'envoie que les
+  messages de la barre du lecteur et n'affiche que ce que Rust rapporte ;
+- sous 780 px de large, le mode immersif montre une zone à la fois (onglets), quel que soit l'univers
+  (Futuriste y retrouve l'écran commun) ;
+- la coquille suit les mêmes jetons : par défaut la barre latérale est nue et les raccourcis (paroles,
+  file, mini-lecteur, mode immersif) sont dans la barre du lecteur ; un univers peut faire de la barre
+  latérale deux panneaux (`--nav-*`, « Écoutés récemment » avec `--recent-display`), sortir les
+  raccourcis dans un rail (`--rail-display`, `--bar-tools`) et cerner le lecteur (`--bar-border`).
+  Nature (« organic ») le fait, avec un liseré clair (`--rim`) autour de chaque panneau ;
 - `--cover-tint` (`coverTint.ts`) est la teinte de la pochette en cours ; `--accent-live` la mêle à
   l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
   absente, grise ou illisible.

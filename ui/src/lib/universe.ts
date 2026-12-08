@@ -75,7 +75,7 @@ export function applyLook(l: Look, el: { setAttribute(k: string, v: string): voi
 
 // Width of the side zones each composition opens with (playlist, lyrics); 320 and 380 otherwise.
 const ZONE_WIDTHS: Partial<Record<Universe, [number, number]>> = {
-  studio: [272, 340], amoled: [360, 360], cyberpunk: [340, 340], orbital: [340, 340], cinema: [260, 380], organic: [280, 380], emerald: [300, 300],
+  studio: [272, 340], amoled: [360, 360], cyberpunk: [340, 340], orbital: [340, 340], cinema: [260, 380], organic: [272, 380], emerald: [300, 300],
 };
 
 /** Zones of the immersive mode a theme starts with (the user can still show, hide and resize them). */
