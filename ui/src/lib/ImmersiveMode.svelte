@@ -100,12 +100,15 @@
         <button role="tab" aria-selected={pane === "list"} onclick={() => (pane = "list")}>File</button>
         <button role="tab" aria-selected={pane === "lyrics"} onclick={() => (pane = "lyrics")}>Paroles</button>
       </div>
-    {:else}
+    {:else if imm.tools}
       <div class="group" role="group" aria-label="Zones">
         <IconButton label="Bibliothèque et file" active={imm.shown.left.visible} onclick={() => toggleZone("left")}><PanelLeft size={18} /></IconButton>
         <IconButton label="Paroles" active={imm.shown.right.visible} onclick={() => toggleZone("right")}><PanelRight size={18} /></IconButton>
         <Button variant="ghost" onclick={resetLayout}><RotateCcw size={14} /> Disposition par défaut</Button>
       </div>
+    {:else}
+      <!-- Hidden by the user (Réglages › Apparence): the other buttons stay at their end of the bar. -->
+      <span></span>
     {/if}
     <div class="group">
       <IconButton label={imm.fullscreen ? "Quitter le plein écran" : "Plein écran"} onclick={toggleFullscreen}>

@@ -10,7 +10,7 @@
   import TrackMenu, { type MenuEntry } from "../TrackMenu.svelte";
   import { player, type QueueItem } from "../api";
   import { ps, playItems } from "../player.svelte";
-  import { lib, libState, playFrom, toItem, type Play as PlayRow, type Stats, type Track } from "../library.svelte";
+  import { lib, libState, playFrom, recentTracks, toItem, type Stats, type Track } from "../library.svelte";
   import { go } from "../nav.svelte";
   import { formatDuration, formatTime } from "../format";
   import { layoutState, allLayouts, selectLayout, change, undo, redo, resolve, saveLayout, deleteLayout, WIDGETS, COLS, type Placement, type WidgetId } from "../layout.svelte";
@@ -18,7 +18,7 @@
   const AUDIO = ["mp3", "flac", "wav", "m4a", "aac", "ogg", "opus", "webm", "aiff", "aif"];
   const ROW = 84;
 
-  let recent = $state<PlayRow[]>([]);
+  let recent = $state<Track[]>([]);
   let added = $state<Track[]>([]);
   let favs = $state<Track[]>([]);
   let stats = $state<Stats | null>(null);
@@ -28,10 +28,7 @@
 
   $effect(() => {
     void libState.version;
-    lib.history(40).then((h) => {
-      const seen = new Set<number>();
-      recent = h.filter((p) => !seen.has(p.track.id) && seen.add(p.track.id)).slice(0, 14);
-    });
+    recentTracks(14).then((t) => (recent = t));
     lib.tracks().then((t) => (added = [...t].sort((a, b) => b.addedAt - a.addedAt).slice(0, 14)));
     lib.tracks({ favorites: true }).then((t) => (favs = t));
     lib.stats("week").then((s) => (stats = s));
@@ -175,7 +172,7 @@
               </div>
             </div>
           {:else if p.id === "recent" || p.id === "added"}
-            {@const list = p.id === "recent" ? recent.map((r) => r.track) : added}
+            {@const list = p.id === "recent" ? recent : added}
             <h2>{WIDGETS[p.id].label}</h2>
             {#if list.length === 0}<p class="dim small">Rien pour l'instant.</p>{/if}
             <TrackMenu class="shelf-menu" find={(el) => shelfEntry(list, el)}>

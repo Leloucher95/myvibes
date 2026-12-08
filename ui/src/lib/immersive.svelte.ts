@@ -65,7 +65,8 @@ export function availableWidth(windowWidth: number, zonesWidth: number | null): 
 /** Under this window width the three zones do not fit side by side: one is shown at a time. */
 export const COMPACT = 780;
 
-export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false, compact: false });
+/** `tools`: whether the top bar shows the zone buttons and « Disposition par défaut » (the user may hide them). */
+export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false, compact: false, tools: true });
 
 function fit() {
   const zones = document.querySelector<HTMLElement>(".imm .zones");
@@ -88,8 +89,15 @@ export async function initImmersive() {
   const raw = await getSetting("immersive.layout");
   customized = !!raw;
   imm.layout = parseLayout(raw);
+  imm.tools = (await getSetting("immersive.tools")) !== "0";
   fit();
   addEventListener("resize", fit);
+}
+
+/** Shows or hides the layout buttons of the top bar; the zones stay as they are. */
+export function setLayoutTools(on: boolean) {
+  imm.tools = on;
+  return setSetting("immersive.tools", on ? "1" : "0");
 }
 
 /** Entering and leaving never touches playback (the audio engine does not depend on the UI). */

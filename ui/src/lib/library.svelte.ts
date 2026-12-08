@@ -95,6 +95,12 @@ export const toItem = (t: Track): QueueItem => ({
 });
 
 /** Plays a list from one of its tracks; the files that are gone are left out. */
+/** The tracks played last, the most recent first, each once. */
+export async function recentTracks(limit: number): Promise<Track[]> {
+  const seen = new Set<number>();
+  return (await lib.history(40)).filter((p) => !seen.has(p.track.id) && seen.add(p.track.id)).slice(0, limit).map((p) => p.track);
+}
+
 export function playFrom(list: Track[], track: Track) {
   const playable = list.filter((t) => !t.missing);
   const start = playable.indexOf(track);

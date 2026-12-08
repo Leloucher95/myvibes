@@ -35,3 +35,6 @@ l'auteur : c'est fait ici et dans l'application.
 - **Mixkit** : non intégré (pas d'API, redistribution interdite).
 - **Vidéos personnelles** : copiées telles quelles dans le dossier de Myvibes ; leurs droits restent ceux de
   l'utilisateur.
+- **Image du thème Nature** (`themes/nature/foret.webp`) : fournie par le propriétaire du projet, tirée de
+  Wallhaven (référence `v9o2e8`) ; auteur et licence non identifiés. Incluse sur décision du propriétaire
+  (8 décembre 2026) ; à remplacer par une image sous licence connue si ses droits ne peuvent être établis.
