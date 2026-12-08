@@ -58,6 +58,8 @@ export const setSetting = (key: string, value: string) => invoke<void>("set_sett
 
 export interface AppInfo { version: string; dataDir: string; portable: boolean }
 export const appInfo = () => invoke<AppInfo>("app_info");
+/** Shows the log file in the Explorer; resolves to its path. */
+export const showLog = () => invoke<string>("show_log");
 
 export const fileSrc = (path: string | null | undefined) => (path ? convertFileSrc(path) : null);
 

@@ -6,6 +6,17 @@ import "./app.css";
 import App from "./App.svelte";
 import Mini from "./Mini.svelte";
 import { quietNativeMenu } from "./lib/trackMenu";
+import { error as logError } from "@tauri-apps/plugin-log";
+
+// What breaks in the interface goes to the same log file as the engine (Réglages › À propos shows it).
+// Capped: an error repeated on every frame must not fill the file.
+let logged = 0;
+function report(what: string) {
+  if (logged++ < 30) logError(`[ui${new URLSearchParams(location.search).has("mini") ? ":mini" : ""}] ${what}`.slice(0, 2000)).catch(() => {});
+}
+addEventListener("error", (e) => report(`${e.message} (${e.filename}:${e.lineno}:${e.colno})${e.error?.stack ? `
+${e.error.stack}` : ""}`));
+addEventListener("unhandledrejection", (e) => report(`promesse rejetée : ${e.reason?.stack ?? e.reason}`));
 
 const isMini = new URLSearchParams(location.search).has("mini");
 

@@ -56,6 +56,7 @@ export const ENTRIES: readonly Entry[] = [
   control("downloads", "Versions comparées par recherche", ["candidats", "resultats"], "cand"),
   control("help", "Niveau des explications", ["intermediaire", "detail"], "help-level"),
   control("about", "Rechercher une mise à jour de Myvibes", ["nouvelle version", "installer"]),
+  control("about", "Afficher le journal (erreurs, fichiers illisibles)", ["log", "logs", "erreur", "plantage", "crash", "diagnostic", "envoyer", "illisible"], "show-log"),
 ];
 
 const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

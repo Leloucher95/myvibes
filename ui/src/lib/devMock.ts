@@ -319,6 +319,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return null;
     case "downloads_update_ytdlp":
       return "yt-dlp est déjà à jour (2026.11.23).";
+    case "show_log":
+      return "(navigateur)\Myvibes.log";
     case "app_info":
       return { version: "0.1.0-dev", dataDir: "(navigateur)", portable: false };
     case "get_setting":

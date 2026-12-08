@@ -52,6 +52,15 @@ async fn app_info(app: AppHandle, state: tauri::State<'_, AppState>) -> CmdResul
     })
 }
 
+/// Shows the log file in the Explorer, selected: the user reads it or attaches it to a message.
+/// Nothing is ever sent by the app itself.
+#[tauri::command]
+async fn show_log(app: AppHandle) -> CmdResult<String> {
+    let file = app.path().app_log_dir().map_err(err)?.join(format!("{}.log", app.package_info().name));
+    std::process::Command::new("explorer").arg(format!("/select,{}", file.display())).spawn().map_err(err)?;
+    Ok(file.display().to_string())
+}
+
 /// Settings the interface never reads back: it only learns whether they are set (see `scene_key_status`).
 fn secret_setting(key: &str) -> bool {
     key == "scenes.pixabayKey"
@@ -299,6 +308,7 @@ pub fn run() {
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             app_info,
+            show_log,
             get_setting,
             set_setting,
             player,
