@@ -65,8 +65,9 @@ export function availableWidth(windowWidth: number, zonesWidth: number | null): 
 /** Under this window width the three zones do not fit side by side: one is shown at a time. */
 export const COMPACT = 780;
 
-/** `tools`: whether the top bar shows the zone buttons and « Disposition par défaut » (the user may hide them). */
-export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false, compact: false, tools: true });
+/** `tools`: whether the top bar shows the zone buttons and « Disposition par défaut » (the user may hide them).
+ *  `cover`: the Futuriste scene shows the cover of what plays where its visualizer stands. */
+export const imm = $state({ open: false, layout: copy(DEFAULT_LAYOUT), shown: copy(DEFAULT_LAYOUT), wasFullscreen: false, fullscreen: false, compact: false, tools: true, cover: false });
 
 function fit() {
   const zones = document.querySelector<HTMLElement>(".imm .zones");
@@ -90,8 +91,15 @@ export async function initImmersive() {
   customized = !!raw;
   imm.layout = parseLayout(raw);
   imm.tools = (await getSetting("immersive.tools")) !== "0";
+  imm.cover = (await getSetting("immersive.cover")) === "1";
   fit();
   addEventListener("resize", fit);
+}
+
+/** The centre of the Futuriste scene: the cover of what plays, or the visualizer. */
+export function setHoloCover(on: boolean) {
+  imm.cover = on;
+  return setSetting("immersive.cover", on ? "1" : "0");
 }
 
 /** Shows or hides the layout buttons of the top bar; the zones stay as they are. */

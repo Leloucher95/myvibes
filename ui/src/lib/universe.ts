@@ -73,6 +73,12 @@ export function applyLook(l: Look, el: { setAttribute(k: string, v: string): voi
   }
 }
 
+/** The main window: the classic shell, or floating panes (two side panes, a rail of shortcuts, the player as a capsule). */
+export type Shell = "classic" | "panes";
+export type ShellChoice = Shell | "theme";
+/** What the user chose; left to the theme, the composition that was drawn with panes keeps them. */
+export const effectiveShell = (choice: ShellChoice, universe: Universe): Shell => (choice === "theme" ? (universe === "organic" ? "panes" : "classic") : choice);
+
 // Width of the side zones each composition opens with (playlist, lyrics); 320 and 380 otherwise.
 const ZONE_WIDTHS: Partial<Record<Universe, [number, number]>> = {
   studio: [272, 340], amoled: [360, 360], cyberpunk: [340, 340], orbital: [340, 340], cinema: [260, 380], organic: [272, 380], emerald: [300, 300],
@@ -97,6 +103,13 @@ export function effectiveMaterial(material: Look["material"], pc: { integratedGp
 
 const MATERIAL_LABEL: Record<Look["material"], string> = { flat: "unis", "glass-light": "en verre léger", glass: "en verre", "glass-deep": "en verre profond", holo: "holographiques", neon: "à liseré lumineux", paper: "sobres, sans relief", analog: "façon appareil Hi-Fi", oled: "noir profond" };
 const PLAYER_LABEL: Record<Look["player"], string> = { bar: "en barre", floating: "flottant", pill: "en pilule", deck: "façon platine" };
+
+/** The choices of the theme editor, by their name. */
+export const LOOK_NAMES = {
+  material: { flat: "Unis", "glass-light": "Verre léger", glass: "Verre", "glass-deep": "Verre profond", holo: "Holographique", neon: "Liseré lumineux", paper: "Sobre, sans relief", analog: "Appareil Hi-Fi", oled: "Noir profond" } satisfies Record<Look["material"], string>,
+  player: { bar: "Barre", floating: "Flottant", pill: "Pilule", deck: "Platine" } satisfies Record<Look["player"], string>,
+  mini: { clean: "Épuré", glass: "Verre", holo: "Holographique", modular: "Modulaire", analog: "Analogique", dark: "Sombre" } satisfies Record<Look["mini"], string>,
+};
 
 /** One sentence saying what the theme's universe is made of. */
 export function describeLook(l: Look): string {

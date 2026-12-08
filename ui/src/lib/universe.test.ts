@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUT_NAMES, LOOK_VALUES, UNIVERSE_LABEL, applyLook, effectiveMaterial, immersiveLayout, layoutName, resolveLook } from "./universe";
+import { LAYOUT_NAMES, LOOK_VALUES, UNIVERSE_LABEL, applyLook, effectiveMaterial, effectiveShell, immersiveLayout, layoutName, resolveLook } from "./universe";
 import themesRs from "../../../src-tauri/src/themes.rs?raw";
 import universesCss from "./tokens/universes.css?raw";
 import { PRESETS } from "./layout.svelte";
@@ -31,6 +31,13 @@ describe("universe", () => {
     expect(resolveLook({ material: "glass-light", player: "pill" })).toMatchObject({ material: "glass-light", player: "pill" });
     expect(resolveLook({ material: "glass-deep" }).material).toBe("glass-deep");
     expect(bundled.filter((t) => t.look.player === "pill").map((t) => t.id).sort()).toEqual(["glassmorphism", "nature", "verre", "vert"]);
+  });
+
+  it("lets the user choose the shell, and otherwise follows the theme", () => {
+    expect(effectiveShell("theme", "organic")).toBe("panes");
+    expect(effectiveShell("theme", "orbital")).toBe("classic");
+    expect(effectiveShell("panes", "orbital")).toBe("panes");
+    expect(effectiveShell("classic", "organic")).toBe("classic");
   });
 
   it("falls back to standard glass on an integrated GPU with a moving background", () => {

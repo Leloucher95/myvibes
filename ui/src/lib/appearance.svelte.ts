@@ -4,7 +4,7 @@ import { emit } from "@tauri-apps/api/event";
 import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
-import { applyLook, effectiveMaterial, resolveLook } from "./universe";
+import { applyLook, effectiveMaterial, effectiveShell, resolveLook, type ShellChoice } from "./universe";
 import { contrast, contrastThrough, isHex } from "./color";
 import { isIntegratedGpu } from "./gpu";
 import { glassFloor, glassPanels, readableOn, totalVeil } from "./glass";
@@ -57,6 +57,8 @@ export const look = $state({
   /** 0 = nothing reduced; n = first n DEGRADE_STEPS applied. */
   degrade: 0,
   previewing: false,
+  /** The universe being tried in the theme editor (null: the active theme's). */
+  draft: null as Record<string, string> | null,
   /** Effects the user allows (capped by the profile, see effectiveFx). */
   fx: { ...DEFAULT_FX } as FxToggles,
   /** Frames per second the background actually drew in its last measured window (0 = still). */
@@ -67,6 +69,8 @@ export const look = $state({
   integratedGpu: false,
   /** Counts the times the tokens were written: what is drawn from them is drawn again. */
   tokens: 0,
+  /** The shell of the main window the user wants ("theme": the active theme decides). */
+  shell: "theme" as ShellChoice,
 });
 
 /** Effects applied right now. */
@@ -75,13 +79,29 @@ export const fxNow = () => effectiveFx(look.profile, look.degrade, look.fx);
 export const active = () => look.themes.find((t) => t.id === look.activeId) ?? null;
 
 /** The active theme's universe (material, player, mini-player, visualizer, layouts). */
-export const currentLook = () => resolveLook(active()?.look);
+export const currentLook = () => resolveLook(look.draft ?? active()?.look);
 
 /** What is applied: the theme's universe, with the depth of glass this computer can afford right now. */
 export const shownLook = () => {
   const l = currentLook();
-  return { ...l, material: effectiveMaterial(l.material, { integratedGpu: look.integratedGpu, animated: look.bgAnimated }) };
+  // Floating panes take the shortcuts out of the player bar: it becomes the capsule drawn for them.
+  const player = shownShell() === "panes" ? "pill" : l.player;
+  return { ...l, player, material: effectiveMaterial(l.material, { integratedGpu: look.integratedGpu, animated: look.bgAnimated }) };
 };
+
+/** The shell in place: the user's choice, or the theme's. */
+export const shownShell = () => effectiveShell(look.shell, currentLook().universe);
+
+function applyShown() {
+  applyLook(shownLook());
+  document.documentElement.setAttribute("data-shell", shownShell());
+}
+
+export async function setShell(choice: ShellChoice) {
+  look.shell = choice;
+  syncLook();
+  await setSetting("shell.layout", choice);
+}
 
 /**
  * Keeps text readable on glass, for the colours and the material in place: writes the opacity
@@ -115,7 +135,7 @@ export function refreshGlass() {
 
 /** Applies the universe that fits this computer right now, then what is derived from it. */
 export function syncLook() {
-  applyLook(shownLook());
+  applyShown();
   refreshGlass();
   untrack(() => look.tokens++); // what is drawn from the tokens (the blurred copy) is drawn again
 }
@@ -140,7 +160,7 @@ function applyProfile() {
 export async function setTheme(id: string, persist = true) {
   look.activeId = id;
   const t = active();
-  applyLook(shownLook()); // before the tokens: the glass floor is computed for the material in place
+  applyShown(); // before the tokens: the glass floor is computed for the material in place
   applyTokens(t?.tokens ?? {});
   if (persist) {
     await setSetting("theme.active", id);
@@ -227,6 +247,8 @@ export async function initAppearance() {
   look.profile = choice === "auto" ? detectProfile() : choice;
   if (choice !== "auto") detectGpu(); // the depth of glass depends on it whatever the profile
   look.fx = parseFx(await getSetting("fx.toggles"));
+  const shell = await getSetting("shell.layout");
+  look.shell = shell === "classic" || shell === "panes" ? shell : "theme";
   applyProfile();
   await loadTheme();
 }

@@ -156,6 +156,8 @@
   --rail-display: none;
   --bar-tools: contents;
   --bar-border: 0 solid transparent;
+  /* The thin light edge of a floating pane. */
+  --rim: calc(var(--u) * 1.5) solid color-mix(in srgb, var(--c-text) 72%, transparent);
 }
 .u-zones {
   --imm-areas: "list stage lyrics" "deck deck deck";
@@ -861,7 +863,6 @@
    one large pane for the cover and the lyrics where the main panel is, the capsule of controls
    centred under them. The landscape stays sharp between the panes. */
 [data-universe="organic"] {
-  --rim: calc(var(--u) * 1.5) solid color-mix(in srgb, var(--c-text) 72%, transparent);
   --imm-gap: calc(var(--u) * 20);
   --imm-pad: calc(var(--u) * 16);
   --bg-wash: none;
@@ -898,22 +899,10 @@
   --row-radius: var(--radius-pill);
   --row-pad: calc(var(--u) * 8) calc(var(--u) * 16);
   --row-current-bg: var(--surface-bare);
-  --shell-gap: calc(var(--u) * 16);
+  --shell-gap: calc(var(--u) * 12);
   --content-radius: var(--radius-l);
-  --content-border: var(--rim);
-  --content-shadow: none;
   --side-radius: var(--radius-l);
   --nav-radius: var(--radius-pill);
-  --nav-bg: var(--surface);
-  --nav-border: var(--rim);
-  --nav-pane-radius: var(--radius-l);
-  --nav-frost: 1;
-  --nav-grow: 0;
-  --nav-inset: var(--shell-gap);
-  --recent-display: flex;
-  --rail-display: flex;
-  --bar-tools: none;
-  --bar-border: var(--rim);
 }
 [data-universe="organic"] .u-zones { --imm-areas: "list stage lyrics" "deck deck deck"; }
 /* The visualizer stays inside the capsule, which is centred and no wider than `--deck-max`. */
@@ -1155,4 +1144,27 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-live) 46%, transparent), transparent);
   pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ 4. the shell the user may choose */
+/* Floating panes, whatever the theme (Réglages › Apparence; Nature has them by itself): the side bar
+   as two panes, the shortcuts in a rail, the player as a capsule, each with the light rim. Last in
+   this file: it has the last word over the shell tokens of a universe. */
+[data-shell="panes"] {
+  --shell-gap: calc(var(--u) * 16);
+  --content-radius: var(--radius-l);
+  --content-border: var(--rim);
+  --content-shadow: none;
+  --side-radius: var(--radius-l);
+  --nav-radius: var(--radius-pill);
+  --nav-bg: var(--surface);
+  --nav-border: var(--rim);
+  --nav-pane-radius: var(--radius-l);
+  --nav-frost: 1;
+  --nav-grow: 0;
+  --nav-inset: var(--shell-gap);
+  --recent-display: flex;
+  --rail-display: flex;
+  --bar-tools: none;
+  --bar-border: var(--rim);
 }
