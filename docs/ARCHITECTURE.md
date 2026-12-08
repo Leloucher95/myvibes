@@ -182,7 +182,9 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
   file, mini-lecteur, mode immersif) sont dans la barre du lecteur ; un univers peut faire de la barre
   latérale deux panneaux (`--nav-*`, « Écoutés récemment » avec `--recent-display`), sortir les
   raccourcis dans un rail (`--rail-display`, `--bar-tools`) et cerner le lecteur (`--bar-border`).
-  Nature (« organic ») le fait, avec un liseré clair (`--rim`) autour de chaque panneau ;
+  Ces jetons sont réunis sous `[data-shell="panes"]` : Nature (« organic ») a cette coquille
+  d'elle-même, et l'utilisateur peut la choisir ou la refuser pour tout thème (Réglages › Apparence,
+  réglage `shell.layout`, `universe.ts` › `effectiveShell`) ; le lecteur y devient la pilule ;
 - `--cover-tint` (`coverTint.ts`) est la teinte de la pochette en cours ; `--accent-live` la mêle à
   l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
   absente, grise ou illisible.

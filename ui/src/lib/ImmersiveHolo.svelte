@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, X, Minimize2, Maximize2, Settings, MicVocal, ListMusic, Library, ListVideo, UsersRound, Disc3, Heart, AudioLines } from "@lucide/svelte";
+  import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, Volume1, VolumeX, X, Minimize2, Maximize2, Settings, MicVocal, ListMusic, Library, ListVideo, UsersRound, Disc3, Heart, AudioLines, Image as ImageIcon } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Slider from "./ui/Slider.svelte";
   import SeekBar from "./SeekBar.svelte";
@@ -14,7 +14,8 @@
   import { lib, libState, playFrom, recentTracks, type Album, type Track } from "./library.svelte";
   import { formatTime } from "./format";
   import { go, openSettings } from "./nav.svelte";
-  import { imm, closeImmersive, toggleFullscreen } from "./immersive.svelte";
+  import { imm, closeImmersive, toggleFullscreen, setHoloCover } from "./immersive.svelte";
+  import Cover from "./Cover.svelte";
   import { fxNow } from "./appearance.svelte";
   import { interleave } from "./holo";
   import { watchAnalysis } from "./viz/analysis";
@@ -186,8 +187,17 @@
 
         {#if pane === "now"}
           <div class="stage">
-            <div class="vizbox"><Visualizer /></div>
-            <button class="bigplay" aria-label={ps.status === "playing" ? "Pause" : "Lecture"} disabled={!hasTrack} onclick={() => player({ type: "toggle" })}>
+            {#if imm.cover && ps.current}
+              <div class="art"><Cover path={ps.current.cover} fill alt="" /></div>
+            {:else}
+              <div class="vizbox"><Visualizer /></div>
+            {/if}
+            <div class="swap">
+              <IconButton label={imm.cover ? "Afficher le visualiseur" : "Afficher la pochette"} onclick={() => setHoloCover(!imm.cover)}>
+                {#if imm.cover}<AudioLines size={18} />{:else}<ImageIcon size={18} />{/if}
+              </IconButton>
+            </div>
+            <button class="bigplay" class:over={imm.cover && hasTrack} aria-label={ps.status === "playing" ? "Pause" : "Lecture"} disabled={!hasTrack} onclick={() => player({ type: "toggle" })}>
               {#if ps.status === "playing"}<Pause size={40} />{:else}<Play size={40} />{/if}
             </button>
             <p class="progress">{formatTime(ps.position)} / {formatTime(ps.duration)} · {stateLabel[ps.status]}</p>
@@ -343,6 +353,10 @@
     transition: transform var(--dur-fast) ease-out;
   }
   .bigplay:hover:not(:disabled) { transform: scale(1.05); }
+  /* The cover of what plays, in place of the visualizer (the user's choice); the control stays over its centre. */
+  .art { position: absolute; width: min(66cqh, 72cqw); aspect-ratio: 1; overflow: hidden; border: 1px solid var(--holo-line); border-radius: var(--holo-card-radius); box-shadow: var(--holo-card-shadow); }
+  .bigplay.over { width: clamp(64px, 20cqh, 92px); background: color-mix(in srgb, var(--c-bg) 72%, transparent); }
+  .swap { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 2; }
   .bigplay:disabled { opacity: 0.4; cursor: default; }
   .progress { position: absolute; bottom: var(--space-2); margin: 0; font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }
 
