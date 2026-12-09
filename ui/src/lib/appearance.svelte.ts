@@ -71,7 +71,19 @@ export const look = $state({
   tokens: 0,
   /** The shell of the main window the user wants ("theme": the active theme decides). */
   shell: "theme" as ShellChoice,
+  /** Tracks without a cover show one drawn for them (`GenCover.svelte`); off: the note icon. */
+  genCovers: true,
 });
+
+/** Generated covers are on until the user turns them off (setting `covers.generated`). */
+export const parseGenCovers = (raw: string | null) => raw !== "0";
+
+export async function setGenCovers(on: boolean) {
+  look.genCovers = on;
+  await setSetting("covers.generated", on ? "1" : "0");
+  // The mini-player lives in another window: it reloads the appearance when told.
+  emit("appearance://changed").catch(() => {});
+}
 
 /** Effects applied right now. */
 export const fxNow = () => effectiveFx(look.profile, look.degrade, look.fx);
@@ -230,6 +242,15 @@ export function detectProfile(): Profile {
   return "immersif";
 }
 
+/** The theme of an install where none was ever chosen; a theme the user chose is never replaced. */
+export const DEFAULT_THEME = "sable";
+
+/** The theme to open with: the saved choice, else the default; "" (built-in tokens) if it is gone. */
+export function openingTheme(saved: string | null, themes: { id: string }[]): string {
+  const id = saved ?? DEFAULT_THEME;
+  return themes.some((t) => t.id === id) ? id : "";
+}
+
 /** Reads the themes and the saved choice (all the mini-player window needs of the appearance). */
 export async function loadTheme() {
   try {
@@ -237,8 +258,8 @@ export async function loadTheme() {
   } catch (e) {
     toast(`Thèmes : ${e}`, "error");
   }
-  const id = (await getSetting("theme.active")) ?? "live-wallpaper";
-  await setTheme(look.themes.some((t) => t.id === id) ? id : "", false);
+  look.genCovers = parseGenCovers(await getSetting("covers.generated"));
+  await setTheme(openingTheme(await getSetting("theme.active"), look.themes), false);
 }
 
 export async function initAppearance() {

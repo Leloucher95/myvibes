@@ -1146,6 +1146,57 @@
   pointer-events: none;
 }
 
+/* Sable — the default theme, made for listening in the background. Matte anthracite, no panel and
+   no glow (the sand of the accent is kept for what plays): the cover on the left with its title,
+   the lyrics beside it, large, the transport along the bottom edge. */
+[data-universe="sable"] {
+  --imm-gap: calc(var(--u) * 24);
+  --imm-pad: calc(var(--u) * 16) calc(var(--u) * 48) calc(var(--u) * 24);
+  --bg-wash: none;
+  --zone-bg: var(--surface-quiet);
+  --zone-overlay: none;
+  --zone-border: 0 solid transparent;
+  --zone-shadow: none;
+  --lyrics-frost: 0;
+  --lyrics-split-display: none;
+  --lyrics-head: none;
+  --lyrics-align: left;
+  --lyrics-lh: 1.3;
+  --lyrics-on-scale: 1;
+  --stage-align: flex-start;
+  --stage-text: left;
+  --stage-gap: calc(var(--u) * 22);
+  --stage-pad: calc(var(--u) * 24);
+  --cover-size: min(100cqw - var(--u) * 48, 100cqh - 9em, calc(var(--u) * 380));
+  --cover-radius: var(--radius-l);
+  --cover-shadow: 0 calc(var(--u) * 40) calc(var(--u) * 100) calc(var(--u) * -24) rgb(0 0 0 / 0.55);
+  --meta-pad: 0px;
+  --title-size: clamp(calc(var(--u) * 24), 6.4cqw, calc(var(--u) * 36));
+  --title-track: -0.02em;
+  --title-lh: 1.22;
+  --title-lines: 2;
+  --deck-radius: 0px;
+  --deck-frost: 0;
+  --deck-pad: calc(var(--u) * 12) calc(var(--viz-w) + var(--u) * 32) calc(var(--u) * 12) 0;
+  --row-current-bg: var(--surface-2);
+  /* The palette of the generated covers, as on the Sable board. */
+  --art-1: #b5573a;
+  --art-2: #24434e;
+  --art-3: #e6e0d4;
+  --art-4: #c9a13b;
+  --art-5: #5b4e6e;
+  --art-6: #3e5a3b;
+}
+/* The lyrics take the room the cover leaves: their width follows the window, not a splitter. */
+[data-universe="sable"] .u-zones {
+  --imm-areas: "list stage lyrics" "deck deck deck";
+  --imm-cols: var(--zl) minmax(0, 1fr) minmax(0, 1.6fr);
+}
+/* Lyrics hidden: their column goes, and the cover alone stands in the middle. */
+[data-universe="sable"] .u-zones[data-right="0"] { --imm-cols: var(--zl) minmax(0, 1fr) 0px; --stage-align: center; --stage-text: center; }
+/* Larger lines in the immersive mode only, as on the Sable board (34 px for 24). */
+[data-universe="sable"] .u-lyrics { --lyrics-scale: 1.4; }
+
 /* ------------------------------------------------------------------ 4. the shell the user may choose */
 /* Floating panes, whatever the theme (Réglages › Apparence; Nature has them by itself): the side bar
    as two panes, the shortcuts in a rail, the player as a capsule, each with the light rim. Last in

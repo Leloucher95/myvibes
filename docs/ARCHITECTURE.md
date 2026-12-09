@@ -22,7 +22,7 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Mises à jour signées | `tauri-plugin-updater` (minisign, `scripts/release.ps1`) | 2.14.1 |
 | Mode immersif | overlay 3 zones (`ImmersiveMode.svelte`, `immersive.svelte.ts`), largeurs bornées et sauvegardées, plein écran natif restauré à la sortie | — |
 | Visualiseurs | le moteur envoie `player://analysis` (48 bandes, 128 points d'onde, niveaux RMS/crête, graves/médiums/aigus) tant qu'un visualiseur est affiché ; `ui/src/lib/viz` : abonnement partagé, réglages, 8 styles en canvas 2D | — |
-| Typographie | réglage utilisateur (`typo.ts`, `typo.svelte.ts`) appliqué en variables CSS sur `<body>` ; le thème écrit les siennes sur `<html>`. Polices proposées seulement après détection (comparaison de largeurs) | — |
+| Typographie | réglage utilisateur (`typo.ts`, `typo.svelte.ts`) appliqué en variables CSS sur `<body>` ; le thème écrit les siennes sur `<html>`. Polices proposées seulement après détection (comparaison de largeurs). Une seule police livrée avec l'app : Manrope (`@fontsource-variable/manrope`, licence SIL OFL-1.1, importée dans `main.ts`), celle du thème Sable ; rien n'est chargé depuis le réseau | 5.3.2 |
 | Comparaison avant/après de l'égaliseur | `SharedEq.bypass` + commande `eqBypass`, jamais enregistrée, remise à zéro au démarrage de l'interface | — |
 | Aide contextuelle | `ui/src/lib/help/texts.ts` (données, 3 niveaux) + `ui/Help.svelte` (bits-ui Popover) | — |
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
@@ -150,7 +150,7 @@ laisser de nouveau le thème choisir). La fenêtre du mini-lecteur recharge thè
 sur l'événement `appearance://changed`. Ajouter un choix = l'ajouter dans `LOOK`, dans
 `universe.ts` et écrire son style avec les tokens.
 
-**Composition par univers** (`look.universe`, posé en `data-universe`). Chacun des 13 thèmes a sa
+**Composition par univers** (`look.universe`, posé en `data-universe`). Chacun des 14 univers (13 thèmes livrés et le thème intégré) a sa
 propre disposition des trois zones (playlist, pochette/titre/commandes, paroles) et son habillage
 de la coquille. Tout est dans `ui/src/lib/tokens/universes.css` : (1) les jetons de composition à
 leur valeur par défaut (« Cinematic Studio », le thème intégré) ; (2) les règles `.u-*` qui les
@@ -176,6 +176,11 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
   niveau mesuré par Rust. Ses couleurs, son inclinaison et
   son halo restent des jetons (`--holo-*`, dérivés de l'accent du thème). Elle n'envoie que les
   messages de la barre du lecteur et n'affiche que ce que Rust rapporte ;
+- `sable` (thème Sable, pensé pour l'écoute de fond) : matière mate, aucun panneau ni halo, l'accent
+  sable réservé à ce qui joue ; en mode immersif la pochette et son titre à gauche, les paroles à
+  côté, en grand (leur largeur suit la fenêtre, pas de séparateur), les commandes en bas. Il s'ouvre
+  sur la pochette et les paroles (`immersive: player-lyrics`), seul thème livré à ne pas montrer les
+  trois zones d'emblée ;
 - sous 780 px de large, le mode immersif montre une zone à la fois (onglets), quel que soit l'univers
   (Futuriste y retrouve l'écran commun) ;
 - la coquille suit les mêmes jetons : par défaut la barre latérale est nue et les raccourcis (paroles,
@@ -188,6 +193,23 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
 - `--cover-tint` (`coverTint.ts`) est la teinte de la pochette en cours ; `--accent-live` la mêle à
   l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
   absente, grise ou illisible.
+
+**Thème par défaut.** `DEFAULT_THEME` (`appearance.svelte.ts`) vaut `sable` : il ne s'applique que si
+`theme.active` est absent (installation neuve, ou utilisateur qui n'a jamais choisi) ; un thème choisi
+n'est jamais remplacé, et un thème disparu rend les jetons intégrés (`openingTheme`).
+
+**Pochettes générées.** Un morceau sans pochette, ou dont le fichier image est illisible (`onerror`),
+reçoit une pochette dessinée : `genCover.ts` (TypeScript pur, testé) tire d'une graine (`coverSeed` :
+le nom de l'album replié quand il est connu, quel que soit l'artiste de chaque morceau — deux albums
+du même nom partagent donc leur pochette —, sinon artiste et titre quand l'album est vide ou « Album
+inconnu ») une des 11 compositions de la planche Sable (FNV-1a 32 bits) et deux des six couleurs
+`--art-*` ; la composition « mot » prend un mot entier de 2 à 6 lettres latines, grecques ou
+cyrilliques de ce même nom, album ou titre (sinon les anneaux). Les appelants passent
+`{...coverArt(morceau)}`, qui donne graine et nom ensemble. `GenCover.svelte` l'affiche, `tokens/gencover.css` la dessine en dégradés CSS
+statiques. Les couleurs `--art-*` sont tirées des jetons du thème (`tokens.css`) ; l'univers `sable`
+donne sa palette. Rien n'est écrit sur disque ni en base ; la pochette est décorative (`aria-hidden`).
+Réglage `covers.generated` (actif par défaut) ; désactivé, l'icône de note revient partout, mini-lecteur
+compris.
 
 Profils de rendu : `perf-eco` coupe vidéos, animations, flou et transitions ; `perf-equilibre`
 plafonne les animations et réduit flou et transitions (`--fx-blur`, `--fx-motion`) ; `perf-immersif`

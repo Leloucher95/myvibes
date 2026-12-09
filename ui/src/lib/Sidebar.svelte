@@ -2,6 +2,7 @@
   import { House, Library, ListMusic, Heart, Download, Settings } from "@lucide/svelte";
   import { nav, go, type View } from "./nav.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import TrackMenu, { type MenuEntry } from "./TrackMenu.svelte";
   import { frosted } from "./frost.svelte";
   import { libState, playFrom, recentTracks, toItem, type Track } from "./library.svelte";
@@ -49,7 +50,7 @@
         {#each recent as t (t.id)}
           <li data-recent-track={t.id}>
             <button class="track" class:playing={ps.current?.trackId === t.id} onclick={() => playFrom(recent, t)} title="{t.title} — {t.artist}">
-              <Cover path={t.cover} size={40} />
+              <Cover path={t.cover} size={40} {...coverArt(t)} />
               <span class="names">
                 <span class="t ellipsis">{t.title}</span>
                 <span class="a ellipsis dim">{t.artist}</span>

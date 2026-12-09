@@ -8,7 +8,7 @@
   import Modal from "./ui/Modal.svelte";
   import {
     look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active, currentLook,
-    PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry, setShell, shownShell, syncLook,
+    PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry, setShell, shownShell, syncLook, DEFAULT_THEME, setGenCovers,
   } from "./appearance.svelte";
   import { toast } from "./toast.svelte";
   import { describeLook, resolveLook, LAYOUT_NAMES, LOOK_NAMES, UNIVERSE_LABEL } from "./universe";
@@ -193,7 +193,7 @@
   async function doDelete() {
     if (!confirmDelete) return;
     await themesApi.remove(confirmDelete.id);
-    if (look.activeId === confirmDelete.id) await setTheme("live-wallpaper");
+    if (look.activeId === confirmDelete.id) await setTheme(DEFAULT_THEME);
     look.themes = await themesApi.list();
     confirmDelete = null;
   }
@@ -234,6 +234,7 @@
     <Button variant="ghost" onclick={followTheme}><RotateCcw size={14} /> Laisser le thème choisir la disposition et le visualiseur</Button>
   </div>
   <label class="check"><input type="checkbox" id="immersive-tools" checked={imm.tools} onchange={(e) => setLayoutTools(e.currentTarget.checked)} /> Commandes de disposition en mode immersif <span class="dim small">(les deux boutons des zones et « Disposition par défaut », en haut à gauche ; masquées, les zones restent comme vous les avez laissées)</span></label>
+  <label class="check"><input type="checkbox" id="gen-covers" checked={look.genCovers} onchange={(e) => setGenCovers(e.currentTarget.checked)} /> Pochettes générées pour les morceaux sans image <span class="dim small">(dessinées à partir de l'album, ou du titre s'il n'y en a pas ; jamais enregistrées ; désactivées, l'icône de note revient)</span></label>
 
   <h3>Disposition de la fenêtre</h3>
   <!-- One choice among two, each with a fixed sketch of its architecture. -->

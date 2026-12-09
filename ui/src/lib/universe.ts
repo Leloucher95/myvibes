@@ -9,14 +9,14 @@ const PLAYERS = ["bar", "floating", "pill", "deck"] as const;
 const MINIS = ["clean", "glass", "holo", "modular", "analog", "dark"] as const;
 const IMMERSIVES = ["three", "player-lyrics", "player-only", "library-player"] as const;
 // The composition of the three zones and of the shell: `tokens/universes.css` reads `data-universe`.
-const UNIVERSES = ["studio", "amoled", "anime", "cyberpunk", "orbital", "arena", "crystal", "cinema", "editorial", "organic", "analog", "liquid", "emerald"] as const;
+const UNIVERSES = ["studio", "amoled", "anime", "cyberpunk", "orbital", "arena", "crystal", "cinema", "editorial", "organic", "analog", "liquid", "emerald", "sable"] as const;
 export type Universe = (typeof UNIVERSES)[number];
 
 /** The name of each composition, as shown next to a theme. */
 export const UNIVERSE_LABEL: Record<Universe, string> = {
   studio: "Cinematic Studio", amoled: "Black Dimension", anime: "Japanese Dream", cyberpunk: "Neon Metropolis", orbital: "Orbital Interface",
   arena: "Immersive Arena", crystal: "Crystal Architecture", cinema: "Living Cinema", editorial: "Editorial Silence", organic: "Organic Flow",
-  analog: "Analog Dreams", liquid: "Liquid Glass", emerald: "Emerald Luxury",
+  analog: "Analog Dreams", liquid: "Liquid Glass", emerald: "Emerald Luxury", sable: "Sable",
 };
 
 /** Home layout presets a theme can suggest (names of `layout.svelte.ts` PRESETS). */

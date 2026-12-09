@@ -4,6 +4,7 @@
   import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import { player } from "./api";
   import { ps } from "./player.svelte";
 
@@ -18,7 +19,7 @@
 </script>
 
 <div class="mini" data-tauri-drag-region>
-  <Cover path={ps.current?.cover} size={72} />
+  <Cover path={ps.current?.cover} size={72} {...coverArt(ps.current)} />
   <div class="body" data-tauri-drag-region>
     <div class="t ellipsis" data-tauri-drag-region>{ps.current?.title ?? "Aucune lecture"}</div>
     <div class="a ellipsis dim" data-tauri-drag-region>{ps.current?.artist ?? ""}</div>

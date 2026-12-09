@@ -5,19 +5,27 @@ import universesCss from "./tokens/universes.css?raw";
 import { PRESETS } from "./layout.svelte";
 import { CATEGORIES } from "./sceneLib";
 import { clampLayout } from "./immersive.svelte";
+import { DEFAULT_THEME, openingTheme } from "./appearance.svelte";
 
 // The real bundled theme files.
 const bundled = Object.values(import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, { id: string; look: Record<string, string> }>);
 
 describe("universe", () => {
   it("understands every bundled theme's look as written (mirror of the Rust whitelist)", () => {
-    expect(bundled).toHaveLength(12);
+    expect(bundled).toHaveLength(13);
     for (const t of bundled) expect(resolveLook(t.look), t.id).toEqual(t.look);
   });
 
-  it("leaves the theme of a fresh install on the full home, the three zones and the usual visualizer", () => {
-    const first = bundled.find((t) => t.id === "live-wallpaper")!;
-    expect(resolveLook(first.look)).toMatchObject({ layout: "equilibre", immersive: "three", visualizer: "bars" });
+  it("opens a fresh install on Sable: full home, cover and lyrics, the wave", () => {
+    const first = bundled.find((t) => t.id === DEFAULT_THEME)!;
+    expect(first, DEFAULT_THEME).toBeTruthy();
+    expect(resolveLook(first.look)).toMatchObject({ universe: "sable", layout: "equilibre", immersive: "player-lyrics", visualizer: "wave" });
+  });
+
+  it("never replaces a theme the user chose, and forgets one that is gone", () => {
+    expect(openingTheme(null, bundled)).toBe(DEFAULT_THEME);
+    expect(openingTheme("live-wallpaper", bundled)).toBe("live-wallpaper");
+    expect(openingTheme("deleted-one", bundled)).toBe("");
   });
 
   it("offers exactly the choices the Rust validator accepts", () => {
@@ -100,11 +108,14 @@ describe("universe", () => {
     expect(universes).not.toContain("studio"); // the built-in default's
     for (const t of bundled) {
       expect(universesCss, t.id).toContain(`[data-universe="${t.look.universe}"] {`);
-      expect(t.look.immersive, t.id).toBe("three");
+      // Sable, made for listening in the background, opens on the cover and the lyrics only.
+      expect(t.look.immersive, t.id).toBe(t.id === "sable" ? "player-lyrics" : "three");
       // The widths a composition opens with fit a normal window as they are.
-      const layout = immersiveLayout("three", resolveLook(t.look).universe);
+      const look = resolveLook(t.look);
+      const layout = immersiveLayout(look.immersive, look.universe);
       expect(clampLayout(layout, 1400), t.id).toEqual(layout);
     }
     for (const u of LOOK_VALUES.universe) expect(UNIVERSE_LABEL[u], u).toBeTruthy();
+    expect(UNIVERSE_LABEL.sable).toBe("Sable");
   });
 });

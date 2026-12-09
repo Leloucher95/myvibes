@@ -74,6 +74,9 @@
   --fx-blur: 1;
   /* The colour taken from the cover that plays; the theme's accent until one is found (coverTint.svelte.ts). */
   --cover-tint: var(--c-accent);
+  /* The dark and the light of the generated covers (tokens/gencover.css), whatever the theme. */
+  --art-ink: #151515;
+  --art-paper: #ece6da;
 }
 
 /* One pixel of a composition (tokens/universes.css). A preview in the settings draws the same
@@ -106,6 +109,14 @@
     inset 0 -10px 20px -14px rgb(0 0 0 / calc(var(--glass) * 0.3));
   /* What the cover lends to a halo or to the progress bar: mostly the theme's accent. */
   --accent-live: color-mix(in oklab, var(--c-accent) 62%, var(--cover-tint));
+  /* The six colours of the generated covers (tokens/gencover.css), drawn from the theme's own; a
+     universe may give a palette of its own (Sable). */
+  --art-1: var(--c-accent);
+  --art-2: color-mix(in srgb, var(--c-accent) 40%, var(--c-bg));
+  --art-3: color-mix(in srgb, var(--c-text) 85%, var(--c-accent));
+  --art-4: color-mix(in srgb, var(--c-warning) 75%, var(--c-bg));
+  --art-5: color-mix(in srgb, var(--c-focus) 55%, var(--c-surface-2));
+  --art-6: color-mix(in srgb, var(--c-success) 55%, var(--c-bg));
 }
 
 @media (prefers-reduced-motion: reduce) {

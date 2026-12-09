@@ -1,0 +1,37 @@
+{
+  "id": "sable",
+  "name": "Sable",
+  "version": 1,
+  "tokens": {
+    "c-bg": "#121212",
+    "c-surface": "#1A1918",
+    "c-surface-2": "#232120",
+    "c-border": "#2E2C29",
+    "c-text": "#EDEBE6",
+    "c-text-dim": "#B8B5AF",
+    "c-accent": "#D4B48C",
+    "c-accent-text": "#121212",
+    "c-focus": "#D4B48C",
+    "radius-s": "6px",
+    "radius-m": "10px",
+    "radius-l": "16px",
+    "font-ui": "Manrope Variable, Segoe UI Variable Text, Segoe UI, sans-serif",
+    "font-display": "Manrope Variable, Segoe UI Variable Text, Segoe UI, sans-serif",
+    "surface-opacity": "1",
+    "glass": "0"
+  },
+  "background": {
+    "type": "generated",
+    "src": "none"
+  },
+  "look": {
+    "universe": "sable",
+    "material": "flat",
+    "player": "bar",
+    "mini": "clean",
+    "visualizer": "wave",
+    "layout": "equilibre",
+    "immersive": "player-lyrics",
+    "scene": "abstrait"
+  }
+}

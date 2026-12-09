@@ -13,10 +13,11 @@ const codecs = [
 ];
 
 // Sample covers, drawn here: three coloured ones, one nearly grey (no accent to take from it),
-// and one album without a cover.
+// and one album without a cover. `?covers=none`: no cover at all (generated ones everywhere).
+const noCovers = new URLSearchParams(location.search).get("covers") === "none";
 const coverOf = (album: number) => {
   const look = [["#e4572e", "#f3a712"], ["#2a6fdb", "#19c3b1"], ["#8a8d91", "#b9bcc0"], null][album];
-  if (!look) return null;
+  if (!look || noCovers) return null;
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${look[0]}"/><stop offset="1" stop-color="${look[1]}"/></linearGradient></defs><rect width="320" height="320" fill="url(#g)"/><circle cx="212" cy="118" r="74" fill="#ffffff" fill-opacity=".22"/><rect x="34" y="226" width="180" height="16" rx="8" fill="#000000" fill-opacity=".3"/></svg>`)}`;
 };
 
@@ -43,6 +44,11 @@ const tracks = Array.from({ length: 240 }, (_, i) => ({
   loudness: i % 4 === 3 ? null : -7 - (i % 9),
   peak: i % 4 === 3 ? null : 0.98,
 }));
+
+// A cover the base knows whose file is gone, and tracks of no album with titles a word is hard to draw from.
+if (!noCovers) tracks[1].cover = "C:\\Musique\\pochette-disparue.jpg";
+Object.assign(tracks[5], { title: "Sel", album: "Album inconnu", cover: null });
+Object.assign(tracks[6], { title: "東京の夜", album: "Album inconnu", cover: null });
 
 const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: t.cover });
 

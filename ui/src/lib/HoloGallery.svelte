@@ -15,6 +15,7 @@
   import { ChevronLeft, ChevronRight, Disc3, Play, UserRound } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import { slotAt } from "./holo";
 
   // One of the two galleries behind the central frame. A fixed number of cards travel from behind
@@ -156,7 +157,7 @@
       {@const c = cardOf(k)}
       <button class="card" class:playing={c.kind === "track" && c.track?.id === playingId} bind:this={els[k]} style:--dim={LANES[k % LANES.length].dim} aria-label={label(c)} title="{c.title} — {c.sub}" onclick={() => onpick(c)}>
         <span class="face">
-          <Cover path={c.cover} fill alt="" />
+          <Cover path={c.cover} fill alt="" {...(c.track ? coverArt(c.track) : c.kind === "album" ? coverArt({ title: "", artist: c.sub, album: c.title }) : { seed: c.title, title: c.title })} />
           {#if c.kind !== "track"}<span class="kind">{#if c.kind === "album"}<Disc3 size={14} />{:else}<UserRound size={14} />{/if}</span>{/if}
           <span class="cap">
             <span class="names"><span class="t ellipsis">{c.title}</span><span class="s ellipsis">{c.sub}</span></span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, contrastIssues } from "./appearance.svelte";
+import { contrast, contrastIssues, parseGenCovers } from "./appearance.svelte";
 import tokensCss from "./tokens/tokens.css?raw";
 
 // The real bundled theme files, and the colours of the built-in default.
@@ -31,7 +31,7 @@ describe("contrast", () => {
 
 describe("bundled themes", () => {
   it("keep every text at AA, the default palette included", () => {
-    expect(bundled).toHaveLength(12);
+    expect(bundled).toHaveLength(13);
     for (const t of [{ id: "par défaut", tokens: {} }, ...bundled]) {
       const v = (k: string) => t.tokens[k] ?? defaults[k];
       expect(contrastIssues(t.tokens, defaults), t.id).toEqual([]);
@@ -39,5 +39,13 @@ describe("bundled themes", () => {
       for (const ground of ["c-surface-2", "c-bg"]) expect(contrast(v("c-text-dim"), v(ground)), `${t.id}: secondaire sur ${ground}`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(v("c-text"), v("c-surface-2")), `${t.id}: texte sur c-surface-2`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("generated covers setting", () => {
+  it("is on until the user turns it off", () => {
+    expect(parseGenCovers(null)).toBe(true);
+    expect(parseGenCovers("0")).toBe(false);
+    expect(parseGenCovers("1")).toBe(true);
   });
 });

@@ -8,6 +8,7 @@
   import Button from "./ui/Button.svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import TrackList from "./TrackList.svelte";
   import TrackMenu, { queueEntry, type GroupEntry } from "./TrackMenu.svelte";
   import { player } from "./api";
@@ -107,7 +108,7 @@
         {#each queue.items as item, i (i + item.path)}
           <li data-queue-index={i}>
             <button class="row" class:current={i === queue.index} aria-current={i === queue.index ? "true" : undefined} onclick={() => player({ type: "jump", index: i })}>
-              <Cover path={item.cover} size={36} />
+              <Cover path={item.cover} size={36} {...coverArt(item)} />
               <span class="txt"><span class="t ellipsis">{item.title}</span><span class="s ellipsis">{item.artist}</span></span>
               <span class="s">{formatTime(item.duration)}</span>
             </button>
@@ -124,7 +125,7 @@
         {#each entries as e, i (i + e.label)}
           <li data-card={i}>
             <button class="row" onclick={() => open(e)}>
-              <Cover path={e.cover} size={36} />
+              <Cover path={e.cover} size={36} {...(kind === "albums" ? coverArt({ title: "", artist: e.sub, album: e.label }) : { seed: e.label, title: e.label })} />
               <span class="txt"><span class="t ellipsis">{e.label}</span><span class="s ellipsis">{e.sub}</span></span>
             </button>
           </li>

@@ -88,12 +88,23 @@ qui n'a pas été mesuré.
 - Univers d'un thème : champ `look` de `theme.json`, valeurs de la liste blanche `themes::LOOK`
   (miroir : `ui/src/lib/universe.ts`). Un thème ne transporte ni CSS ni script ; un nouveau matériau
   ou style de lecteur s'écrit dans l'app (`tokens/materials.css`, variantes `data-player` / `data-mini`).
-- Composition d'un thème : `look.universe` (13 valeurs), posé en `data-universe` ; tout vit dans
+- Composition d'un thème : `look.universe` (14 valeurs), posé en `data-universe` ; tout vit dans
   `ui/src/lib/tokens/universes.css` (jetons, règles `.u-*`, un bloc par univers). Longueurs en
   multiples de `--u` ; la grille se déclare sur `.u-zones` ; une zone sans panneau prend
   `--surface-quiet` ; ce qui tourne suit `--p` (position rapportée par Rust). Les miniatures de
   Réglages › Apparence (`ThemePreview.svelte`) réutilisent ces mêmes règles : ne pas les redessiner
   à part. Voir docs/ARCHITECTURE.md › « Composition par univers ».
+- Thème par défaut : `DEFAULT_THEME` (`appearance.svelte.ts`, aujourd'hui `sable`), appliqué seulement
+  quand `theme.active` est absent ; un thème choisi par l'utilisateur n'est jamais remplacé.
+- Pochettes générées : quand un morceau n'a pas d'image ou que son fichier est illisible, `Cover.svelte`
+  dessine `GenCover.svelte` (calcul pur dans `genCover.ts`, compositions dans `tokens/gencover.css`,
+  dégradés statiques, ni animation ni flou). Graine `coverSeed` : le nom de l'album seul quand il est
+  connu (ses morceaux et sa carte partagent la pochette, quel que soit l'artiste de chaque morceau), sinon
+  artiste et titre. Décoratives (`aria-hidden`), jamais écrites dans un fichier ni dans la base. Couleurs
+  `--art-1` … `--art-6` (tirées du thème, palette propre à Sable). Tout appelant de `<Cover>` lui passe
+  `{...coverArt(morceau)}` (graine et nom d'où vient le mot, toujours ensemble), ou `seed` et `title`
+  pour une carte qui n'est pas un morceau. Réglage `covers.generated` (Réglages › Apparence, actif par
+  défaut, relu par le mini-lecteur sur `appearance://changed`).
 - Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
   `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.
 - `backdrop-filter` interdit sur toute surface de plus de 400 px. Ces panneaux portent

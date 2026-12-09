@@ -3,6 +3,7 @@
   import IconButton from "./ui/IconButton.svelte";
   import Button from "./ui/Button.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import SeekBar from "./SeekBar.svelte";
   import Visualizer from "./Visualizer.svelte";
   import LyricsView from "./LyricsView.svelte";
@@ -158,7 +159,7 @@
         <div class="u-plate" aria-hidden="true" use:frosted></div>
         <div class="u-stage" use:frosted>
           {#if ps.current}
-            <div class="u-cover" style:--p={progress}><Cover path={ps.current.cover} fill alt="" /></div>
+            <div class="u-cover" style:--p={progress}><Cover path={ps.current.cover} fill alt="" {...coverArt(ps.current)} /></div>
             <div class="u-meta">
               <h1 class="u-title" title={ps.current.title}>{ps.current.title}</h1>
               <p class="artist ellipsis">{ps.current.artist}</p>

@@ -66,7 +66,7 @@
   <section class="detail">
     <header>
       <IconButton label="Retour aux playlists" onclick={() => go("playlists")}><ArrowLeft size={18} /></IconButton>
-      <Cover path={current.cover} size={96} />
+      <Cover path={current.cover} size={96} seed={current.name} title={current.name} />
       <div class="info">
         <p class="kind dim">{current.smart ? "Playlist intelligente" : "Playlist"}</p>
         <h1>{current.name}</h1>
@@ -109,7 +109,7 @@
         {#each libState.playlists as p (p.id)}
           <li>
             <button class="card" onclick={() => go("playlists", p.id)}>
-              <Cover path={p.cover} size={160} />
+              <Cover path={p.cover} size={160} seed={p.name} title={p.name} />
               <span class="ct ellipsis">{#if p.smart}<Sparkles size={12} />{/if} {p.name}</span>
               <span class="cs dim">{p.smart ? "Intelligente" : `${p.tracks} titre(s)`}</span>
             </button>

@@ -2,6 +2,7 @@
   import { Heart, Play, Pause } from "@lucide/svelte";
   import VirtualList from "./ui/VirtualList.svelte";
   import Cover from "./Cover.svelte";
+  import { coverArt } from "./genCover";
   import TrackMenu, { type MenuEntry } from "./TrackMenu.svelte";
   import { player } from "./api";
   import { ps } from "./player.svelte";
@@ -75,7 +76,7 @@
         >
           <span class="main">
             <span class="art">
-              <Cover path={t.cover} size={36} />
+              <Cover path={t.cover} size={36} {...coverArt(t)} />
               {#if playing}<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
               <!-- Single-click play on the cover; the row itself still plays on double-click or Enter. -->
               <button
