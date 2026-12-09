@@ -166,6 +166,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return albums.map((a, i) => ({ album: a, artist: artists[i], year: 2020 + i, cover: coverOf(i % albums.length), tracks: 60, duration: 12000 }));
     case "library_groups":
       return (args.by === "genre" ? ["Électro", "Pop", "Jazz"] : artists).map((n, i) => ({ name: n, tracks: 48, albums: 4, cover: coverOf(i % albums.length) }));
+    case "library_mixes":
+      return ["Jazz", "Électro"].map((g) => ({ key: g, label: `Mix ${g}`, artists: [...new Set(tracks.filter((t) => t.genre === g).map((t) => t.artist))].slice(0, 2), tracks: tracks.filter((t) => t.genre === g).slice(0, 40) }));
     case "library_history":
       return tracks.slice(0, 10).map((t, i) => ({ playedAt: 1_795_000_000 - i * 600, listened: 120, track: t }));
     case "library_stats":

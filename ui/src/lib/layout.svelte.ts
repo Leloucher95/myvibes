@@ -1,6 +1,6 @@
 import { getSetting, setSetting } from "./api";
 
-export type WidgetId = "nowPlaying" | "recent" | "added" | "playlists" | "favorites" | "stats" | "visualizer" | "shortcuts";
+export type WidgetId = "nowPlaying" | "recent" | "added" | "playlists" | "favorites" | "stats" | "visualizer" | "shortcuts" | "mixes";
 export const WIDGETS: Record<WidgetId, { label: string; minW: number; minH: number }> = {
   nowPlaying: { label: "Lecteur", minW: 3, minH: 2 },
   recent: { label: "Écoutés récemment", minW: 4, minH: 2 },
@@ -10,6 +10,7 @@ export const WIDGETS: Record<WidgetId, { label: string; minW: number; minH: numb
   stats: { label: "Statistiques", minW: 3, minH: 2 },
   visualizer: { label: "Visualiseur", minW: 3, minH: 2 },
   shortcuts: { label: "Raccourcis", minW: 2, minH: 1 },
+  mixes: { label: "Mix du jour", minW: 4, minH: 2 },
 };
 export const COLS = 12;
 
@@ -23,7 +24,7 @@ const all = (items: Placement[]) => {
 };
 
 export const PRESETS: Layout[] = [
-  { name: "Équilibré", builtin: true, items: all([P("nowPlaying", 0, 0, 4, 3), P("stats", 4, 0, 4, 2), P("shortcuts", 8, 0, 4, 2), P("visualizer", 4, 2, 8, 2), P("recent", 0, 4, 12, 3), P("added", 0, 7, 12, 3)]) },
+  { name: "Équilibré", builtin: true, items: all([P("nowPlaying", 0, 0, 4, 3), P("stats", 4, 0, 4, 2), P("shortcuts", 8, 0, 4, 2), P("visualizer", 4, 2, 8, 2), P("mixes", 0, 4, 12, 3), P("recent", 0, 7, 12, 3), P("added", 0, 10, 12, 3)]) },
   { name: "Lecteur", builtin: true, items: all([P("nowPlaying", 0, 0, 6, 4), P("visualizer", 6, 0, 6, 4), P("recent", 0, 4, 12, 3)]) },
   { name: "Bibliothèque", builtin: true, items: all([P("added", 0, 0, 12, 3), P("recent", 0, 3, 12, 3), P("playlists", 0, 6, 6, 3), P("favorites", 6, 6, 6, 3)]) },
   { name: "Minimal", builtin: true, items: all([P("nowPlaying", 0, 0, 6, 3), P("shortcuts", 6, 0, 6, 2)]) },

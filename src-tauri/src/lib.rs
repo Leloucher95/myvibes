@@ -321,6 +321,7 @@ pub fn run() {
             library::library_set_favorite,
             library::library_update_track,
             library::cleanup::cleanup_titles,
+            library::mixes::library_mixes,
             library::cleanup::cleanup_apply_titles,
             library::cleanup::cleanup_undo_titles,
             library::cleanup::cleanup_duplicates,

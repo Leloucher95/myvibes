@@ -1,6 +1,7 @@
 //! Music library: folders, tracks, favorites, playlists (manual and smart), history, stats.
 pub mod cleanup;
 pub mod genre;
+pub mod mixes;
 pub mod scan;
 pub mod smart;
 
@@ -81,7 +82,7 @@ pub fn track_from_row(r: &Row) -> rusqlite::Result<Track> {
     })
 }
 
-fn query_tracks(c: &Connection, sql_tail: &str, args: &[&dyn rusqlite::ToSql]) -> rusqlite::Result<Vec<Track>> {
+pub(crate) fn query_tracks(c: &Connection, sql_tail: &str, args: &[&dyn rusqlite::ToSql]) -> rusqlite::Result<Vec<Track>> {
     let sql = format!("SELECT {TRACK_COLS} {TRACK_FROM} {sql_tail}");
     let mut st = c.prepare(&sql)?;
     st.query_map(args, track_from_row)?.collect()

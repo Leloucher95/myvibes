@@ -7,10 +7,10 @@
   import Modal from "../ui/Modal.svelte";
   import Cover from "../Cover.svelte";
   import Visualizer from "../Visualizer.svelte";
-  import TrackMenu, { type MenuEntry } from "../TrackMenu.svelte";
+  import TrackMenu, { type GroupEntry, type MenuEntry } from "../TrackMenu.svelte";
   import { player, type QueueItem } from "../api";
   import { ps, playItems } from "../player.svelte";
-  import { lib, libState, playFrom, recentTracks, toItem, type Stats, type Track } from "../library.svelte";
+  import { lib, libState, playFrom, recentTracks, toItem, type Mix, type Stats, type Track } from "../library.svelte";
   import { go } from "../nav.svelte";
   import { formatDuration, formatTime } from "../format";
   import { layoutState, allLayouts, selectLayout, change, undo, redo, resolve, saveLayout, deleteLayout, WIDGETS, COLS, type Placement, type WidgetId } from "../layout.svelte";
@@ -22,6 +22,7 @@
   let added = $state<Track[]>([]);
   let favs = $state<Track[]>([]);
   let stats = $state<Stats | null>(null);
+  let mixes = $state<Mix[]>([]);
   let grid = $state<HTMLDivElement>();
   let saveOpen = $state(false);
   let saveName = $state("");
@@ -32,6 +33,7 @@
     lib.tracks().then((t) => (added = [...t].sort((a, b) => b.addedAt - a.addedAt).slice(0, 14)));
     lib.tracks({ favorites: true }).then((t) => (favs = t));
     lib.stats("week").then((s) => (stats = s));
+    lib.mixes().then((m) => (mixes = m));
   });
 
   /** The card under the pointer in a shelf, for the right-click menu. */
@@ -40,6 +42,20 @@
     const track = list.find((t) => t.id === id);
     return track ? { item: toItem(track), track, play: () => playFrom(list, track) } : null;
   }
+
+  /** The mix card under the pointer, for the right-click menu. */
+  function mixEntry(target: HTMLElement): GroupEntry | null {
+    const m = mixes[Number(target.closest<HTMLElement>("[data-mix]")?.dataset.mix)];
+    return m ? { load: () => Promise.resolve(m.tracks) } : null;
+  }
+
+  /** Four albums of the mix, or its first cover while it spans fewer. */
+  function mosaic(m: Mix): (string | null)[] {
+    const covers = [...new Set(m.tracks.map((t) => t.cover).filter((c): c is string => !!c))];
+    return covers.length >= 4 ? covers.slice(0, 4) : [covers[0] ?? null];
+  }
+
+  const heardWith = (m: Mix) => (m.artists.length > 1 ? `avec ${m.artists[0]}, ${m.artists[1]} et d'autres` : m.artists[0] ? `avec ${m.artists[0]}` : "");
 
   async function openFiles() {
     const picked = await open({ multiple: true, filters: [{ name: "Audio", extensions: AUDIO }] });
@@ -188,6 +204,26 @@
               {/each}
             </ul>
             </TrackMenu>
+          {:else if p.id === "mixes"}
+            {@const side = Math.max(64, Math.min(132, p.h * ROW - 120))}
+            <h2>{WIDGETS[p.id].label}</h2>
+            {#if mixes.length === 0}<p class="dim small">Pas encore de mix : il faut au moins 30 titres, avec des genres assez fournis.</p>{/if}
+            <TrackMenu class="shelf-menu" find={mixEntry}>
+            <ul class="shelf">
+              {#each mixes as m, i (m.key)}
+                {@const covers = mosaic(m)}
+                <li data-mix={i}>
+                  <button class="card" onclick={() => playItems(m.tracks.map(toItem))} title="{m.label} : {m.tracks.length} titres">
+                    <span class="mosaic" style:width="{side}px" aria-hidden="true">
+                      {#each covers as c, j (j)}<Cover path={c} size={covers.length > 1 ? side / 2 : side} />{/each}
+                    </span>
+                    <span class="ct ellipsis">{m.label}</span>
+                    <span class="cs ellipsis dim">{heardWith(m)}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+            </TrackMenu>
           {:else if p.id === "playlists"}
             <h2>Playlists</h2>
             <ul class="mini">
@@ -261,6 +297,9 @@
   .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: var(--space-2); overflow-x: auto; flex: 1; min-width: 0; }
   .card { display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; text-align: left; padding: var(--space-1); border-radius: var(--radius-m); cursor: pointer; max-width: 140px; }
   .card:hover { background: var(--surface); }
+  .mosaic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--radius-m); overflow: hidden; }
+  .mosaic :global(.cover) { border-radius: 0; }
+  .mosaic :global(.cover:only-child) { grid-column: span 2; }
   .ct { font-weight: 600; font-size: calc(var(--font-size-base) * 13 / 14); }
   .cs { font-size: calc(var(--font-size-base) * 12 / 14); }
   .mini { list-style: none; margin: 0; padding: 0; overflow: auto; }

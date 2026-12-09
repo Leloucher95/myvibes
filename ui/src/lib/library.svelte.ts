@@ -58,6 +58,9 @@ export interface Stats {
   libraryDuration: number;
 }
 
+/** One of the day's mixes: a genre family the listener plays most, renewed each day. */
+export interface Mix { key: string; label: string; artists: string[]; tracks: Track[] }
+
 export interface Play { playedAt: number; listened: number; track: Track }
 export interface ScanReport { scanned: number; added: number; updated: number; moved: number; missing: number; errors: string[] }
 
@@ -66,6 +69,7 @@ export const lib = {
   track: (id: number) => invoke<Track | null>("library_track", { id }),
   albums: () => invoke<Album[]>("library_albums"),
   groups: (by: "artist" | "genre" | "year") => invoke<Group[]>("library_groups", { by }),
+  mixes: () => invoke<Mix[]>("library_mixes"),
   setFavorite: (id: number, on: boolean) => invoke<void>("library_set_favorite", { id, on }).then(() => void libState.favorites++),
   updateTrack: (id: number, patch: Partial<Track>) => invoke<void>("library_update_track", { id, patch }),
   folders: () => invoke<Folder[]>("library_folders"),
