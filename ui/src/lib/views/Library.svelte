@@ -12,10 +12,10 @@
   import { player } from "../api";
   import { formatDuration } from "../format";
   import { toast } from "../toast.svelte";
+  import { nav, type LibraryDetail } from "../nav.svelte";
+  import { shownShell } from "../appearance.svelte";
 
   let tab = $state("tracks");
-  let query = $state("");
-  let detail = $state<{ title: string; sub: string; filter: TrackFilter } | null>(null);
   let tracks = $state<Track[]>([]);
   let albums = $state<Album[]>([]);
   let groups = $state<Group[]>([]);
@@ -24,15 +24,15 @@
   // Reload when the tab, the search or the library changes.
   $effect(() => {
     const v = libState.version;
-    const q = query;
+    const q = nav.libraryQuery;
     const t = tab;
-    const d = detail;
+    const d = nav.libraryDetail;
     void v;
     const handle = setTimeout(() => load(t, q, d), q ? 150 : 0);
     return () => clearTimeout(handle);
   });
 
-  async function load(t: string, q: string, d: typeof detail) {
+  async function load(t: string, q: string, d: LibraryDetail | null) {
     loading = true;
     try {
       if (d) tracks = await lib.tracks({ ...d.filter, query: q });
@@ -46,7 +46,7 @@
     }
   }
 
-  const needle = $derived(query.trim().toLowerCase());
+  const needle = $derived(nav.libraryQuery.trim().toLowerCase());
   const shownAlbums = $derived(needle ? albums.filter((a) => `${a.album} ${a.artist}`.toLowerCase().includes(needle)) : albums);
   const shownGroups = $derived(needle ? groups.filter((g) => g.name.toLowerCase().includes(needle)) : groups);
 
@@ -78,20 +78,23 @@
 
 <section class="lib">
   <header>
-    {#if detail}
-      <IconButton label="Retour" onclick={() => (detail = null)}><ArrowLeft size={18} /></IconButton>
+    {#if nav.libraryDetail}
+      <IconButton label="Retour" onclick={() => (nav.libraryDetail = null)}><ArrowLeft size={18} /></IconButton>
       <div class="title">
-        <h1>{detail.title}</h1>
-        <p class="dim">{detail.sub}</p>
+        <h1>{nav.libraryDetail.title}</h1>
+        <p class="dim">{nav.libraryDetail.sub}</p>
       </div>
       <Button variant="primary" onclick={playAll}><Play size={16} /> Tout lire</Button>
     {:else}
       <h1>Bibliothèque</h1>
     {/if}
-    <label class="search">
-      <Search size={16} aria-hidden="true" />
-      <input type="search" placeholder="Rechercher un titre, un artiste, un album, un genre…" bind:value={query} aria-label="Rechercher dans la bibliothèque" />
-    </label>
+    <!-- The Ondify shell has its search field at the top of every page (App.svelte). -->
+    {#if shownShell() !== "ondify"}
+      <label class="search">
+        <Search size={16} aria-hidden="true" />
+        <input type="search" placeholder="Rechercher un titre, un artiste, un album, un genre…" bind:value={nav.libraryQuery} aria-label="Rechercher dans la bibliothèque" />
+      </label>
+    {/if}
   </header>
 
   {#if libState.scanning}
@@ -100,8 +103,8 @@
     </p>
   {/if}
 
-  {#if detail}
-    <div class="fill"><TrackList {tracks} label={detail.title} /></div>
+  {#if nav.libraryDetail}
+    <div class="fill"><TrackList {tracks} label={nav.libraryDetail.title} /></div>
   {:else}
     <Tabs.Root bind:value={tab} class="tabs">
       <Tabs.List class="tablist" aria-label="Vues de la bibliothèque">
@@ -112,7 +115,7 @@
       </Tabs.List>
 
       <Tabs.Content value="tracks" class="fill">
-        {#if !loading && tracks.length === 0 && !query}
+        {#if !loading && tracks.length === 0 && !nav.libraryQuery}
           <div class="empty">
             <p>Votre bibliothèque est vide.</p>
             <Button variant="primary" onclick={addFolder}><FolderPlus size={16} /> Ajouter un dossier de musique</Button>
@@ -128,7 +131,7 @@
         <ul class="grid" aria-label="Albums">
           {#each shownAlbums as a, i (a.album + a.artist)}
             <li>
-              <button class="card" data-card={i} onclick={() => (detail = { title: a.album, sub: `${a.artist}${a.year ? ` · ${a.year}` : ""} · ${a.tracks} titre(s) · ${formatDuration(a.duration)}`, filter: albumFilter(a) })}>
+              <button class="card" data-card={i} onclick={() => (nav.libraryDetail = { title: a.album, sub: `${a.artist}${a.year ? ` · ${a.year}` : ""} · ${a.tracks} titre(s) · ${formatDuration(a.duration)}`, filter: albumFilter(a) })}>
                 <Cover path={a.cover} size={160} {...coverArt({ title: "", artist: a.artist, album: a.album })} />
                 <span class="ct ellipsis">{a.album}</span>
                 <span class="cs ellipsis dim">{a.artist}{a.year ? ` · ${a.year}` : ""}</span>
@@ -145,7 +148,7 @@
           <ul class="grid" aria-label={kind === "artists" ? "Artistes" : "Genres"}>
             {#each shownGroups as g, i (g.name)}
               <li>
-                <button class="card" data-card={i} onclick={() => (detail = { title: g.name, sub: `${g.tracks} titre(s) · ${g.albums} album(s)`, filter: groupFilter(g) })}>
+                <button class="card" data-card={i} onclick={() => (nav.libraryDetail = { title: g.name, sub: `${g.tracks} titre(s) · ${g.albums} album(s)`, filter: groupFilter(g) })}>
                   <Cover path={g.cover} size={160} seed={g.name} title={g.name} />
                   <span class="ct ellipsis">{g.name}</span>
                   <span class="cs dim">{g.tracks} titre(s)</span>

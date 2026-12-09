@@ -20,7 +20,8 @@
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
-  import { currentLook, initAppearance, look, shownLook, syncLook } from "./lib/appearance.svelte";
+  import { currentLook, initAppearance, look, shownLook, shownShell, syncLook } from "./lib/appearance.svelte";
+  import { Search } from "@lucide/svelte";
   import { frosted } from "./lib/frost.svelte";
   import { initLayout, suggestLayout } from "./lib/layout.svelte";
   import { layoutName } from "./lib/universe";
@@ -41,14 +42,20 @@
       paletteOpen = !paletteOpen;
       return;
     }
+    // « / » goes to the search field of the Ondify shell, as it says.
+    if (e.key === "/" && !typing(e) && shownShell() === "ondify") {
+      e.preventDefault();
+      document.getElementById("ondify-search")?.focus();
+      return;
+    }
     handleShortcut(e);
   }
   import { initLibrary } from "./lib/library.svelte";
-  import { nav } from "./lib/nav.svelte";
+  import { nav, searchLibrary } from "./lib/nav.svelte";
   import { ui } from "./lib/uiState.svelte";
   import { initPlayer, ps } from "./lib/player.svelte";
   import { trackCoverTint } from "./lib/coverTint";
-  import { handleShortcut } from "./lib/shortcuts";
+  import { handleShortcut, typing } from "./lib/shortcuts";
   import { initUpdates } from "./lib/updates.svelte";
   import { initScene } from "./lib/scene.svelte";
   import { initCombos } from "./lib/combos.svelte";
@@ -92,6 +99,13 @@
   <div class="body">
     <Sidebar />
     <main class="content" use:frosted>
+      {#if shownShell() === "ondify"}
+        <label class="find">
+          <Search size={16} aria-hidden="true" />
+          <input id="ondify-search" type="search" placeholder="Un titre, un artiste, un album, un genre…" aria-label="Rechercher dans la bibliothèque" aria-keyshortcuts="/" value={nav.libraryQuery} oninput={(e) => searchLibrary(e.currentTarget.value)} />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      {/if}
       {#if nav.view === "home"}
         <Home />
       {:else if nav.view === "library"}
@@ -132,9 +146,25 @@
     border: var(--content-border);
     border-radius: var(--content-radius);
     padding: var(--space-5);
-    background-image: var(--panel-overlay);
+    background-image: var(--content-wash), var(--panel-overlay);
     box-shadow: var(--content-shadow);
   }
+  /* The search field at the top of every page in the Ondify shell. */
+  .find {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(100%, calc(var(--font-size-base) * 30));
+    margin-bottom: var(--space-5);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-m);
+    background: var(--surface-2);
+    color: var(--on-glass-dim);
+  }
+  .find:focus-within { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+  .find input { flex: 1; min-width: 0; min-height: var(--hit); border: 0; background: none; color: var(--c-text); font: inherit; outline: none; }
+  .find kbd { padding: 0 var(--space-1); border: 1px solid var(--c-border); border-radius: var(--radius-s); font: inherit; font-size: calc(var(--font-size-base) * 12 / 14); }
   /* The shortcuts of the player bar, in a capsule at the far end, where the composition has one. */
   .rail {
     display: var(--rail-display);

@@ -111,6 +111,7 @@
   const SHELLS = [
     { id: "classic", label: "Classique", help: "Barre latérale, contenu, lecteur en bas" },
     { id: "panes", label: "Panneaux flottants", help: "Deux panneaux à gauche, rail de raccourcis, lecteur en pilule" },
+    { id: "ondify", label: "Ondify", help: "Un panneau à gauche avec la bibliothèque, recherche en haut, lecteur flottant" },
   ] as const;
 
   async function followTheme() {
@@ -243,7 +244,7 @@
       <label class="arch">
         <input type="radio" name="shell" checked={shownShell() === s.id} onchange={() => setShell(s.id)} />
         <span class="plan {s.id}" aria-hidden="true">
-          {#if s.id === "classic"}<i class="side"></i><i class="main"></i><i class="bar"></i>{:else}<i class="p1"></i><i class="p2"></i><i class="main"></i><i class="rail"></i><i class="pill"></i>{/if}
+          {#if s.id === "classic"}<i class="side"></i><i class="main"></i><i class="bar"></i>{:else if s.id === "panes"}<i class="p1"></i><i class="p2"></i><i class="main"></i><i class="rail"></i><i class="pill"></i>{:else}<i class="side"></i><i class="find"></i><i class="float"></i>{/if}
         </span>
         <span class="an">{s.label}</span>
         <span class="dim small">{s.help}</span>
@@ -380,6 +381,10 @@
   .panes .main { left: 48px; right: 22px; top: 6px; height: 72px; }
   .panes .rail { right: 6px; top: 6px; width: 10px; height: 34px; border-radius: 5px; }
   .panes .pill { left: 22%; right: 22%; bottom: 6px; height: 12px; border-radius: 6px; }
+  .ondify i { border-radius: 6px; }
+  .ondify .side { left: 6px; top: 6px; bottom: 26px; width: 46px; }
+  .ondify .find { left: 60px; top: 8px; width: 64px; height: 9px; border-radius: 3px; }
+  .ondify .float { left: 6px; right: 6px; bottom: 6px; height: 14px; }
   .end { justify-content: flex-end; }
   .profiles { display: flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; padding: 2px; border: 1px solid var(--c-border); border-radius: var(--radius-m); background: var(--surface-2); }
   .pf { position: relative; display: grid; place-items: center; min-height: var(--hit); padding: 0 var(--space-4); border-radius: var(--radius-s); cursor: pointer; }

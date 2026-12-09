@@ -156,6 +156,18 @@
   --rail-display: none;
   --bar-tools: contents;
   --bar-border: 0 solid transparent;
+  --bar-bg: var(--surface);
+  --nav-pad: var(--space-2) var(--space-3);
+  --nav-hover-bg: var(--surface-bare);
+  --nav-current-bg: var(--surface-bare);
+  --nav-current-icon: var(--on-glass-accent);
+  /* The side bar as one panel, and a light at the top of the page: none by default (Ondify). */
+  --sidebar-bg: transparent;
+  --sidebar-border: 0 solid transparent;
+  --sidebar-radius: 0px;
+  --sidebar-pad: 0px;
+  --sidebar-frost: 0;
+  --content-wash: none;
   /* The thin light edge of a floating pane. */
   --rim: calc(var(--u) * 1.5) solid color-mix(in srgb, var(--c-text) 72%, transparent);
 }
@@ -1218,4 +1230,40 @@
   --rail-display: flex;
   --bar-tools: none;
   --bar-border: var(--rim);
+}
+
+/* Ondify, whatever the theme (Réglages › Apparence; Sable has it by itself): the side bar as one
+   tinted panel set apart from the edges, the navigation then the library in it; the page bare under
+   a faint light of the cover that plays; the player in a floating bar. The panels are never more
+   see-through than AA allows (`--glass-floor`); the sand of the accent stays for what plays. */
+[data-shell="ondify"] {
+  --shell-gap: calc(var(--u) * 12);
+  --nav-inset: var(--shell-gap);
+  --sidebar-w: calc(var(--u) * 268);
+  --sidebar-bg: color-mix(in srgb, var(--c-surface) calc(max(0.62, var(--glass-floor)) * 100%), transparent);
+  --sidebar-border: 1px solid color-mix(in srgb, var(--c-text) 8%, transparent);
+  --sidebar-radius: var(--radius-l);
+  --sidebar-pad: calc(var(--u) * 20) calc(var(--u) * 12) calc(var(--u) * 12);
+  --sidebar-frost: 1;
+  --nav-bg: transparent;
+  --nav-border: 0 solid transparent;
+  --nav-shadow: none;
+  --nav-frost: 0;
+  --nav-pad: 0px;
+  --nav-grow: 0;
+  --nav-radius: var(--radius-m);
+  --nav-hover-bg: color-mix(in srgb, var(--c-text) 5%, transparent);
+  --nav-current-bg: color-mix(in srgb, var(--c-text) 8%, transparent);
+  --nav-current-shadow: none;
+  --nav-current-icon: currentColor;
+  --recent-display: none;
+  --rail-display: none;
+  --bar-tools: contents;
+  --bar-bg: var(--sidebar-bg);
+  --bar-border: var(--sidebar-border);
+  --content-bg: var(--surface-quiet);
+  --content-border: 0 solid transparent;
+  --content-radius: var(--radius-l);
+  --content-shadow: none;
+  --content-wash: radial-gradient(60% 45% at 30% 0%, color-mix(in srgb, var(--cover-tint) 18%, transparent), transparent 72%);
 }
