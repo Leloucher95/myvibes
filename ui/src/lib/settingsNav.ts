@@ -59,7 +59,8 @@ export const ENTRIES: readonly Entry[] = [
   control("about", "Afficher le journal (erreurs, fichiers illisibles)", ["log", "logs", "erreur", "plantage", "crash", "diagnostic", "envoyer", "illisible"], "show-log"),
 ];
 
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Lower case, accents removed: how two spellings of a word are compared. */
+export const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Entries where every word of the query appears (accents and case ignored). */
 export function searchSettings(query: string): Entry[] {

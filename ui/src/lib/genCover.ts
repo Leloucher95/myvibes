@@ -1,0 +1,33 @@
+import { plain } from "./settingsNav";
+
+/** The compositions of the Sable board (`tokens/gencover.css` draws them). */
+export type GenKind = "arcs" | "horizon" | "moon" | "word" | "band" | "aurora" | "sun" | "fog" | "rings" | "tide" | "dune";
+const KINDS: GenKind[] = ["arcs", "horizon", "moon", "word", "band", "aurora", "sun", "fog", "rings", "tide", "dune"];
+
+/** A cover drawn for a track without one: a composition and two of the six `--art-*` colours. */
+export interface GenCover { kind: GenKind; a: number; b: number; word: string }
+
+const UNKNOWN_ALBUM = plain("Album inconnu"); // what the scan writes when the tags name none
+
+/** What a generated cover is drawn from: the album when there is one (its tracks share their
+ *  cover), else the title (tracks of no album do not all look alike). Case and accents ignored. */
+export function coverSeed(t: { title: string; artist: string; album: string }): string {
+  const album = plain(t.album.trim());
+  return plain(t.artist.trim()) + "|" + (album && album !== UNKNOWN_ALBUM ? album : plain(t.title.trim()));
+}
+
+// Letters drawn about as wide as a Latin one: a word of 6 of them fits the cover at the size given.
+const NARROW_WORD = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]{2,6}$/u;
+
+/** The same seed always gives the same cover (FNV-1a, 32 bits). Nothing is written anywhere. */
+export function genCover(seed: string, title: string): GenCover {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193) >>> 0;
+  let kind = KINDS[h % KINDS.length];
+  const a = 1 + ((h >>> 8) % 6);
+  const b = 1 + ((a + ((h >>> 16) % 5)) % 6); // a step of 1 to 5 from `a`: never the same colour
+  // A whole word of the title, never a cut one; without one, the rings instead.
+  const word = kind === "word" ? (title.normalize("NFC").toLowerCase().split(/[^\p{L}]+/u).find((w) => NARROW_WORD.test(w)) ?? "") : "";
+  if (kind === "word" && !word) kind = "rings";
+  return { kind, a, b, word };
+}
