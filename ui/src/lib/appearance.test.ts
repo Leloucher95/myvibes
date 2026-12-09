@@ -31,7 +31,7 @@ describe("contrast", () => {
 
 describe("bundled themes", () => {
   it("keep every text at AA, the default palette included", () => {
-    expect(bundled).toHaveLength(12);
+    expect(bundled).toHaveLength(13);
     for (const t of [{ id: "par défaut", tokens: {} }, ...bundled]) {
       const v = (k: string) => t.tokens[k] ?? defaults[k];
       expect(contrastIssues(t.tokens, defaults), t.id).toEqual([]);

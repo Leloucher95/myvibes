@@ -71,6 +71,7 @@ pub const LOOK: &[(&str, &[&str])] = &[
             "analog",
             "liquid",
             "emerald",
+            "sable",
         ],
     ),
     (
@@ -506,6 +507,16 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes");
         let mut out = Vec::new();
         scan_dir(&dir, true, &mut out);
-        assert_eq!(out.len(), 12, "the 12 bundled themes must all load");
+        assert_eq!(out.len(), 13, "the 13 bundled themes must all load");
+    }
+
+    #[test]
+    fn sable_is_the_matte_default_look() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../themes/sable");
+        let t = read_theme(&dir, true, false).unwrap().theme;
+        for (k, v) in [("universe", "sable"), ("material", "flat"), ("visualizer", "wave"), ("immersive", "player-lyrics")] {
+            assert_eq!(t.look.get(k).map(String::as_str), Some(v), "{k}");
+        }
+        assert_eq!(t.tokens["c-accent"], "#D4B48C");
     }
 }

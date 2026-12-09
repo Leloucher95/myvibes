@@ -1,4 +1,6 @@
 import { mount } from "svelte";
+// Sable's typeface, shipped with the app (OFL-1.1): no font is fetched from the network.
+import "@fontsource-variable/manrope";
 import "./lib/tokens/tokens.css";
 import "./lib/tokens/materials.css";
 import "./lib/tokens/universes.css";

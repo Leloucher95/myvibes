@@ -11,7 +11,7 @@ const bundled = Object.values(import.meta.glob("../../../themes/*/theme.json", {
 
 describe("universe", () => {
   it("understands every bundled theme's look as written (mirror of the Rust whitelist)", () => {
-    expect(bundled).toHaveLength(12);
+    expect(bundled).toHaveLength(13);
     for (const t of bundled) expect(resolveLook(t.look), t.id).toEqual(t.look);
   });
 
@@ -100,11 +100,14 @@ describe("universe", () => {
     expect(universes).not.toContain("studio"); // the built-in default's
     for (const t of bundled) {
       expect(universesCss, t.id).toContain(`[data-universe="${t.look.universe}"] {`);
-      expect(t.look.immersive, t.id).toBe("three");
+      // Sable, made for listening in the background, opens on the cover and the lyrics only.
+      expect(t.look.immersive, t.id).toBe(t.id === "sable" ? "player-lyrics" : "three");
       // The widths a composition opens with fit a normal window as they are.
-      const layout = immersiveLayout("three", resolveLook(t.look).universe);
+      const look = resolveLook(t.look);
+      const layout = immersiveLayout(look.immersive, look.universe);
       expect(clampLayout(layout, 1400), t.id).toEqual(layout);
     }
     for (const u of LOOK_VALUES.universe) expect(UNIVERSE_LABEL[u], u).toBeTruthy();
+    expect(UNIVERSE_LABEL.sable).toBe("Sable");
   });
 });
