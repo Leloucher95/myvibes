@@ -6,7 +6,7 @@
   import Select from "../ui/Select.svelte";
   import Modal from "../ui/Modal.svelte";
   import Cover from "../Cover.svelte";
-  import { coverSeed } from "../genCover";
+  import { coverArt } from "../genCover";
   import Visualizer from "../Visualizer.svelte";
   import TrackMenu, { type GroupEntry, type MenuEntry } from "../TrackMenu.svelte";
   import { player, type QueueItem } from "../api";
@@ -174,7 +174,7 @@
         <div class="wbody">
           {#if p.id === "nowPlaying"}
             <div class="np">
-              <Cover path={ps.current?.cover} size={Math.min(140, p.h * ROW - 60)} seed={ps.current ? coverSeed(ps.current) : undefined} title={ps.current?.title} />
+              <Cover path={ps.current?.cover} size={Math.min(140, p.h * ROW - 60)} {...coverArt(ps.current)} />
               <div class="npm">
                 <span class="t ellipsis">{ps.current?.title ?? "Rien en lecture"}</span>
                 <span class="dim ellipsis">{ps.current?.artist ?? ""}</span>
@@ -197,7 +197,7 @@
               {#each list as t (t.id)}
                 <li data-shelf-track={t.id}>
                   <button class="card" onclick={() => playFrom(list, t)} title="{t.title} — {t.artist}">
-                    <Cover path={t.cover} size={Math.max(64, Math.min(132, p.h * ROW - 120))} seed={coverSeed(t)} title={t.title} />
+                    <Cover path={t.cover} size={Math.max(64, Math.min(132, p.h * ROW - 120))} {...coverArt(t)} />
                     <span class="ct ellipsis">{t.title}</span>
                     <span class="cs ellipsis dim">{t.artist}</span>
                   </button>

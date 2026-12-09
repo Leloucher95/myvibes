@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverSeed, genCover, type GenKind } from "./genCover";
+import { coverArt, coverSeed, genCover, type GenKind } from "./genCover";
 
 const KINDS: GenKind[] = ["arcs", "horizon", "moon", "word", "band", "aurora", "sun", "fog", "rings", "tide", "dune"];
 const seeds = Array.from({ length: 2000 }, (_, i) => `seed-${i}`);
@@ -13,6 +13,24 @@ describe("generated covers", () => {
     const a = coverSeed({ title: "Les heures lentes", artist: "Atelier Nord", album: "Marée basse" });
     const b = coverSeed({ title: "Orage doux", artist: "atelier nord", album: "MAREE BASSE" });
     expect(a).toBe(b);
+  });
+
+  it("every track of an album draws the same cover as its card, whoever sings", () => {
+    const draw = (t: { title: string; artist: string; album: string }) => {
+      const { seed, title } = coverArt(t);
+      return genCover(seed!, title!);
+    };
+    // 300 albums: about one in eleven lands on the word, drawn from the album's name.
+    for (let i = 0; i < 300; i++) {
+      const album = `Album ${i} des marées`;
+      const card = draw({ title: "", artist: "Atelier Nord", album });
+      for (const t of [
+        { title: "Les heures lentes", artist: "Atelier Nord", album },
+        { title: "Orage doux", artist: "Atelier Nord feat. Lina Sorel", album },
+        { title: "Supercalifragilistique", artist: "Saule & Fer", album },
+      ]) expect(draw(t), `${album} / ${t.title}`).toEqual(card);
+    }
+    expect(coverArt(null)).toEqual({});
   });
 
   it("unknown albums do not all look alike", () => {

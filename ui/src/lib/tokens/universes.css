@@ -1192,6 +1192,8 @@
   --imm-areas: "list stage lyrics" "deck deck deck";
   --imm-cols: var(--zl) minmax(0, 1fr) minmax(0, 1.6fr);
 }
+/* Lyrics hidden: their column goes, and the cover alone stands in the middle. */
+[data-universe="sable"] .u-zones[data-right="0"] { --imm-cols: var(--zl) minmax(0, 1fr) 0px; --stage-align: center; --stage-text: center; }
 /* Larger lines in the immersive mode only, as on the Sable board (34 px for 24). */
 [data-universe="sable"] .u-lyrics { --lyrics-scale: 1.4; }
 

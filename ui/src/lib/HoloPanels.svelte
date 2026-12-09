@@ -6,7 +6,7 @@
   import Slider from "./ui/Slider.svelte";
   import Select from "./ui/Select.svelte";
   import Cover from "./Cover.svelte";
-  import { coverSeed } from "./genCover";
+  import { coverArt } from "./genCover";
   import { getSetting, player } from "./api";
   import { ps, playItems } from "./player.svelte";
   import { lib, libState, playFrom, toItem, type Album, type Stats, type Track } from "./library.svelte";
@@ -94,13 +94,13 @@
       <h2>De votre bibliothèque</h2>
       {#if newest}
         <button class="line" onclick={() => playFrom(added, newest)} title="Lire {newest.title}">
-          <Cover path={newest.cover} size={36} seed={coverSeed(newest)} title={newest.title} />
+          <Cover path={newest.cover} size={36} {...coverArt(newest)} />
           <span class="names"><span class="k">Ajouté récemment</span><span class="t ellipsis">{newest.title}</span><span class="s ellipsis">{newest.artist}</span></span>
         </button>
       {/if}
       {#if top}
         <button class="line" onclick={() => playItems([toItem(top)])} title="Lire {top.title}">
-          <Cover path={top.cover} size={36} seed={coverSeed(top)} title={top.title} />
+          <Cover path={top.cover} size={36} {...coverArt(top)} />
           <span class="names"><span class="k">Le plus écouté cette semaine</span><span class="t ellipsis">{top.title}</span><span class="s ellipsis">{top.artist}</span></span>
         </button>
       {/if}
@@ -132,7 +132,7 @@
         {#if pool.length > 1}<IconButton size="s" label="Un autre album" onclick={() => (pick = (pick + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length)}><RefreshCw size={14} /></IconButton>{/if}
       </div>
       <div class="found">
-        <Cover path={album.cover} size={72} seed={coverSeed({ title: "", artist: album.artist, album: album.album })} title={album.album} />
+        <Cover path={album.cover} size={72} {...coverArt({ title: "", artist: album.artist, album: album.album })} />
         <div class="names">
           <span class="t ellipsis" title={album.album}>{album.album}</span>
           <span class="s ellipsis">{album.artist}</span>
@@ -148,7 +148,7 @@
 
   {#if ps.current}
     <section class="panel br" aria-label="En cours">
-      <Cover path={ps.current.cover} size={44} seed={coverSeed(ps.current)} title={ps.current.title} />
+      <Cover path={ps.current.cover} size={44} {...coverArt(ps.current)} />
       <div class="names"><span class="t ellipsis">{ps.current.title}</span><span class="s ellipsis">{ps.current.artist}</span></div>
       <span class="state" role="status">{stateLabel[ps.status]}</span>
     </section>

@@ -200,10 +200,12 @@ n'est jamais remplacé, et un thème disparu rend les jetons intégrés (`openin
 
 **Pochettes générées.** Un morceau sans pochette, ou dont le fichier image est illisible (`onerror`),
 reçoit une pochette dessinée : `genCover.ts` (TypeScript pur, testé) tire d'une graine (`coverSeed` :
-artiste et album repliés, ou artiste et titre quand l'album est vide ou « Album inconnu ») une des
-11 compositions de la planche Sable (FNV-1a 32 bits) et deux des six couleurs `--art-*` ; la
-composition « mot » prend un mot entier de 2 à 6 lettres latines, grecques ou cyrilliques du titre
-(sinon les anneaux). `GenCover.svelte` l'affiche, `tokens/gencover.css` la dessine en dégradés CSS
+le nom de l'album replié quand il est connu, quel que soit l'artiste de chaque morceau — deux albums
+du même nom partagent donc leur pochette —, sinon artiste et titre quand l'album est vide ou « Album
+inconnu ») une des 11 compositions de la planche Sable (FNV-1a 32 bits) et deux des six couleurs
+`--art-*` ; la composition « mot » prend un mot entier de 2 à 6 lettres latines, grecques ou
+cyrilliques de ce même nom, album ou titre (sinon les anneaux). Les appelants passent
+`{...coverArt(morceau)}`, qui donne graine et nom ensemble. `GenCover.svelte` l'affiche, `tokens/gencover.css` la dessine en dégradés CSS
 statiques. Les couleurs `--art-*` sont tirées des jetons du thème (`tokens.css`) ; l'univers `sable`
 donne sa palette. Rien n'est écrit sur disque ni en base ; la pochette est décorative (`aria-hidden`).
 Réglage `covers.generated` (actif par défaut) ; désactivé, l'icône de note revient partout, mini-lecteur

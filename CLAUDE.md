@@ -98,10 +98,12 @@ qui n'a pas été mesuré.
   quand `theme.active` est absent ; un thème choisi par l'utilisateur n'est jamais remplacé.
 - Pochettes générées : quand un morceau n'a pas d'image ou que son fichier est illisible, `Cover.svelte`
   dessine `GenCover.svelte` (calcul pur dans `genCover.ts`, compositions dans `tokens/gencover.css`,
-  dégradés statiques, ni animation ni flou). Graine `coverSeed` : artiste et album (un album partage sa
-  pochette), ou artiste et titre sans album. Décoratives (`aria-hidden`), jamais écrites dans un fichier
-  ni dans la base. Couleurs `--art-1` … `--art-6` (tirées du thème, palette propre à Sable). Tout appelant
-  de `<Cover>` lui passe `seed` et `title`. Réglage `covers.generated` (Réglages › Apparence, actif par
+  dégradés statiques, ni animation ni flou). Graine `coverSeed` : le nom de l'album seul quand il est
+  connu (ses morceaux et sa carte partagent la pochette, quel que soit l'artiste de chaque morceau), sinon
+  artiste et titre. Décoratives (`aria-hidden`), jamais écrites dans un fichier ni dans la base. Couleurs
+  `--art-1` … `--art-6` (tirées du thème, palette propre à Sable). Tout appelant de `<Cover>` lui passe
+  `{...coverArt(morceau)}` (graine et nom d'où vient le mot, toujours ensemble), ou `seed` et `title`
+  pour une carte qui n'est pas un morceau. Réglage `covers.generated` (Réglages › Apparence, actif par
   défaut, relu par le mini-lecteur sur `appearance://changed`).
 - Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
   `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.

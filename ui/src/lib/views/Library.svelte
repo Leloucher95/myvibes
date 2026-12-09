@@ -5,7 +5,7 @@
   import TrackList from "../TrackList.svelte";
   import TrackMenu, { type GroupEntry } from "../TrackMenu.svelte";
   import Cover from "../Cover.svelte";
-  import { coverSeed } from "../genCover";
+  import { coverArt } from "../genCover";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import { lib, libState, toItem, type Track, type Album, type Group, type TrackFilter } from "../library.svelte";
@@ -129,7 +129,7 @@
           {#each shownAlbums as a, i (a.album + a.artist)}
             <li>
               <button class="card" data-card={i} onclick={() => (detail = { title: a.album, sub: `${a.artist}${a.year ? ` · ${a.year}` : ""} · ${a.tracks} titre(s) · ${formatDuration(a.duration)}`, filter: albumFilter(a) })}>
-                <Cover path={a.cover} size={160} seed={coverSeed({ title: "", artist: a.artist, album: a.album })} title={a.album} />
+                <Cover path={a.cover} size={160} {...coverArt({ title: "", artist: a.artist, album: a.album })} />
                 <span class="ct ellipsis">{a.album}</span>
                 <span class="cs ellipsis dim">{a.artist}{a.year ? ` · ${a.year}` : ""}</span>
               </button>

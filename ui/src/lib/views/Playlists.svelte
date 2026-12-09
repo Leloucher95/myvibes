@@ -3,7 +3,6 @@
   import TrackList from "../TrackList.svelte";
   import SmartEditor from "../SmartEditor.svelte";
   import Cover from "../Cover.svelte";
-  import { coverSeed } from "../genCover";
   import Modal from "../ui/Modal.svelte";
   import Button from "../ui/Button.svelte";
   import IconButton from "../ui/IconButton.svelte";

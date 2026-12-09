@@ -5,7 +5,7 @@
   import SeekBar from "./SeekBar.svelte";
   import ShellTools from "./ShellTools.svelte";
   import Cover from "./Cover.svelte";
-  import { coverSeed } from "./genCover";
+  import { coverArt } from "./genCover";
   import { player } from "./api";
   import { ps } from "./player.svelte";
   import { frosted } from "./frost.svelte";
@@ -41,7 +41,7 @@
 <footer class="bar" aria-label="Lecteur" use:frosted={variant !== "bar"}>
   <div class="now">
     {#if ps.current}
-      <Cover path={ps.current.cover} size={variant === "pill" ? 40 : 56} alt="" seed={coverSeed(ps.current)} title={ps.current.title} />
+      <Cover path={ps.current.cover} size={variant === "pill" ? 40 : 56} alt="" {...coverArt(ps.current)} />
       <div class="meta">
         <div class="title ellipsis" title={ps.current.title}>{ps.current.title}</div>
         <div class="artist dim ellipsis">{ps.current.artist}</div>

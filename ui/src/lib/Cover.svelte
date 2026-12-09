@@ -5,7 +5,7 @@
   import GenCover from "./GenCover.svelte";
 
   /** `fill`: as large as the frame it is in (the frame gives the size and the corners).
-   *  `seed` (`genCover.ts` › `coverSeed`): without a picture, or when it cannot be read, a cover is drawn from it. */
+   *  `seed`, `title` (`genCover.ts` › `coverArt`): without a picture, or when it cannot be read, a cover is drawn from it. */
   let { path, size = 48, alt = "", fill = false, seed, title = "" }: { path: string | null | undefined; size?: number; alt?: string; fill?: boolean; seed?: string; title?: string } = $props();
   let failed = $state(false);
   $effect(() => { void path; failed = false; });
