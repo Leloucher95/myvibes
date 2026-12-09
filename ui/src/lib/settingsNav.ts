@@ -33,6 +33,7 @@ export const ENTRIES: readonly Entry[] = [
   control("appearance", "Créer, importer ou exporter un thème", ["dupliquer", "modifier", "editeur", "partager"]),
   control("appearance", "Laisser le thème choisir la disposition et le visualiseur", ["suivre", "accueil", "immersif", "zones"]),
   control("appearance", "Disposition de la fenêtre (classique ou panneaux flottants)", ["architecture", "panneaux", "barre laterale", "rail", "pilule", "coquille"], "shell-layout"),
+  control("appearance", "Pochettes générées pour les morceaux sans image", ["pochette", "cover", "image", "generee", "absente"], "gen-covers"),
   control("appearance", "Afficher ou masquer les commandes de disposition du mode immersif", ["cacher", "boutons", "zones", "disposition par defaut", "plein ecran"], "immersive-tools"),
   control("background", "Ajouter une image ou une vidéo en arrière-plan", ["photo", "mp4", "webm", "personnel"]),
   control("background", "Effets : vidéos, animations, flou des panneaux", ["desactiver", "verre", "transparence"]),

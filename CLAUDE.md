@@ -94,6 +94,15 @@ qui n'a pas été mesuré.
   `--surface-quiet` ; ce qui tourne suit `--p` (position rapportée par Rust). Les miniatures de
   Réglages › Apparence (`ThemePreview.svelte`) réutilisent ces mêmes règles : ne pas les redessiner
   à part. Voir docs/ARCHITECTURE.md › « Composition par univers ».
+- Thème par défaut : `DEFAULT_THEME` (`appearance.svelte.ts`, aujourd'hui `sable`), appliqué seulement
+  quand `theme.active` est absent ; un thème choisi par l'utilisateur n'est jamais remplacé.
+- Pochettes générées : quand un morceau n'a pas d'image ou que son fichier est illisible, `Cover.svelte`
+  dessine `GenCover.svelte` (calcul pur dans `genCover.ts`, compositions dans `tokens/gencover.css`,
+  dégradés statiques, ni animation ni flou). Graine `coverSeed` : artiste et album (un album partage sa
+  pochette), ou artiste et titre sans album. Décoratives (`aria-hidden`), jamais écrites dans un fichier
+  ni dans la base. Couleurs `--art-1` … `--art-6` (tirées du thème, palette propre à Sable). Tout appelant
+  de `<Cover>` lui passe `seed` et `title`. Réglage `covers.generated` (Réglages › Apparence, actif par
+  défaut, relu par le mini-lecteur sur `appearance://changed`).
 - Matériaux de verre : trois niveaux (léger / standard / profond = `glass-light`, `glass`,
   `glass-deep`), valeurs de la liste blanche `themes::LOOK`, miroir dans `ui/src/lib/universe.ts`.
 - `backdrop-filter` interdit sur toute surface de plus de 400 px. Ces panneaux portent

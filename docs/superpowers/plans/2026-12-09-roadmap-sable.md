@@ -11,7 +11,7 @@ Chaque phase se termine par : tests verts, revue, fusion dans `main`.
 
 | Phase | Contenu | Plan | Dépend de |
 |---|---|---|---|
-| S1 | Univers et thème `sable` (palette, Manrope, matière mate), thème par défaut d'une installation neuve, **pochettes génératives** (réglage, partout où une pochette manque) | `2026-12-09-sable-phase1-theme-et-pochettes.md` | — |
+| S1 ✅ | Univers et thème `sable` (palette, Manrope, matière mate), thème par défaut d'une installation neuve, **pochettes génératives** (réglage, partout où une pochette manque) — fait sur la branche de la phase, pas encore fusionné | `2026-12-09-sable-phase1-theme-et-pochettes.md` | — |
 | S2 | **Onde réelle** : enveloppe de chaque fichier mesurée par Rust en tâche de fond (migration 7, comme `loudness.rs`), `WaveSeek` (ligne droite tant que rien n'est mesuré, partie jouée en sable) | à écrire | S1 |
 | S3 | **Colonne d'écoute** : valeur `player: column`, `ListeningColumn` à droite (pochette, onde, commandes, file « À suivre » extraite de `QueuePanel`), choix « Disposition » à trois options (colonne, barre en bas, panneaux flottants) | à écrire | S2 |
 | S4 | **Ruban** (fenêtre étroite ancrée au bord de l'écran, commande Rust sous verrou, `minWidth` abaissé) et **Pastille** (variante `mini`, onde en bas, commandes au survol) | à écrire | S3 |

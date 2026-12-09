@@ -16,6 +16,7 @@
   import { go, openSettings } from "./nav.svelte";
   import { imm, closeImmersive, toggleFullscreen, setHoloCover } from "./immersive.svelte";
   import Cover from "./Cover.svelte";
+  import { coverSeed } from "./genCover";
   import { fxNow } from "./appearance.svelte";
   import { interleave } from "./holo";
   import { watchAnalysis } from "./viz/analysis";
@@ -188,7 +189,7 @@
         {#if pane === "now"}
           <div class="stage">
             {#if imm.cover && ps.current}
-              <div class="art"><Cover path={ps.current.cover} fill alt="" /></div>
+              <div class="art"><Cover path={ps.current.cover} fill alt="" seed={coverSeed(ps.current)} title={ps.current.title} /></div>
             {:else}
               <div class="vizbox"><Visualizer /></div>
             {/if}

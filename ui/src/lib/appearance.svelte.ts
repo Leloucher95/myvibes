@@ -71,7 +71,19 @@ export const look = $state({
   tokens: 0,
   /** The shell of the main window the user wants ("theme": the active theme decides). */
   shell: "theme" as ShellChoice,
+  /** Tracks without a cover show one drawn for them (`GenCover.svelte`); off: the note icon. */
+  genCovers: true,
 });
+
+/** Generated covers are on until the user turns them off (setting `covers.generated`). */
+export const parseGenCovers = (raw: string | null) => raw !== "0";
+
+export async function setGenCovers(on: boolean) {
+  look.genCovers = on;
+  await setSetting("covers.generated", on ? "1" : "0");
+  // The mini-player lives in another window: it reloads the appearance when told.
+  emit("appearance://changed").catch(() => {});
+}
 
 /** Effects applied right now. */
 export const fxNow = () => effectiveFx(look.profile, look.degrade, look.fx);
@@ -246,6 +258,7 @@ export async function loadTheme() {
   } catch (e) {
     toast(`Thèmes : ${e}`, "error");
   }
+  look.genCovers = parseGenCovers(await getSetting("covers.generated"));
   await setTheme(openingTheme(await getSetting("theme.active"), look.themes), false);
 }
 

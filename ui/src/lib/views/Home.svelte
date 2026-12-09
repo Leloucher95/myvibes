@@ -6,6 +6,7 @@
   import Select from "../ui/Select.svelte";
   import Modal from "../ui/Modal.svelte";
   import Cover from "../Cover.svelte";
+  import { coverSeed } from "../genCover";
   import Visualizer from "../Visualizer.svelte";
   import TrackMenu, { type GroupEntry, type MenuEntry } from "../TrackMenu.svelte";
   import { player, type QueueItem } from "../api";
@@ -173,7 +174,7 @@
         <div class="wbody">
           {#if p.id === "nowPlaying"}
             <div class="np">
-              <Cover path={ps.current?.cover} size={Math.min(140, p.h * ROW - 60)} />
+              <Cover path={ps.current?.cover} size={Math.min(140, p.h * ROW - 60)} seed={ps.current ? coverSeed(ps.current) : undefined} title={ps.current?.title} />
               <div class="npm">
                 <span class="t ellipsis">{ps.current?.title ?? "Rien en lecture"}</span>
                 <span class="dim ellipsis">{ps.current?.artist ?? ""}</span>
@@ -196,7 +197,7 @@
               {#each list as t (t.id)}
                 <li data-shelf-track={t.id}>
                   <button class="card" onclick={() => playFrom(list, t)} title="{t.title} — {t.artist}">
-                    <Cover path={t.cover} size={Math.max(64, Math.min(132, p.h * ROW - 120))} />
+                    <Cover path={t.cover} size={Math.max(64, Math.min(132, p.h * ROW - 120))} seed={coverSeed(t)} title={t.title} />
                     <span class="ct ellipsis">{t.title}</span>
                     <span class="cs ellipsis dim">{t.artist}</span>
                   </button>
@@ -215,7 +216,7 @@
                 <li data-mix={i}>
                   <button class="card" onclick={() => playItems(m.tracks.map(toItem))} title="{m.label} : {m.tracks.length} titres">
                     <span class="mosaic" style:width="{side}px" aria-hidden="true">
-                      {#each covers as c, j (j)}<Cover path={c} size={covers.length > 1 ? side / 2 : side} />{/each}
+                      {#each covers as c, j (j)}<Cover path={c} size={covers.length > 1 ? side / 2 : side} seed={m.key} title={m.label} />{/each}
                     </span>
                     <span class="ct ellipsis">{m.label}</span>
                     <span class="cs ellipsis dim">{heardWith(m)}</span>

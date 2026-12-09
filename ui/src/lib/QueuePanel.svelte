@@ -2,6 +2,7 @@
   import { X, GripVertical } from "@lucide/svelte";
   import IconButton from "./ui/IconButton.svelte";
   import Cover from "./Cover.svelte";
+  import { coverSeed } from "./genCover";
   import TrackMenu, { queueEntry } from "./TrackMenu.svelte";
   import { player } from "./api";
   import { queue, ps } from "./player.svelte";
@@ -57,7 +58,7 @@
             onclick={() => player({ type: "jump", index: i })}
             onkeydown={(e) => onKey(e, i)}
           >
-            <Cover path={item.cover} size={36} />
+            <Cover path={item.cover} size={36} seed={coverSeed(item)} title={item.title} />
             <span class="meta">
               <span class="t ellipsis">{item.title}</span>
               <span class="a ellipsis dim">{item.artist}</span>

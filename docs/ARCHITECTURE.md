@@ -194,6 +194,21 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
   l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
   absente, grise ou illisible.
 
+**Thème par défaut.** `DEFAULT_THEME` (`appearance.svelte.ts`) vaut `sable` : il ne s'applique que si
+`theme.active` est absent (installation neuve, ou utilisateur qui n'a jamais choisi) ; un thème choisi
+n'est jamais remplacé, et un thème disparu rend les jetons intégrés (`openingTheme`).
+
+**Pochettes générées.** Un morceau sans pochette, ou dont le fichier image est illisible (`onerror`),
+reçoit une pochette dessinée : `genCover.ts` (TypeScript pur, testé) tire d'une graine (`coverSeed` :
+artiste et album repliés, ou artiste et titre quand l'album est vide ou « Album inconnu ») une des
+11 compositions de la planche Sable (FNV-1a 32 bits) et deux des six couleurs `--art-*` ; la
+composition « mot » prend un mot entier de 2 à 6 lettres latines, grecques ou cyrilliques du titre
+(sinon les anneaux). `GenCover.svelte` l'affiche, `tokens/gencover.css` la dessine en dégradés CSS
+statiques. Les couleurs `--art-*` sont tirées des jetons du thème (`tokens.css`) ; l'univers `sable`
+donne sa palette. Rien n'est écrit sur disque ni en base ; la pochette est décorative (`aria-hidden`).
+Réglage `covers.generated` (actif par défaut) ; désactivé, l'icône de note revient partout, mini-lecteur
+compris.
+
 Profils de rendu : `perf-eco` coupe vidéos, animations, flou et transitions ; `perf-equilibre`
 plafonne les animations et réduit flou et transitions (`--fx-blur`, `--fx-motion`) ; `perf-immersif`
 laisse tout.

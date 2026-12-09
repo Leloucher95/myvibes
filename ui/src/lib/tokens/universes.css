@@ -1179,6 +1179,13 @@
   --deck-frost: 0;
   --deck-pad: calc(var(--u) * 12) calc(var(--viz-w) + var(--u) * 32) calc(var(--u) * 12) 0;
   --row-current-bg: var(--surface-2);
+  /* The palette of the generated covers, as on the Sable board. */
+  --art-1: #b5573a;
+  --art-2: #24434e;
+  --art-3: #e6e0d4;
+  --art-4: #c9a13b;
+  --art-5: #5b4e6e;
+  --art-6: #3e5a3b;
 }
 /* The lyrics take the room the cover leaves: their width follows the window, not a splitter. */
 [data-universe="sable"] .u-zones {
