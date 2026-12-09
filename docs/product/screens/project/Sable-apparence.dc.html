@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Myvibes · Sable · Réglages, Apparence</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input{font-family:inherit}
+::selection{background:#D4B48C;color:#121212}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.ib{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#B8B5AF;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ib:hover{color:#EDEBE6;background:rgba(237,235,230,.07)}
+.wc:hover{background:rgba(237,235,230,.07);color:#EDEBE6}
+.wx:hover{background:#B3261E;color:#fff}
+.row:hover{background:rgba(237,235,230,.05)}
+.nav:hover{color:#EDEBE6;background:rgba(237,235,230,.05)}
+.chip:hover{border-color:rgba(237,235,230,.3);color:#EDEBE6}
+.tile:hover .tp{background:#EDEBE6;color:#121212}
+.tile:hover{border-color:rgba(237,235,230,.16)}
+.scroll{scrollbar-width:thin;scrollbar-color:rgba(237,235,230,.16) transparent}
+kbd{font:500 11px/16px Manrope,sans-serif;color:#B8B5AF;border:1px solid rgba(237,235,230,.18);border-radius:5px;padding:0 5px;background:rgba(237,235,230,.04)}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.cv .w{position:absolute;left:7%;bottom:-10%;font:600 44cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616;white-space:nowrap}
+.g-arc{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.g-hor{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.g-moon{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.g-word{background:#E6E0D4}
+.g-band{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.g-aur{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.g-sun{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.g-fog{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+.g-rings{background:repeating-radial-gradient(circle at 50% 55%,#E9E2D3 0 2.2%,#26221E 2.2% 8%)}
+.g-tide{background:radial-gradient(circle at 50% 50%,#D4B48C 0 13%,transparent 13.5%),repeating-linear-gradient(90deg,#1F2F3A 0 12%,#2A4252 12% 24%)}
+.g-dune{background:radial-gradient(ellipse at 30% 120%,#C9A27A 0 45%,transparent 45.5%),radial-gradient(ellipse at 85% 110%,#A9825C 0 40%,transparent 40.5%),#2C2A33}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 900px; display: flex; flex-direction: column; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif; overflow: hidden">
+<header style="height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 0 0 16px">
+<div style="flex: 1 1 0; display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.02em"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4B48C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-5 3 10 3-13 3 11 2-6 1 3h3"></path></svg>myvibes</div>
+<a href="Sable-recherche.dc.html" aria-label="Rechercher dans ta musique (Ctrl K)" style="flex: 0 1 440px; height: 32px; border-radius: 10px; background: rgba(237,235,230,0.06); border: 1px solid rgba(237,235,230,0.06); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; color: #8A8884; font-size: 13px; line-height: 18px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg><span style="flex: 1">Rechercher dans ta musique</span><kbd>Ctrl K</kbd></a>
+<div style="flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center">
+<a href="Sable-ruban.dc.html" class="ib" aria-label="Réduire en ruban" title="Réduire en ruban" style="margin-right: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM14.5 5v14"></path></svg></a>
+<button type="button" class="wc" aria-label="Réduire la fenêtre" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"></path></svg></button>
+<button type="button" class="wc" aria-label="Agrandir la fenêtre" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11v11h-11z"></path></svg></button>
+<button type="button" class="wx" aria-label="Fermer" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button>
+</div>
+</header>
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+<nav aria-label="Navigation principale" style="flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 16px">
+<a href="Sable-accueil.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-5 3 10 3-13 3 11 2-6 1 3h3"></path></svg>Maintenant</a>
+<a href="Sable-bibliotheque.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3v16H5zM10.5 4h3v16h-3zM16 5.2l2.9-.8 3.6 14.6-2.9.8z"></path></svg>Bibliothèque</a>
+<a href="#" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h6M19 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 17.5V9l2.5-.8"></path></svg>Playlists</a>
+<a href="#" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg>Favoris</a>
+<a href="Sable-telechargements.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"></path></svg>Téléchar­gements</a>
+<div style="flex: 1"></div>
+<a href="Sable-apparence.dc.html" class="nav" aria-current="page" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: #EDEBE6; background: rgba(237,235,230,0.08)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h4M12 17h8M15 5v4M10 15v4"></path></svg>Réglages</a>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; height: 100%; display: flex">
+<nav aria-label="Réglages" class="scroll" style="flex: 0 0 188px; height: 100%; overflow: auto; padding: 20px 8px 20px 4px; display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0 12px 12px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em">Réglages</h1>
+<a href="#" class="nav" aria-current="page" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 600; color: #EDEBE6; background: rgba(237,235,230,0.08)">Apparence</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Fond</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Scènes</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Typographie</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Audio</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Visualiseur</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Bibliothèque</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Nettoyage</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Téléchargements</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">Aide</a>
+<a href="#" class="nav" style="height: 36px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 500; color: #B8B5AF; background: transparent">À propos</a>
+</nav>
+<main class="scroll" style="flex: 1; min-width: 0; height: 100%; overflow: auto; padding: 20px 32px 40px 24px; display: flex; flex-direction: column; gap: 32px">
+<section aria-labelledby="th" style="display: flex; flex-direction: column; gap: 14px">
+<h2 id="th" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em">Apparence</h2>
+<button type="button" aria-pressed="true" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 16px; border-radius: 16px; border: 1.5px solid #EDEBE6; background: #1A1918; text-align: left; color: #EDEBE6">
+<span aria-hidden="true" style="flex: 0 0 248px; height: 140px; border-radius: 10px; background: #121212; display: flex; gap: 6px; padding: 8px; border: 1px solid rgba(237,235,230,0.08)"><span style="width: 14px; display: flex; flex-direction: column; gap: 5px; padding-top: 4px"><span style="height: 10px; border-radius: 3px; background: rgba(237,235,230,0.25)"></span><span style="height: 10px; border-radius: 3px; background: rgba(237,235,230,0.12)"></span><span style="height: 10px; border-radius: 3px; background: rgba(237,235,230,0.12)"></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="height: 8px; width: 46%; border-radius: 2px; background: rgba(237,235,230,0.55)"></span><span style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px"><span class="cv g-tide" style="height: 28px; border-radius: 4px"></span><span class="cv g-fog" style="height: 28px; border-radius: 4px"></span><span class="cv g-sun" style="height: 28px; border-radius: 4px"></span><span class="cv g-hor" style="height: 28px; border-radius: 4px"></span></span><span style="flex: 1; border-radius: 4px; background: rgba(237,235,230,0.05)"></span></span><span style="width: 64px; border-radius: 6px; background: #1A1918; padding: 5px; display: flex; flex-direction: column; gap: 5px"><span class="cv g-arc" style="height: 54px; border-radius: 4px"></span><svg viewBox="0 0 1000 24" preserveAspectRatio="none" style="width: 100%; height: 8px"><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="1.4" vector-effect="non-scaling-stroke"></path><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.25)" stroke-width="1.4" vector-effect="non-scaling-stroke"></path></svg><span style="height: 5px; border-radius: 2px; background: rgba(237,235,230,0.12)"></span><span style="height: 5px; border-radius: 2px; background: rgba(237,235,230,0.12)"></span></span></span>
+<span style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 10px"><span style="font-size: 20px; line-height: 26px; font-weight: 600">Sable</span><span style="font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: rgba(212,180,140,0.16); color: #D4B48C">Thème par défaut</span></span><span style="font-size: 14px; line-height: 20px; color: #B8B5AF; max-width: 46ch">Anthracite, blanc cassé et sable. Le lecteur vit dans une colonne à droite, qui devient un ruban quand tu rétrécis la fenêtre.</span><span style="display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Utilisé en ce moment</span></span>
+</button>
+</section>
+<div style="display: flex; flex-direction: column; gap: 8px"><span id="lay" style="font-size: 13px; line-height: 18px; font-weight: 600">Disposition</span><div role="radiogroup" aria-labelledby="lay" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(237,235,230,0.06); width: fit-content"><button type="button" role="radio" aria-checked="true" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: rgba(237,235,230,0.14); color: #EDEBE6; font-size: 13px; font-weight: 600">Colonne d'écoute</button><button type="button" role="radio" aria-checked="false" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Barre en bas</button><button type="button" role="radio" aria-checked="false" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Panneaux flottants</button></div></div>
+<div style="display: flex; align-items: flex-start; gap: 14px; max-width: 640px">
+<button type="button" role="switch" aria-checked="true" aria-labelledby="gen-l" style="flex: none; width: 40px; height: 24px; margin-top: 2px; border: 0; border-radius: 12px; background: #EDEBE6; padding: 3px; display: flex; justify-content: flex-end"><span style="width: 18px; height: 18px; border-radius: 50%; background: #121212"></span></button>
+<div style="display: flex; flex-direction: column; gap: 2px"><span id="gen-l" style="font-size: 13px; line-height: 18px; font-weight: 600">Pochettes génératives</span><span style="font-size: 13px; line-height: 18px; color: #B8B5AF">Quand un morceau n'a pas d'image, Myvibes dessine une composition tirée de son titre. Elle reste la même à chaque écoute.</span></div>
+<div style="display: flex; gap: 6px; flex: none; margin-left: auto"><span class="cv g-arc" style="width: 36px; height: 36px; border-radius: 6px"></span><span class="cv g-moon" style="width: 36px; height: 36px; border-radius: 6px"></span><span class="cv g-word" style="width: 36px; height: 36px; border-radius: 6px"><span class="w">sel</span></span><span class="cv g-dune" style="width: 36px; height: 36px; border-radius: 6px"></span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span id="perf" style="font-size: 13px; line-height: 18px; font-weight: 600">Profil de rendu</span><div role="radiogroup" aria-labelledby="perf" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(237,235,230,0.06); width: fit-content"><button type="button" role="radio" aria-checked="false" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Économie</button><button type="button" role="radio" aria-checked="true" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: rgba(237,235,230,0.14); color: #EDEBE6; font-size: 13px; font-weight: 600">Équilibré</button><button type="button" role="radio" aria-checked="false" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Immersif</button></div></div>
+<section aria-labelledby="uni" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 12px"><h2 id="uni" style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Autres univers</h2><span style="font-size: 13px; line-height: 18px; color: #8A8884">chacun garde sa propre composition</span><a href="#" style="margin-left: auto; font-size: 13px; line-height: 18px; color: #B8B5AF">Créer ou importer un thème</a></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px">
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #1F3A2B"><span style="width: 12%; border-radius: 3px; background: #E9F1E4; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #E9F1E4; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #E9F1E4; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #E9F1E4; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #7FB069"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Nature</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #0B1020"><span style="width: 12%; border-radius: 3px; background: #DDE9FF; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #DDE9FF; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #DDE9FF; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #DDE9FF; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #4FD1FF"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Futuriste</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #000000"><span style="width: 12%; border-radius: 3px; background: #9A9A9A; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #9A9A9A; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #9A9A9A; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #9A9A9A; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #FFFFFF"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">AMOLED</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #D9DDE3"><span style="width: 12%; border-radius: 3px; background: #1C1C1E; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #1C1C1E; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #1C1C1E; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #1C1C1E; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #0A84FF"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Verre (style Apple)</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #E3EDE5"><span style="width: 12%; border-radius: 3px; background: #14201A; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #14201A; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #14201A; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #14201A; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #30A46C"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Vert (style Apple)</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #2A1F4A"><span style="width: 12%; border-radius: 3px; background: #F1ECFF; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #F1ECFF; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #F1ECFF; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #F1ECFF; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #B69CFF"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Glassmorphism</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #120A1C"><span style="width: 12%; border-radius: 3px; background: #F7E733; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #F7E733; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #F7E733; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #F7E733; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #FF2E88"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Cyberpunk</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #FBE7EF"><span style="width: 12%; border-radius: 3px; background: #2B1B22; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #2B1B22; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #2B1B22; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #2B1B22; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #E6457A"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Anime</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #0F0F12"><span style="width: 12%; border-radius: 3px; background: #EDEDED; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #EDEDED; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #EDEDED; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #EDEDED; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #E5383B"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Gaming</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #2B1D14"><span style="width: 12%; border-radius: 3px; background: #F4E3C8; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #F4E3C8; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #F4E3C8; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #F4E3C8; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #E39B3B"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Rétro</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #F4F3EF"><span style="width: 12%; border-radius: 3px; background: #6B6B6B; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #6B6B6B; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #6B6B6B; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #6B6B6B; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #1A1A1A"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Minimaliste</span>
+</button>
+<button type="button" aria-pressed="false" class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid rgba(237,235,230,0.08); background: none; text-align: left">
+<span aria-hidden="true" style="display: flex; gap: 4px; width: 100%; height: 64px; padding: 6px; border-radius: 8px; background: #14202B"><span style="width: 12%; border-radius: 3px; background: #E6EEF4; opacity: 0.2"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="height: 8px; width: 60%; border-radius: 2px; background: #E6EEF4; opacity: 0.7"></span><span style="flex: 1; border-radius: 3px; background: #E6EEF4; opacity: 0.1"></span></span><span style="width: 26%; border-radius: 3px; background: #E6EEF4; opacity: 0.14; display: flex; align-items: flex-end; padding: 3px"><span style="height: 3px; width: 100%; border-radius: 2px; background: #7AA7C7"></span></span></span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #EDEBE6">Live Wallpaper</span>
+</button>
+</div>
+</section>
+</main>
+</div>
+<aside aria-label="À l'écoute" style="flex: 1 1 320px; max-width: 360px; margin: 0 8px 8px 0; border-radius: 16px; background: #1A1918; border: 1px solid rgba(237,235,230,0.06); position: relative; overflow: hidden; display: flex; flex-direction: column">
+<div aria-hidden="true" class="cv g-arc" style="position: absolute; left: -30%; top: -25%; width: 160%; height: 70%; filter: blur(90px); opacity: 0.32"></div>
+<div style="position: relative; display: flex; flex-direction: column; padding: 14px 20px 0">
+<div style="display: flex; align-items: center; gap: 4px; margin-right: -8px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600">À l'écoute</h2><a href="#" style="font-size: 12px; line-height: 16px; color: #B8B5AF">depuis Pour travailler</a></div>
+<a href="Sable-pastille.dc.html" class="ib" aria-label="Passer en pastille"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5h9v6H4zM4 10V5h16v14.5h-3.5"></path></svg></a>
+<button type="button" class="ib" aria-label="Plus d'actions"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h.01M12 12h.01M18 12h.01"></path></svg></button>
+</div>
+<div class="cv g-arc" role="img" aria-label="Pochette générée pour Les heures lentes" style="width: 100%; aspect-ratio: 1; border-radius: 14px; margin-top: 14px; box-shadow: 0 20px 48px rgba(0,0,0,0.45)"></div>
+<div style="display: flex; align-items: flex-start; gap: 8px; margin-top: 16px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h3 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em">Les heures lentes</h3><a href="#" style="font-size: 14px; line-height: 20px; color: #B8B5AF">Atelier Nord · Marée basse</a></div>
+<button type="button" class="ib" aria-label="Retirer des favoris" aria-pressed="true" style="color: #EDEBE6; margin-right: -8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg></button>
+</div>
+<div style="margin-top: 14px; display: flex; flex-direction: column; gap: 2px">
+<div role="slider" tabindex="0" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="188" aria-valuenow="72" aria-valuetext="1:12 sur 3:08" style="position: relative; height: 28px">
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.22)" stroke-width="1.8" vector-effect="non-scaling-stroke"></path><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+<div style="position: absolute; left: 38%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #EDEBE6; box-shadow: 0 2px 8px rgba(0,0,0,0.45)"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #B8B5AF; font-variant-numeric: tabular-nums"><span>1:12</span><span>−1:56</span></div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+<button type="button" class="ib" aria-label="Lecture aléatoire" aria-pressed="true" style="color: #EDEBE6"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c1.6 0 2.8-1.6 3.9-3.6M13.1 9.6C14.2 7.6 15.4 7 17 7h3M17 4l3 3-3 3"></path></svg></button>
+<button type="button" class="ib" aria-label="Précédent" style="width: 44px; height: 44px; color: #EDEBE6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 5.5h2v13h-2zM19 6.2v11.6a.8.8 0 0 1-1.25.66L9.6 12.66a.8.8 0 0 1 0-1.32l8.15-5.8A.8.8 0 0 1 19 6.2z"></path></svg></button>
+<button type="button" aria-label="Pause (Espace)" style="width: 56px; height: 56px; border: 0; border-radius: 50%; background: #EDEBE6; color: #121212; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,0.35)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"></path></svg></button>
+<button type="button" class="ib" aria-label="Suivant" style="width: 44px; height: 44px; color: #EDEBE6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 5.5h2v13h-2zM5 6.2v11.6a.8.8 0 0 0 1.25.66l8.15-5.8a.8.8 0 0 0 0-1.32L6.25 5.54A.8.8 0 0 0 5 6.2z"></path></svg></button>
+<button type="button" class="ib" aria-label="Répéter" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9a3 3 0 0 1 3-3h11M16 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"></path></svg></button>
+</div>
+<div style="display: flex; align-items: center; gap: 4px; margin: 6px -8px 0">
+<span class="ib" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg></span>
+<div role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70" style="flex: 1; height: 20px; display: flex; align-items: center"><div style="width: 100%; height: 4px; border-radius: 2px; background: rgba(237,235,230,0.2)"><div style="width: 70%; height: 4px; border-radius: 2px; background: #EDEBE6"></div></div></div>
+<button type="button" class="ib" aria-label="Paroles (L)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7C7 7.6 5.5 9.5 5.5 12v5h5v-5H7M19 7c-2.5.6-4 2.5-4 5v5h5v-5h-3.5"></path></svg></button>
+<button type="button" class="ib" aria-label="Égaliseur"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 16h4"></path></svg></button>
+</div>
+</div>
+<div style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 12px; padding: 12px 8px 8px; border-top: 1px solid rgba(237,235,230,0.07)">
+<div style="display: flex; align-items: baseline; gap: 8px; padding: 0 12px 6px"><h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600">À suivre</h2><span style="font-size: 12px; line-height: 16px; color: #8A8884">5 titres</span><button type="button" style="margin-left: auto; padding: 0; border: 0; background: none; font-size: 12px; line-height: 16px; color: #B8B5AF">Vider</button></div>
+<ol class="scroll" style="margin: 0; padding: 0; list-style: none; overflow: auto; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{queue}}" as="q" hint-placeholder-count="5">
+<li class="row" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 10px; font-variant-numeric: tabular-nums">
+<div class="cv {{q.c}}" style="width: 36px; height: 36px; border-radius: 6px"><span class="w">{{q.w}}</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 18px; font-weight: 500">{{q.t}}</span><span style="font-size: 12px; line-height: 16px; color: #8A8884">{{q.a}}</span></div>
+<span style="font-size: 12px; line-height: 16px; color: #8A8884">{{q.d}}</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (cut, seed, amp) => { let p = 'M0 12', r = '', up = true; for (let i = 0; i < 50; i++) { const x0 = i * 20, x1 = x0 + 20; const a = (amp || 1) * (4 + 18 * Math.abs(Math.sin(i * 0.41 + seed) * Math.cos(i * 0.13 + seed * 0.5))); const y = up ? 12 - a : 12 + a; up = !up; const s = ' Q' + (x0 + 10) + ' ' + y.toFixed(1) + ' ' + x1 + ' 12'; if (x1 <= cut * 1000) p += s; else { if (!r) r = 'M' + x0 + ' 12'; r += s; } } return { played: p, rest: r }; };
+const queue = [
+{ c: 'g-moon', w: '', t: 'Nuit claire', a: 'Lina Sorel', d: '2:54' },
+{ c: 'g-band', w: '', t: 'Ligne 9', a: 'Saule & Fer', d: '3:31' },
+{ c: 'g-aur', w: '', t: 'Orage doux', a: 'Atelier Nord', d: '4:02' },
+{ c: 'g-word', w: 'sel', t: 'Sel', a: 'Lina Sorel', d: '3:15' },
+{ c: 'g-fog', w: '', t: 'Fumée', a: 'Odile Marchetti', d: '2:47' }
+];
+const common = { wv: wave(0.38, 1.3), queue };
+return { ...common };
+}
+}
+</script>
+</body>
+</html>

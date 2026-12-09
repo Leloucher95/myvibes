@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Myvibes · Sable · Bibliothèque</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input{font-family:inherit}
+::selection{background:#D4B48C;color:#121212}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.ib{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#B8B5AF;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ib:hover{color:#EDEBE6;background:rgba(237,235,230,.07)}
+.wc:hover{background:rgba(237,235,230,.07);color:#EDEBE6}
+.wx:hover{background:#B3261E;color:#fff}
+.row:hover{background:rgba(237,235,230,.05)}
+.nav:hover{color:#EDEBE6;background:rgba(237,235,230,.05)}
+.chip:hover{border-color:rgba(237,235,230,.3);color:#EDEBE6}
+.tile:hover .tp{background:#EDEBE6;color:#121212}
+.tile:hover{border-color:rgba(237,235,230,.16)}
+.scroll{scrollbar-width:thin;scrollbar-color:rgba(237,235,230,.16) transparent}
+kbd{font:500 11px/16px Manrope,sans-serif;color:#B8B5AF;border:1px solid rgba(237,235,230,.18);border-radius:5px;padding:0 5px;background:rgba(237,235,230,.04)}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.cv .w{position:absolute;left:7%;bottom:-10%;font:600 44cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616;white-space:nowrap}
+.g-arc{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.g-hor{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.g-moon{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.g-word{background:#E6E0D4}
+.g-band{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.g-aur{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.g-sun{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.g-fog{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+.g-rings{background:repeating-radial-gradient(circle at 50% 55%,#E9E2D3 0 2.2%,#26221E 2.2% 8%)}
+.g-tide{background:radial-gradient(circle at 50% 50%,#D4B48C 0 13%,transparent 13.5%),repeating-linear-gradient(90deg,#1F2F3A 0 12%,#2A4252 12% 24%)}
+.g-dune{background:radial-gradient(ellipse at 30% 120%,#C9A27A 0 45%,transparent 45.5%),radial-gradient(ellipse at 85% 110%,#A9825C 0 40%,transparent 40.5%),#2C2A33}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 900px; display: flex; flex-direction: column; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif; overflow: hidden">
+<header style="height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 0 0 16px">
+<div style="flex: 1 1 0; display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.02em"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4B48C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-5 3 10 3-13 3 11 2-6 1 3h3"></path></svg>myvibes</div>
+<a href="Sable-recherche.dc.html" aria-label="Rechercher dans ta musique (Ctrl K)" style="flex: 0 1 440px; height: 32px; border-radius: 10px; background: rgba(237,235,230,0.06); border: 1px solid rgba(237,235,230,0.06); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; color: #8A8884; font-size: 13px; line-height: 18px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg><span style="flex: 1">Rechercher dans ta musique</span><kbd>Ctrl K</kbd></a>
+<div style="flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center">
+<a href="Sable-ruban.dc.html" class="ib" aria-label="Réduire en ruban" title="Réduire en ruban" style="margin-right: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM14.5 5v14"></path></svg></a>
+<button type="button" class="wc" aria-label="Réduire la fenêtre" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"></path></svg></button>
+<button type="button" class="wc" aria-label="Agrandir la fenêtre" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11v11h-11z"></path></svg></button>
+<button type="button" class="wx" aria-label="Fermer" style="width: 46px; height: 44px; border: 0; background: none; color: #B8B5AF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button>
+</div>
+</header>
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+<nav aria-label="Navigation principale" style="flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 16px">
+<a href="Sable-accueil.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2-5 3 10 3-13 3 11 2-6 1 3h3"></path></svg>Maintenant</a>
+<a href="Sable-bibliotheque.dc.html" class="nav" aria-current="page" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: #EDEBE6; background: rgba(237,235,230,0.08)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3v16H5zM10.5 4h3v16h-3zM16 5.2l2.9-.8 3.6 14.6-2.9.8z"></path></svg>Bibliothèque</a>
+<a href="#" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h6M19 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 17.5V9l2.5-.8"></path></svg>Playlists</a>
+<a href="#" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg>Favoris</a>
+<a href="Sable-telechargements.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"></path></svg>Téléchar­gements</a>
+<div style="flex: 1"></div>
+<a href="Sable-apparence.dc.html" class="nav" style="width: 64px; padding: 10px 2px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 14px; font-weight: 500; text-align: center; color: #B8B5AF; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h4M12 17h8M15 5v4M10 15v4"></path></svg>Réglages</a>
+</nav>
+<main class="scroll" style="flex: 999 1 560px; min-width: 0; height: 100%; overflow: auto; padding: 8px 32px 40px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-top: 12px"><h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.02em">Bibliothèque</h1><span style="font-size: 14px; line-height: 20px; color: #8A8884; font-variant-numeric: tabular-nums">1 284 morceaux · 86 albums · 212 artistes</span></div>
+<nav aria-label="Classer par" style="display: flex; gap: 24px; margin-top: 18px; border-bottom: 1px solid rgba(237,235,230,0.08)">
+<a href="Sable-bibliotheque.dc.html" aria-current="page" style="padding: 0 0 10px; border-bottom: 2px solid #EDEBE6; margin-bottom: -1px; font-size: 14px; line-height: 20px; font-weight: 600; color: #EDEBE6">Morceaux</a><a href="#" style="padding: 0 0 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; line-height: 20px; font-weight: 500; color: #8A8884">Albums</a><a href="#" style="padding: 0 0 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; line-height: 20px; font-weight: 500; color: #8A8884">Artistes</a><a href="Sable-genres.dc.html" style="padding: 0 0 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; line-height: 20px; font-weight: 500; color: #8A8884">Genres</a><a href="#" style="padding: 0 0 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; line-height: 20px; font-weight: 500; color: #8A8884">Dossiers</a>
+</nav>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px">
+<label style="flex: 0 1 280px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; background: rgba(237,235,230,0.06); color: #8A8884"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></svg><input type="search" aria-label="Filtrer ces morceaux" placeholder="Filtrer ces morceaux" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #EDEBE6; font-size: 13px"></label>
+<button type="button" class="chip" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid rgba(237,235,230,0.14); background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Favoris</button><button type="button" class="chip" aria-pressed="true" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #EDEBE6; background: #EDEBE6; color: #121212; font-size: 13px; font-weight: 500">Sans pochette</button><button type="button" class="chip" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid rgba(237,235,230,0.14); background: none; color: #B8B5AF; font-size: 13px; font-weight: 500">Jamais écoutés</button>
+<button type="button" style="margin-left: auto; height: 32px; padding: 0 8px 0 12px; border: 0; border-radius: 8px; background: none; color: #B8B5AF; font-size: 13px; display: flex; align-items: center; gap: 4px">Trier : ajout récent <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"></path></svg></button>
+<div role="group" aria-label="Affichage" style="display: flex; border-radius: 8px; background: rgba(237,235,230,0.06); padding: 2px"><button type="button" class="ib" aria-label="Liste" aria-pressed="true" style="width: 30px; height: 28px; color: #EDEBE6; background: rgba(237,235,230,0.1)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg></button><button type="button" class="ib" aria-label="Grille" aria-pressed="false" style="width: 30px; height: 28px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg></button></div>
+</div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: 28px 40px minmax(0, 2fr) minmax(0, 1.3fr) 96px 92px 32px 48px 36px; gap: 14px; align-items: center; height: 36px; margin-top: 12px; padding: 0 12px; border-bottom: 1px solid rgba(237,235,230,0.06); font-size: 12px; line-height: 16px; color: #8A8884"><span>#</span><span></span><span>Titre</span><span>Album</span><span>Genre</span><span>Ajouté</span><span></span><span style="text-align: right">Durée</span><span></span></div>
+<ol aria-label="Morceaux" style="margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="s" hint-placeholder-count="10">
+<li class="row" aria-selected="{{s.sel}}" style="display: grid; grid-template-columns: 28px 40px minmax(0, 2fr) minmax(0, 1.3fr) 96px 92px 32px 48px 36px; gap: 14px; align-items: center; height: 52px; padding: 0 12px; border-radius: 10px; background: {{s.bg}}; font-variant-numeric: tabular-nums">
+<sc-if value="{{s.on}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="En cours" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="#D4B48C" stroke-width="1.6" stroke-linecap="round"><path d="M1 6 Q3.25 0 5.5 6 T10 6 T14.5 6 T17 6"></path></svg></sc-if>
+<sc-if value="{{s.idle}}" hint-placeholder-val="{{true}}"><span style="font-size: 13px; line-height: 18px; color: #8A8884">{{s.n}}</span></sc-if>
+<div class="cv {{s.c}}" style="width: 40px; height: 40px; border-radius: 6px"><span class="w">{{s.w}}</span></div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="font-size: 14px; line-height: 20px; font-weight: 500; color: {{s.tc}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{s.t}}</span><sc-if value="{{s.gen}}" hint-placeholder-val="{{false}}"><a href="#" style="flex: none; font-size: 11px; line-height: 16px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: rgba(212,180,140,0.14); color: #D4B48C">Titre générique · corriger</a></sc-if></span><span style="font-size: 12px; line-height: 16px; color: #8A8884">{{s.a}}</span></div>
+<span style="font-size: 13px; line-height: 18px; color: #B8B5AF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{s.al}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #8A8884">{{s.g}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #8A8884">{{s.ad}}</span>
+<span style="display: flex; color: {{s.hc}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg></span>
+<span style="font-size: 13px; line-height: 18px; color: #8A8884; text-align: right">{{s.d}}</span>
+<button type="button" class="ib" aria-label="Actions sur le morceau" style="width: 32px; height: 32px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h.01M12 12h.01M18 12h.01"></path></svg></button>
+</li>
+</sc-for>
+</ol>
+</main>
+<aside aria-label="À l'écoute" style="flex: 1 1 320px; max-width: 360px; margin: 0 8px 8px 0; border-radius: 16px; background: #1A1918; border: 1px solid rgba(237,235,230,0.06); position: relative; overflow: hidden; display: flex; flex-direction: column">
+<div aria-hidden="true" class="cv g-arc" style="position: absolute; left: -30%; top: -25%; width: 160%; height: 70%; filter: blur(90px); opacity: 0.32"></div>
+<div style="position: relative; display: flex; flex-direction: column; padding: 14px 20px 0">
+<div style="display: flex; align-items: center; gap: 4px; margin-right: -8px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600">À l'écoute</h2><a href="#" style="font-size: 12px; line-height: 16px; color: #B8B5AF">depuis Pour travailler</a></div>
+<a href="Sable-pastille.dc.html" class="ib" aria-label="Passer en pastille"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5h9v6H4zM4 10V5h16v14.5h-3.5"></path></svg></a>
+<button type="button" class="ib" aria-label="Plus d'actions"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h.01M12 12h.01M18 12h.01"></path></svg></button>
+</div>
+<div class="cv g-arc" role="img" aria-label="Pochette générée pour Les heures lentes" style="width: 100%; aspect-ratio: 1; border-radius: 14px; margin-top: 14px; box-shadow: 0 20px 48px rgba(0,0,0,0.45)"></div>
+<div style="display: flex; align-items: flex-start; gap: 8px; margin-top: 16px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><h3 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em">Les heures lentes</h3><a href="#" style="font-size: 14px; line-height: 20px; color: #B8B5AF">Atelier Nord · Marée basse</a></div>
+<button type="button" class="ib" aria-label="Retirer des favoris" aria-pressed="true" style="color: #EDEBE6; margin-right: -8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg></button>
+</div>
+<div style="margin-top: 14px; display: flex; flex-direction: column; gap: 2px">
+<div role="slider" tabindex="0" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="188" aria-valuenow="72" aria-valuetext="1:12 sur 3:08" style="position: relative; height: 28px">
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.22)" stroke-width="1.8" vector-effect="non-scaling-stroke"></path><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+<div style="position: absolute; left: 38%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #EDEBE6; box-shadow: 0 2px 8px rgba(0,0,0,0.45)"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #B8B5AF; font-variant-numeric: tabular-nums"><span>1:12</span><span>−1:56</span></div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+<button type="button" class="ib" aria-label="Lecture aléatoire" aria-pressed="true" style="color: #EDEBE6"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c1.6 0 2.8-1.6 3.9-3.6M13.1 9.6C14.2 7.6 15.4 7 17 7h3M17 4l3 3-3 3"></path></svg></button>
+<button type="button" class="ib" aria-label="Précédent" style="width: 44px; height: 44px; color: #EDEBE6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 5.5h2v13h-2zM19 6.2v11.6a.8.8 0 0 1-1.25.66L9.6 12.66a.8.8 0 0 1 0-1.32l8.15-5.8A.8.8 0 0 1 19 6.2z"></path></svg></button>
+<button type="button" aria-label="Pause (Espace)" style="width: 56px; height: 56px; border: 0; border-radius: 50%; background: #EDEBE6; color: #121212; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,0.35)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"></path></svg></button>
+<button type="button" class="ib" aria-label="Suivant" style="width: 44px; height: 44px; color: #EDEBE6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 5.5h2v13h-2zM5 6.2v11.6a.8.8 0 0 0 1.25.66l8.15-5.8a.8.8 0 0 0 0-1.32L6.25 5.54A.8.8 0 0 0 5 6.2z"></path></svg></button>
+<button type="button" class="ib" aria-label="Répéter" aria-pressed="false"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9a3 3 0 0 1 3-3h11M16 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"></path></svg></button>
+</div>
+<div style="display: flex; align-items: center; gap: 4px; margin: 6px -8px 0">
+<span class="ib" aria-hidden="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg></span>
+<div role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70" style="flex: 1; height: 20px; display: flex; align-items: center"><div style="width: 100%; height: 4px; border-radius: 2px; background: rgba(237,235,230,0.2)"><div style="width: 70%; height: 4px; border-radius: 2px; background: #EDEBE6"></div></div></div>
+<button type="button" class="ib" aria-label="Paroles (L)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7C7 7.6 5.5 9.5 5.5 12v5h5v-5H7M19 7c-2.5.6-4 2.5-4 5v5h5v-5h-3.5"></path></svg></button>
+<button type="button" class="ib" aria-label="Égaliseur"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 16h4"></path></svg></button>
+</div>
+</div>
+<div style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 12px; padding: 12px 8px 8px; border-top: 1px solid rgba(237,235,230,0.07)">
+<div style="display: flex; align-items: baseline; gap: 8px; padding: 0 12px 6px"><h2 style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600">À suivre</h2><span style="font-size: 12px; line-height: 16px; color: #8A8884">5 titres</span><button type="button" style="margin-left: auto; padding: 0; border: 0; background: none; font-size: 12px; line-height: 16px; color: #B8B5AF">Vider</button></div>
+<ol class="scroll" style="margin: 0; padding: 0; list-style: none; overflow: auto; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{queue}}" as="q" hint-placeholder-count="5">
+<li class="row" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 10px; font-variant-numeric: tabular-nums">
+<div class="cv {{q.c}}" style="width: 36px; height: 36px; border-radius: 6px"><span class="w">{{q.w}}</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 18px; font-weight: 500">{{q.t}}</span><span style="font-size: 12px; line-height: 16px; color: #8A8884">{{q.a}}</span></div>
+<span style="font-size: 12px; line-height: 16px; color: #8A8884">{{q.d}}</span>
+</li>
+</sc-for>
+</ol>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (cut, seed, amp) => { let p = 'M0 12', r = '', up = true; for (let i = 0; i < 50; i++) { const x0 = i * 20, x1 = x0 + 20; const a = (amp || 1) * (4 + 18 * Math.abs(Math.sin(i * 0.41 + seed) * Math.cos(i * 0.13 + seed * 0.5))); const y = up ? 12 - a : 12 + a; up = !up; const s = ' Q' + (x0 + 10) + ' ' + y.toFixed(1) + ' ' + x1 + ' 12'; if (x1 <= cut * 1000) p += s; else { if (!r) r = 'M' + x0 + ' 12'; r += s; } } return { played: p, rest: r }; };
+const queue = [
+{ c: 'g-moon', w: '', t: 'Nuit claire', a: 'Lina Sorel', d: '2:54' },
+{ c: 'g-band', w: '', t: 'Ligne 9', a: 'Saule & Fer', d: '3:31' },
+{ c: 'g-aur', w: '', t: 'Orage doux', a: 'Atelier Nord', d: '4:02' },
+{ c: 'g-word', w: 'sel', t: 'Sel', a: 'Lina Sorel', d: '3:15' },
+{ c: 'g-fog', w: '', t: 'Fumée', a: 'Odile Marchetti', d: '2:47' }
+];
+const common = { wv: wave(0.38, 1.3), queue };
+const r = (n, c, w, t, a, al, g, ad, fav, d, x) => ({ n, c, w, t, a, al, g, ad, d, on: false, idle: true, gen: false, sel: 'false', bg: 'transparent', tc: '#EDEBE6', hc: fav ? '#B8B5AF' : 'transparent', ...(x || {}) });
+return { ...common, rows: [
+r('1', 'g-arc', '', 'Les heures lentes', 'Atelier Nord', 'Marée basse', 'Ambient', '2 déc.', true, '3:08', { on: true, idle: false, tc: '#D4B48C' }),
+r('2', 'g-dune', '', 'AUD-20231104-213245', 'Artiste inconnu', '—', '—', '1 déc.', false, '2:16', { gen: true }),
+r('3', 'g-moon', '', 'Nuit claire', 'Lina Sorel', 'Nuit claire', 'Pop', '29 nov.', true, '2:54'),
+r('4', 'g-band', '', 'Ligne 9', 'Saule & Fer', 'Ligne 9', 'Électro', '27 nov.', false, '3:31', { sel: 'true', bg: 'rgba(237,235,230,0.08)' }),
+r('5', 'g-aur', '', 'Orage doux', 'Atelier Nord', 'Marée basse', 'Ambient', '21 nov.', false, '4:02'),
+r('6', 'g-word', 'sel', 'Sel', 'Lina Sorel', 'Sel', 'Pop', '19 nov.', true, '3:15'),
+r('7', 'g-fog', '', 'Fumée', 'Odile Marchetti', 'Fumée', 'Jazz', '18 nov.', false, '2:47'),
+r('8', 'g-rings', '', 'Cercles', 'Odile Marchetti', 'Cercles', 'Jazz', '12 nov.', false, '4:18'),
+r('9', 'g-sun', '', 'Verger', 'Saule & Fer', 'Verger', 'Folk', '9 nov.', true, '3:02'),
+r('10', 'g-tide', '', 'Courant', 'Odile Marchetti', 'Cercles', 'Jazz · Soul', '4 nov.', false, '5:11'),
+r('11', 'g-hor', '', 'Marée basse', 'Atelier Nord', 'Marée basse', 'Ambient', '2 nov.', false, '3:44')
+] };
+}
+}
+</script>
+</body>
+</html>
