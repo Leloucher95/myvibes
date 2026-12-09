@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Myvibes · Sable · Mode immersif</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input{font-family:inherit}
+::selection{background:#D4B48C;color:#121212}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.ib{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#B8B5AF;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ib:hover{color:#EDEBE6;background:rgba(237,235,230,.07)}
+.wc:hover{background:rgba(237,235,230,.07);color:#EDEBE6}
+.wx:hover{background:#B3261E;color:#fff}
+.row:hover{background:rgba(237,235,230,.05)}
+.nav:hover{color:#EDEBE6;background:rgba(237,235,230,.05)}
+.chip:hover{border-color:rgba(237,235,230,.3);color:#EDEBE6}
+.tile:hover .tp{background:#EDEBE6;color:#121212}
+.tile:hover{border-color:rgba(237,235,230,.16)}
+.scroll{scrollbar-width:thin;scrollbar-color:rgba(237,235,230,.16) transparent}
+kbd{font:500 11px/16px Manrope,sans-serif;color:#B8B5AF;border:1px solid rgba(237,235,230,.18);border-radius:5px;padding:0 5px;background:rgba(237,235,230,.04)}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.cv .w{position:absolute;left:7%;bottom:-10%;font:600 44cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616;white-space:nowrap}
+.g-arc{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.g-hor{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.g-moon{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.g-word{background:#E6E0D4}
+.g-band{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.g-aur{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.g-sun{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.g-fog{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+.g-rings{background:repeating-radial-gradient(circle at 50% 55%,#E9E2D3 0 2.2%,#26221E 2.2% 8%)}
+.g-tide{background:radial-gradient(circle at 50% 50%,#D4B48C 0 13%,transparent 13.5%),repeating-linear-gradient(90deg,#1F2F3A 0 12%,#2A4252 12% 24%)}
+.g-dune{background:radial-gradient(ellipse at 30% 120%,#C9A27A 0 45%,transparent 45.5%),radial-gradient(ellipse at 85% 110%,#A9825C 0 40%,transparent 40.5%),#2C2A33}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 810px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv g-arc" style="position: absolute; inset: -20%; filter: blur(140px); opacity: 0.55"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(rgba(14,13,12,0.35), rgba(14,13,12,0.72))"></div>
+<div style="position: absolute; left: 96px; top: 88px; width: 380px; display: flex; flex-direction: column; gap: 22px">
+<div class="cv g-arc" role="img" aria-label="Pochette générée pour Les heures lentes" style="width: 380px; height: 380px; border-radius: 20px; box-shadow: 0 40px 100px rgba(0,0,0,0.55)"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 36px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em">Les heures lentes</h1><p style="margin: 0; font-size: 16px; line-height: 24px; color: #B8B5AF">Atelier Nord · Marée basse</p></div>
+</div>
+<section aria-label="Paroles" style="position: absolute; left: 568px; right: 96px; top: 88px; height: 480px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 70%, transparent); display: flex; flex-direction: column; gap: 22px; padding-top: 40px">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="8">
+<p aria-current="{{l.cur}}" style="margin: 0; font-size: 34px; line-height: 44px; font-weight: 600; letter-spacing: -0.01em; color: {{l.color}}">{{l.text}}</p>
+</sc-for>
+</section>
+<div style="position: absolute; left: 96px; right: 96px; bottom: 56px; display: flex; flex-direction: column; gap: 14px">
+<div style="margin-top: 0px; display: flex; flex-direction: column; gap: 2px">
+<div role="slider" tabindex="0" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="188" aria-valuenow="72" aria-valuetext="1:12 sur 3:08" style="position: relative; height: 64px">
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{big.rest}}" fill="none" stroke="rgba(237,235,230,0.22)" stroke-width="2.5" vector-effect="non-scaling-stroke"></path><path d="{{big.played}}" fill="none" stroke="#D4B48C" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+<div style="position: absolute; left: 38%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #EDEBE6; box-shadow: 0 2px 8px rgba(0,0,0,0.45)"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; color: #B8B5AF; font-variant-numeric: tabular-nums"><span>1:12</span><span>−1:56</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px">
+<span style="flex: 1; font-size: 13px; line-height: 18px; color: #B8B5AF">Ensuite : Nuit claire, Lina Sorel</span>
+<button type="button" class="ib" aria-label="Précédent" style="width: 48px; height: 48px; color: #EDEBE6"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 5.5h2v13h-2zM19 6.2v11.6a.8.8 0 0 1-1.25.66L9.6 12.66a.8.8 0 0 1 0-1.32l8.15-5.8A.8.8 0 0 1 19 6.2z"></path></svg></button>
+<button type="button" aria-label="Pause (Espace)" style="width: 60px; height: 60px; border: 0; border-radius: 50%; background: #EDEBE6; color: #121212; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"></path></svg></button>
+<button type="button" class="ib" aria-label="Suivant" style="width: 48px; height: 48px; color: #EDEBE6"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 5.5h2v13h-2zM5 6.2v11.6a.8.8 0 0 0 1.25.66l8.15-5.8a.8.8 0 0 0 0-1.32L6.25 5.54A.8.8 0 0 0 5 6.2z"></path></svg></button>
+<span style="flex: 1; display: flex; justify-content: flex-end; gap: 14px; font-size: 13px; line-height: 18px; color: #B8B5AF"><span><kbd>L</kbd> paroles</span><span><kbd>Échap</kbd> quitter</span></span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (cut, seed, amp) => { let p = 'M0 12', r = '', up = true; for (let i = 0; i < 50; i++) { const x0 = i * 20, x1 = x0 + 20; const a = (amp || 1) * (4 + 18 * Math.abs(Math.sin(i * 0.41 + seed) * Math.cos(i * 0.13 + seed * 0.5))); const y = up ? 12 - a : 12 + a; up = !up; const s = ' Q' + (x0 + 10) + ' ' + y.toFixed(1) + ' ' + x1 + ' 12'; if (x1 <= cut * 1000) p += s; else { if (!r) r = 'M' + x0 + ' 12'; r += s; } } return { played: p, rest: r }; };
+const queue = [
+{ c: 'g-moon', w: '', t: 'Nuit claire', a: 'Lina Sorel', d: '2:54' },
+{ c: 'g-band', w: '', t: 'Ligne 9', a: 'Saule & Fer', d: '3:31' },
+{ c: 'g-aur', w: '', t: 'Orage doux', a: 'Atelier Nord', d: '4:02' },
+{ c: 'g-word', w: 'sel', t: 'Sel', a: 'Lina Sorel', d: '3:15' },
+{ c: 'g-fog', w: '', t: 'Fumée', a: 'Odile Marchetti', d: '2:47' }
+];
+const common = { wv: wave(0.38, 1.3), queue };
+const past = 'rgba(237,235,230,0.34)', now = '#EDEBE6', next = 'rgba(237,235,230,0.52)';
+const line = (text, color) => ({ text, color, cur: color === now ? 'true' : 'false' });
+return { ...common, big: wave(0.38, 0.7, 1),
+lines: [
+line('La ville éteint ses fenêtres une à une', past),
+line('Je laisse la lampe allumée pour toi', past),
+line('Les heures lentes passent sans faire de bruit', now),
+line('Comme la mer qui recule sous la lune', next),
+line('On parlera demain, ou pas du tout', next),
+line('La nuit sait ce qu’on ne dit pas', next),
+line('Reste encore un peu', next),
+line('Le jour attendra', next)
+] };
+}
+}
+</script>
+</body>
+</html>

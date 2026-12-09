@@ -77,7 +77,7 @@ pub fn fold(s: &str) -> String {
     out
 }
 
-fn fnv1a(data: &[u8]) -> u64 {
+pub(crate) fn fnv1a(data: &[u8]) -> u64 {
     data.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ *b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
@@ -126,7 +126,9 @@ pub fn read_meta(path: &Path, covers: &Path) -> Result<Meta, String> {
                 m.title = tag.title().map(|s| s.trim().to_string()).unwrap_or_default();
                 m.artist = tag.artist().map(|s| s.trim().to_string()).unwrap_or_default();
                 m.album = tag.album().map(|s| s.trim().to_string()).unwrap_or_default();
-                m.genre = tag.genre().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+                // Every value: ID3v2.4 and Vorbis comments may list several genres.
+                let genres: Vec<&str> = tag.get_strings(ItemKey::Genre).map(str::trim).filter(|s| !s.is_empty()).collect();
+                m.genre = (!genres.is_empty()).then(|| genres.join("; "));
                 m.year = tag.date().map(|d| i64::from(d.year));
                 m.track_no = tag.track().map(i64::from);
                 m.disc_no = tag.disk().map(i64::from);
@@ -257,10 +259,15 @@ fn forget_completion(c: &Connection, id: i64) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// How tags are read: a track read by an older version (`tracks.tags_rev` below this) gets its
+/// genres read again by the next scan. 1 = every genre value, not just the first.
+pub const TAGS_REV: i64 = 1;
+
 fn update_tags(c: &Connection, id: i64, m: &Meta, path: &Path) -> rusqlite::Result<()> {
     c.execute(
-        "UPDATE tracks SET title=?2, artist=?3, album=?4, album_artist=?5, genre=?6, year=?7, track_no=?8, disc_no=?9, search=?10 WHERE id=?1",
-        params![id, m.title, m.artist, m.album, m.album_artist, m.genre, m.year, m.track_no, m.disc_no, search_key(m, path)],
+        "UPDATE tracks SET title=?2, artist=?3, album=?4, album_artist=?5, genre=?6, year=?7, track_no=?8, disc_no=?9, search=?10,
+            tags_rev=?11 WHERE id=?1",
+        params![id, m.title, m.artist, m.album, m.album_artist, m.genre, m.year, m.track_no, m.disc_no, search_key(m, path), TAGS_REV],
     )?;
     Ok(())
 }
@@ -268,8 +275,8 @@ fn update_tags(c: &Connection, id: i64, m: &Meta, path: &Path) -> rusqlite::Resu
 fn insert(c: &Connection, path: &Path, folder: Option<i64>, size: i64, mtime: i64, m: &Meta) -> rusqlite::Result<i64> {
     c.execute(
         "INSERT INTO tracks(path, folder_id, size, mtime, title, artist, album, album_artist, genre, year, track_no, disc_no,
-            duration, codec, sample_rate, bit_depth, channels, bitrate, cover, search, added_at)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
+            duration, codec, sample_rate, bit_depth, channels, bitrate, cover, search, added_at, tags_rev)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)",
         params![
             path.display().to_string(),
             folder,
@@ -291,7 +298,8 @@ fn insert(c: &Connection, path: &Path, folder: Option<i64>, size: i64, mtime: i6
             m.bitrate,
             m.cover,
             search_key(m, path),
-            db::now()
+            db::now(),
+            TAGS_REV
         ],
     )?;
     Ok(c.last_insert_rowid())
@@ -314,6 +322,7 @@ struct Known {
     mtime: i64,
     edited: bool,
     missing: bool,
+    tags_rev: i64,
 }
 
 /// Adds or refreshes one file (used by the scanner and after a download).
@@ -326,9 +335,20 @@ pub fn index_file(
 ) -> Result<Option<i64>, String> {
     let (size, mtime) = stat(path).ok_or("fichier inaccessible")?;
     let known: Option<Known> = c
-        .query_row("SELECT id, size, mtime, edited, missing FROM tracks WHERE path=?1", [path.display().to_string()], |r| {
-            Ok(Known { id: r.get(0)?, size: r.get(1)?, mtime: r.get(2)?, edited: r.get(3)?, missing: r.get(4)? })
-        })
+        .query_row(
+            "SELECT id, size, mtime, edited, missing, tags_rev FROM tracks WHERE path=?1",
+            [path.display().to_string()],
+            |r| {
+                Ok(Known {
+                    id: r.get(0)?,
+                    size: r.get(1)?,
+                    mtime: r.get(2)?,
+                    edited: r.get(3)?,
+                    missing: r.get(4)?,
+                    tags_rev: r.get(5)?,
+                })
+            },
+        )
         .optional()
         .map_err(|e| e.to_string())?;
     if let Some(k) = &known
@@ -337,6 +357,13 @@ pub fn index_file(
     {
         if k.missing {
             c.execute("UPDATE tracks SET missing=0 WHERE id=?1", [k.id]).map_err(|e| e.to_string())?;
+        }
+        // Read by an older version: its genres are read again, once (a correction by the user wins).
+        if !k.edited && k.tags_rev < TAGS_REV {
+            let m = read_meta(path, covers)?;
+            c.execute("UPDATE tracks SET genre=?2, tags_rev=?3 WHERE id=?1", params![k.id, m.genre, TAGS_REV])
+                .map_err(|e| e.to_string())?;
+            refresh_search(c, k.id).map_err(|e| e.to_string())?;
         }
         return Ok(Some(k.id));
     }
@@ -463,6 +490,64 @@ mod tests {
 
     fn fixtures() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    }
+
+    /// A copy of the FLAC fixture whose tags list `genres`, one GENRE field each.
+    fn flac_with_genres(dir: &Path, genres: &[&str]) -> PathBuf {
+        use lofty::config::WriteOptions;
+        use lofty::tag::{ItemValue, Tag, TagExt, TagItem, TagType};
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).unwrap();
+        let file = dir.join("genres.flac");
+        std::fs::copy(fixtures().join("tone.flac"), &file).unwrap();
+        let mut tag = Tag::new(TagType::VorbisComments);
+        tag.set_title("Titre".into());
+        for g in genres {
+            tag.push(TagItem::new(ItemKey::Genre, ItemValue::Text((*g).into())));
+        }
+        tag.save_to_path(&file, WriteOptions::default()).unwrap();
+        file
+    }
+
+    #[test]
+    fn every_genre_the_file_lists_is_read() {
+        let dir = std::env::temp_dir().join(format!("myvibes-genres-{}", std::process::id()));
+        let file = flac_with_genres(&dir, &["Jazz", " Soul ", ""]);
+        let m = read_meta(&file, &dir.join("covers")).unwrap();
+        assert_eq!(m.genre.as_deref(), Some("Jazz; Soul"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn genres_of_files_scanned_before_are_read_again_once_unless_corrected() {
+        let dir = std::env::temp_dir().join(format!("myvibes-reread-{}", std::process::id()));
+        let file = flac_with_genres(&dir, &["Jazz", "Soul"]);
+        let covers = dir.join("covers");
+        let mut c = Connection::open_in_memory().unwrap();
+        db::migrate(&mut c).unwrap();
+        let mut report = ScanReport::default();
+        let id = index_file(&c, &covers, &file, None, &mut report).unwrap().unwrap();
+        let genre = |c: &Connection| -> (String, String) {
+            c.query_row("SELECT genre, search FROM tracks WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).unwrap()
+        };
+
+        // As an older version left it, the file unchanged: the first genre only.
+        c.execute("UPDATE tracks SET genre = 'Jazz', search = '', tags_rev = 0 WHERE id = ?1", [id]).unwrap();
+        index_file(&c, &covers, &file, None, &mut report).unwrap();
+        let (g, search) = genre(&c);
+        assert_eq!(g, "Jazz; Soul");
+        assert!(search.contains("soul"), "the search text follows: {search}");
+
+        // Read again once only.
+        c.execute("UPDATE tracks SET genre = 'Pop' WHERE id = ?1", [id]).unwrap();
+        index_file(&c, &covers, &file, None, &mut report).unwrap();
+        assert_eq!(genre(&c).0, "Pop");
+
+        // A genre the user corrected stays theirs.
+        c.execute("UPDATE tracks SET genre = 'Rock', edited = 1, tags_rev = 0 WHERE id = ?1", [id]).unwrap();
+        index_file(&c, &covers, &file, None, &mut report).unwrap();
+        assert_eq!(genre(&c).0, "Rock");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

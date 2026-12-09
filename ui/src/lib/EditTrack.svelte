@@ -54,7 +54,7 @@
     <label>Artiste <input type="text" bind:value={form.artist} /></label>
     <label>Album <input type="text" bind:value={form.album} /></label>
     <label>Artiste de l'album <input type="text" bind:value={form.albumArtist} /></label>
-    <label>Genre <input type="text" bind:value={form.genre} /></label>
+    <label>Genre <input type="text" bind:value={form.genre} placeholder="Plusieurs : Jazz; Soul" /></label>
     <div class="row3">
       <label>Année <input type="number" bind:value={form.year} /></label>
       <label>Piste <input type="number" bind:value={form.trackNo} /></label>
