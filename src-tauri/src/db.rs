@@ -97,6 +97,8 @@ const MIGRATIONS: &[&str] = &[
         fixed_at INTEGER NOT NULL
     );
     "#,
+    // 6 - how a track's tags were read (`scan::TAGS_REV`): 0 = before every genre value was read
+    "ALTER TABLE tracks ADD COLUMN tags_rev INTEGER NOT NULL DEFAULT 0;",
 ];
 
 pub fn open(path: &Path) -> Result<Connection> {
@@ -222,5 +224,28 @@ mod tests {
         c.execute("DELETE FROM tracks WHERE id = 7", []).unwrap();
         let fixes: i64 = c.query_row("SELECT count(*) FROM title_fixes", [], |r| r.get(0)).unwrap();
         assert_eq!(fixes, 0);
+    }
+
+    #[test]
+    fn version_6_keeps_what_a_version_5_library_holds_and_reads_its_genres_again() {
+        let mut c = Connection::open_in_memory().unwrap();
+        c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        migrate_to(&mut c, 5).unwrap();
+        c.execute_batch(
+            "INSERT INTO tracks(id, path, size, mtime, title, artist, album, genre, edited, added_at)
+               VALUES (7, 'C:/Music/a.flac', 10, 20, 'Titre', 'Artiste', 'Album', 'Jazz', 1, 5);
+             INSERT INTO favorites(track_id, added_at) VALUES (7, 0);",
+        )
+        .unwrap();
+        migrate_to(&mut c, 6).unwrap();
+        let kept: (String, String, bool, i64) = c
+            .query_row("SELECT title, genre, edited, tags_rev FROM tracks WHERE id = 7", [], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })
+            .unwrap();
+        // Revision 0: the next scan reads the file's genres again (unless the user corrected them).
+        assert_eq!(kept, ("Titre".into(), "Jazz".into(), true, 0));
+        let n: i64 = c.query_row("SELECT count(*) FROM favorites", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 1);
     }
 }

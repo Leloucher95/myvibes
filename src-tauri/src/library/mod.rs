@@ -1,5 +1,6 @@
 //! Music library: folders, tracks, favorites, playlists (manual and smart), history, stats.
 pub mod cleanup;
+pub mod genre;
 pub mod scan;
 pub mod smart;
 
@@ -113,16 +114,22 @@ pub async fn library_tracks(filter: TrackFilter, state: State<'_, AppState>) -> 
             cond.push(format!("t.search LIKE ?{} ESCAPE '\\'", args.len()));
         }
     }
-    for (col, val) in [
-        ("t.artist", &filter.artist),
-        ("t.album", &filter.album),
-        ("COALESCE(t.album_artist, t.artist)", &filter.album_artist),
-        ("t.genre", &filter.genre),
-    ] {
+    for (col, val) in
+        [("t.artist", &filter.artist), ("t.album", &filter.album), ("COALESCE(t.album_artist, t.artist)", &filter.album_artist)]
+    {
         if let Some(v) = val {
             args.push(Box::new(v.clone()));
             cond.push(format!("{col} = ?{}", args.len()));
         }
+    }
+    // A genre is every tag that lists it (`genre::tags`): "Jazz", "jazz", "Jazz; Soul"…
+    if let Some(g) = &filter.genre {
+        let mut marks = Vec::new();
+        for t in genre::tags(&c, g).map_err(err)? {
+            args.push(Box::new(t));
+            marks.push(format!("?{}", args.len()));
+        }
+        cond.push(if marks.is_empty() { "0".into() } else { format!("t.genre IN ({})", marks.join(", ")) });
     }
     if filter.favorites {
         cond.push("f.track_id IS NOT NULL".into());
@@ -195,7 +202,7 @@ pub async fn library_groups(by: String, state: State<'_, AppState>) -> CmdResult
     // `by` is matched against a fixed list: never interpolate user text into SQL.
     let col = match by.as_str() {
         "artist" => "artist",
-        "genre" => "genre",
+        "genre" => return genre::groups(&*state.db.lock().map_err(err)?).map_err(err),
         "year" => "year",
         _ => return Err("regroupement inconnu".into()),
     };
