@@ -98,7 +98,7 @@
     margin: 0 var(--space-3) var(--space-3);
     border: var(--bar-border);
     border-radius: var(--radius-l);
-    background-color: var(--surface);
+    background-color: var(--bar-bg);
     background-clip: padding-box;
     background-image: var(--panel-overlay);
     box-shadow: var(--shadow), var(--edge);

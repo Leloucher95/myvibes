@@ -4,7 +4,7 @@ import { emit } from "@tauri-apps/api/event";
 import { getSetting, setSetting, fileSrc } from "./api";
 import { toast } from "./toast.svelte";
 import { effectiveFx, DEFAULT_FX, type FxToggles } from "./fx";
-import { applyLook, effectiveMaterial, effectiveShell, resolveLook, type ShellChoice } from "./universe";
+import { applyLook, effectiveMaterial, effectiveShell, parseShell, resolveLook, type ShellChoice } from "./universe";
 import { contrast, contrastThrough, isHex } from "./color";
 import { isIntegratedGpu } from "./gpu";
 import { glassFloor, glassPanels, readableOn, totalVeil } from "./glass";
@@ -97,7 +97,9 @@ export const currentLook = () => resolveLook(look.draft ?? active()?.look);
 export const shownLook = () => {
   const l = currentLook();
   // Floating panes take the shortcuts out of the player bar: it becomes the capsule drawn for them.
-  const player = shownShell() === "panes" ? "pill" : l.player;
+  // Ondify lays the player in a floating bar.
+  const shell = shownShell();
+  const player = shell === "panes" ? "pill" : shell === "ondify" ? "floating" : l.player;
   return { ...l, player, material: effectiveMaterial(l.material, { integratedGpu: look.integratedGpu, animated: look.bgAnimated }) };
 };
 
@@ -268,8 +270,7 @@ export async function initAppearance() {
   look.profile = choice === "auto" ? detectProfile() : choice;
   if (choice !== "auto") detectGpu(); // the depth of glass depends on it whatever the profile
   look.fx = parseFx(await getSetting("fx.toggles"));
-  const shell = await getSetting("shell.layout");
-  look.shell = shell === "classic" || shell === "panes" ? shell : "theme";
+  look.shell = parseShell(await getSetting("shell.layout"));
   applyProfile();
   await loadTheme();
 }

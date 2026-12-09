@@ -3,7 +3,7 @@ import { ps } from "./player.svelte";
 import { ui } from "./uiState.svelte";
 import { imm, openImmersive, closeImmersive } from "./immersive.svelte";
 
-function typing(e: KeyboardEvent) {
+export function typing(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 }

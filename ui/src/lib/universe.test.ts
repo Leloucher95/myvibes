@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUT_NAMES, LOOK_VALUES, UNIVERSE_LABEL, applyLook, effectiveMaterial, effectiveShell, immersiveLayout, layoutName, resolveLook } from "./universe";
+import { LAYOUT_NAMES, LOOK_VALUES, UNIVERSE_LABEL, applyLook, effectiveMaterial, effectiveShell, immersiveLayout, layoutName, parseShell, resolveLook } from "./universe";
 import themesRs from "../../../src-tauri/src/themes.rs?raw";
 import universesCss from "./tokens/universes.css?raw";
 import { PRESETS } from "./layout.svelte";
@@ -46,6 +46,18 @@ describe("universe", () => {
     expect(effectiveShell("theme", "orbital")).toBe("classic");
     expect(effectiveShell("panes", "orbital")).toBe("panes");
     expect(effectiveShell("classic", "organic")).toBe("classic");
+  });
+
+  it("opens Sable in the Ondify shell, unless the user chose another", () => {
+    expect(effectiveShell("theme", "sable")).toBe("ondify");
+    expect(effectiveShell("classic", "sable")).toBe("classic");
+    expect(effectiveShell("panes", "sable")).toBe("panes");
+    expect(effectiveShell("ondify", "orbital")).toBe("ondify");
+  });
+
+  it("reads the saved shell, and leaves anything else to the theme", () => {
+    for (const s of ["classic", "panes", "ondify", "theme"] as const) expect(parseShell(s)).toBe(s);
+    for (const s of [null, "", "Ondify", "rail"]) expect(parseShell(s), String(s)).toBe("theme");
   });
 
   it("falls back to standard glass on an integrated GPU with a moving background", () => {

@@ -73,11 +73,15 @@ export function applyLook(l: Look, el: { setAttribute(k: string, v: string): voi
   }
 }
 
-/** The main window: the classic shell, or floating panes (two side panes, a rail of shortcuts, the player as a capsule). */
-export type Shell = "classic" | "panes";
+/** The main window: the classic shell, floating panes (two side panes, a rail of shortcuts, the player as a
+ *  capsule), or Ondify (one tinted side panel with the library under the navigation, a floating player). */
+export type Shell = "classic" | "panes" | "ondify";
 export type ShellChoice = Shell | "theme";
-/** What the user chose; left to the theme, the composition that was drawn with panes keeps them. */
-export const effectiveShell = (choice: ShellChoice, universe: Universe): Shell => (choice === "theme" ? (universe === "organic" ? "panes" : "classic") : choice);
+/** What the user chose; left to the theme, the compositions drawn with a shell of their own keep it. */
+const THEME_SHELL: Partial<Record<Universe, Shell>> = { organic: "panes", sable: "ondify" };
+export const effectiveShell = (choice: ShellChoice, universe: Universe): Shell => (choice === "theme" ? (THEME_SHELL[universe] ?? "classic") : choice);
+/** The saved choice (setting `shell.layout`); anything this version does not know is left to the theme. */
+export const parseShell = (raw: string | null): ShellChoice => (raw === "classic" || raw === "panes" || raw === "ondify" ? raw : "theme");
 
 // Width of the side zones each composition opens with (playlist, lyrics); 320 and 380 otherwise.
 const ZONE_WIDTHS: Partial<Record<Universe, [number, number]>> = {

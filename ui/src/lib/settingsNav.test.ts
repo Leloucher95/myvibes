@@ -78,6 +78,7 @@ describe("settings search", () => {
     expect(searchSettings("AUD").map((e) => e.target)).toContain("cleanup-titles");
     expect(searchSettings("corbeille").map((e) => e.target)).toContain("cleanup-dupes");
     expect(searchSettings("pixabay")[0].tab).toBe("scenes");
+    expect(searchSettings("ondify").map((e) => e.target)).toEqual(["shell-layout"]);
   });
 
   it("needs every word to match", () => {

@@ -190,6 +190,15 @@ partout : la grille (`grid-template-areas`) décide de la place de chaque zone. 
   Ces jetons sont réunis sous `[data-shell="panes"]` : Nature (« organic ») a cette coquille
   d'elle-même, et l'utilisateur peut la choisir ou la refuser pour tout thème (Réglages › Apparence,
   réglage `shell.layout`, `universe.ts` › `effectiveShell`) ; le lecteur y devient la pilule ;
+- troisième coquille, `[data-shell="ondify"]` (reprise des maquettes Ondify), que Sable prend
+  d'elle-même : la barre latérale est un seul panneau teinté, détaché des bords (`--sidebar-*`, jamais
+  plus transparent que `--glass-floor`, flou par `use:frosted`), l'élément courant sur un léger fond
+  sans cadre ni accent (`--nav-current-*`), et sous la navigation une section « Bibliothèque »
+  (`SideLibrary.svelte`, lignes calculées par `sideLibrary.ts` : playlists, artistes et genres réels,
+  filtres Tout / Playlists / Artistes / Genres, menu du clic droit par `TrackMenu`) ; en haut de chaque
+  page un champ de recherche (raccourci « / ») qui ouvre la Bibliothèque sur ce qui est tapé (recherche
+  et page ouverte partagées dans `nav.svelte.ts`), un halo statique de la teinte de la pochette en
+  cours (`--content-wash`, dégradé, aucun filtre) ; le lecteur y est la barre flottante (`--bar-bg`) ;
 - `--cover-tint` (`coverTint.ts`) est la teinte de la pochette en cours ; `--accent-live` la mêle à
   l'accent du thème (halo, barre de progression) et retombe sur l'accent seul si la pochette est
   absente, grise ou illisible.

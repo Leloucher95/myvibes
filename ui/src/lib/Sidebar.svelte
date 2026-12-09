@@ -7,6 +7,8 @@
   import { frosted } from "./frost.svelte";
   import { libState, playFrom, recentTracks, toItem, type Track } from "./library.svelte";
   import { ps } from "./player.svelte";
+  import { shownShell } from "./appearance.svelte";
+  import SideLibrary from "./SideLibrary.svelte";
 
   const items: { view: View; label: string; icon: typeof House }[] = [
     { view: "home", label: "Accueil", icon: House },
@@ -32,7 +34,8 @@
   }
 </script>
 
-<div class="sidebar">
+<!-- One tinted panel in the Ondify shell (tokens/universes.css); otherwise bare, its panes are the panels. -->
+<div class="sidebar" use:frosted>
   <nav class="pane" aria-label="Navigation principale" use:frosted>
     {#each items as it (it.view)}
       <button class="item" class:current={nav.view === it.view} aria-current={nav.view === it.view ? "page" : undefined} onclick={() => go(it.view)}>
@@ -40,8 +43,12 @@
         <span>{it.label}</span>
       </button>
     {/each}
-    <p class="kbd dim">Ctrl+K : toutes les commandes</p>
+    {#if shownShell() !== "ondify"}<p class="kbd dim">Ctrl+K : toutes les commandes</p>{/if}
   </nav>
+  {#if shownShell() === "ondify"}
+    <SideLibrary />
+    <p class="kbd dim">Ctrl+K : toutes les commandes</p>
+  {/if}
   <section class="pane recent" aria-labelledby="recent-title" use:frosted>
     <h2 id="recent-title">Écoutés récemment</h2>
     {#if recent.length === 0}<p class="dim empty">Rien pour l'instant.</p>{/if}
@@ -64,13 +71,27 @@
 </div>
 
 <style>
-  .sidebar { width: var(--sidebar-w); flex: none; display: flex; flex-direction: column; gap: var(--shell-gap); min-height: 0; margin-left: var(--nav-inset); }
+  .sidebar {
+    width: var(--sidebar-w);
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--shell-gap);
+    min-height: 0;
+    margin-left: var(--nav-inset);
+    padding: var(--sidebar-pad);
+    background-color: var(--sidebar-bg);
+    background-clip: padding-box;
+    border: var(--sidebar-border);
+    border-radius: var(--sidebar-radius);
+    --frost: var(--sidebar-frost);
+  }
   /* A pane of the side bar: bare by default, a panel of its own where the composition says so. */
   .pane {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--nav-pad);
     background-color: var(--nav-bg);
     background-clip: padding-box;
     border: var(--nav-border);
@@ -96,9 +117,9 @@
     text-align: left;
     transition: background var(--dur-fast), color var(--dur-fast);
   }
-  .item:hover { background: var(--surface-bare); color: var(--c-text); }
-  .current { background: var(--surface-bare); box-shadow: var(--nav-current-shadow); color: var(--c-text); font-weight: 600; }
-  .current :global(svg) { color: var(--on-glass-accent); }
+  .item:hover { background: var(--nav-hover-bg); color: var(--c-text); }
+  .item.current { background: var(--nav-current-bg); box-shadow: var(--nav-current-shadow); color: var(--c-text); font-weight: 600; }
+  .current :global(svg) { color: var(--nav-current-icon); }
   .item :global(svg) { flex: none; }
   .kbd { margin-top: auto; font-size: calc(var(--font-size-base) * 11 / 14); padding: var(--space-2) var(--space-3); }
 
@@ -121,7 +142,7 @@
     cursor: pointer;
     transition: background var(--dur-fast);
   }
-  .track:hover { background: var(--surface-bare); }
+  .track:hover { background: var(--nav-hover-bg); }
   .playing .t { color: var(--on-glass-accent); }
   .track :global(.cover) { border-radius: 50%; }
   .names { min-width: 0; display: flex; flex-direction: column; }
