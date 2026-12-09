@@ -8,7 +8,7 @@
   import Modal from "./ui/Modal.svelte";
   import {
     look, themesApi, setTheme, setProfile, resetDegrade, applyTokens, contrastIssues, active, currentLook,
-    PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry, setShell, shownShell, syncLook,
+    PROFILES, DEGRADE_STEPS, type Theme, type ThemeEntry, setShell, shownShell, syncLook, DEFAULT_THEME,
   } from "./appearance.svelte";
   import { toast } from "./toast.svelte";
   import { describeLook, resolveLook, LAYOUT_NAMES, LOOK_NAMES, UNIVERSE_LABEL } from "./universe";
@@ -193,7 +193,7 @@
   async function doDelete() {
     if (!confirmDelete) return;
     await themesApi.remove(confirmDelete.id);
-    if (look.activeId === confirmDelete.id) await setTheme("live-wallpaper");
+    if (look.activeId === confirmDelete.id) await setTheme(DEFAULT_THEME);
     look.themes = await themesApi.list();
     confirmDelete = null;
   }

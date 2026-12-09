@@ -5,6 +5,7 @@ import universesCss from "./tokens/universes.css?raw";
 import { PRESETS } from "./layout.svelte";
 import { CATEGORIES } from "./sceneLib";
 import { clampLayout } from "./immersive.svelte";
+import { DEFAULT_THEME, openingTheme } from "./appearance.svelte";
 
 // The real bundled theme files.
 const bundled = Object.values(import.meta.glob("../../../themes/*/theme.json", { eager: true, import: "default" }) as Record<string, { id: string; look: Record<string, string> }>);
@@ -15,9 +16,16 @@ describe("universe", () => {
     for (const t of bundled) expect(resolveLook(t.look), t.id).toEqual(t.look);
   });
 
-  it("leaves the theme of a fresh install on the full home, the three zones and the usual visualizer", () => {
-    const first = bundled.find((t) => t.id === "live-wallpaper")!;
-    expect(resolveLook(first.look)).toMatchObject({ layout: "equilibre", immersive: "three", visualizer: "bars" });
+  it("opens a fresh install on Sable: full home, cover and lyrics, the wave", () => {
+    const first = bundled.find((t) => t.id === DEFAULT_THEME)!;
+    expect(first, DEFAULT_THEME).toBeTruthy();
+    expect(resolveLook(first.look)).toMatchObject({ universe: "sable", layout: "equilibre", immersive: "player-lyrics", visualizer: "wave" });
+  });
+
+  it("never replaces a theme the user chose, and forgets one that is gone", () => {
+    expect(openingTheme(null, bundled)).toBe(DEFAULT_THEME);
+    expect(openingTheme("live-wallpaper", bundled)).toBe("live-wallpaper");
+    expect(openingTheme("deleted-one", bundled)).toBe("");
   });
 
   it("offers exactly the choices the Rust validator accepts", () => {

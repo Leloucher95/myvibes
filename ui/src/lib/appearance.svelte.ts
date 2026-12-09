@@ -230,6 +230,15 @@ export function detectProfile(): Profile {
   return "immersif";
 }
 
+/** The theme of an install where none was ever chosen; a theme the user chose is never replaced. */
+export const DEFAULT_THEME = "sable";
+
+/** The theme to open with: the saved choice, else the default; "" (built-in tokens) if it is gone. */
+export function openingTheme(saved: string | null, themes: { id: string }[]): string {
+  const id = saved ?? DEFAULT_THEME;
+  return themes.some((t) => t.id === id) ? id : "";
+}
+
 /** Reads the themes and the saved choice (all the mini-player window needs of the appearance). */
 export async function loadTheme() {
   try {
@@ -237,8 +246,7 @@ export async function loadTheme() {
   } catch (e) {
     toast(`Thèmes : ${e}`, "error");
   }
-  const id = (await getSetting("theme.active")) ?? "live-wallpaper";
-  await setTheme(look.themes.some((t) => t.id === id) ? id : "", false);
+  await setTheme(openingTheme(await getSetting("theme.active"), look.themes), false);
 }
 
 export async function initAppearance() {
