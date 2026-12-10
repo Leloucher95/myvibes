@@ -32,9 +32,10 @@ export function openLibrary(detail: LibraryDetail) {
   nav.libraryDetail = detail;
 }
 
-/** Searches the library from anywhere: the library opens on the first letter typed. */
+/** Searches the whole library from anywhere: the library opens on its list at the first letter typed. */
 export function searchLibrary(query: string) {
   if (nav.view !== "library") go("library");
+  nav.libraryDetail = null;
   nav.libraryQuery = query;
 }
 
