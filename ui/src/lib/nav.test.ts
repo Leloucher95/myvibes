@@ -10,6 +10,12 @@ describe("navigation", () => {
     expect([nav.view, nav.libraryQuery]).toEqual(["library", "no"]);
   });
 
+  it("searches the whole library even when an artist's page is open", () => {
+    openLibrary({ title: "8lanco", sub: "Artiste", filter: { artist: "8lanco" } });
+    searchLibrary("khalid");
+    expect([nav.view, nav.libraryDetail, nav.libraryQuery]).toEqual(["library", null, "khalid"]);
+  });
+
   it("opens an artist's page, and any view on its first page with no search", () => {
     openLibrary({ title: "Kiro", sub: "Artiste", filter: { artist: "Kiro" } });
     expect([nav.view, nav.libraryDetail?.title]).toEqual(["library", "Kiro"]);
