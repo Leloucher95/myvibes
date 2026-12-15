@@ -2,7 +2,8 @@
 #   powershell -File scripts\release.ps1                 # build + latest.json only
 #   powershell -File scripts\release.ps1 -Publish        # also creates the GitHub release v<version>
 # The private key never enters the repo: it is read from $env:USERPROFILE\.tauri\myvibes.key
-# (override with -KeyPath). If the key has a password, set TAURI_SIGNING_PRIVATE_KEY_PASSWORD first.
+# (override with -KeyPath), or taken from TAURI_SIGNING_PRIVATE_KEY when already set (GitHub Actions,
+# .github/workflows/release.yml). If the key has a password, set TAURI_SIGNING_PRIVATE_KEY_PASSWORD first.
 param(
   [string]$KeyPath = "$env:USERPROFILE\.tauri\myvibes.key",
   [string]$Notes = "",
@@ -12,8 +13,10 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if (-not (Test-Path $KeyPath)) { throw "Clé de signature introuvable : $KeyPath (voir CLAUDE.md, « Mises à jour signées »)." }
-$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
+if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+  if (-not (Test-Path $KeyPath)) { throw "Clé de signature introuvable : $KeyPath (voir CLAUDE.md, « Mises à jour signées »)." }
+  $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
+}
 if (-not $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "" }
 
 $conf = Get-Content "src-tauri\tauri.conf.json" -Raw | ConvertFrom-Json
