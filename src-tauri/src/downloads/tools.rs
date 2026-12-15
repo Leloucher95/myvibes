@@ -33,8 +33,12 @@ fn on_path(name: &str) -> Option<PathBuf> {
 }
 
 /// Myvibes' own copy first (data/bin), then the system PATH.
+pub fn find(bin: &Path, name: &str) -> Option<PathBuf> {
+    Some(bin.join(name)).filter(|p| p.is_file()).or_else(|| on_path(name))
+}
+
 pub fn locate(bin: &Path) -> Tools {
-    let find = |n: &str| Some(bin.join(n)).filter(|p| p.is_file()).or_else(|| on_path(n));
+    let find = |n: &str| find(bin, n);
     let ytdlp = find("yt-dlp.exe");
     let ytdlp_version = ytdlp.as_ref().and_then(|p| {
         run(p, &["--version"], Duration::from_secs(20), None).ok().filter(|o| o.code == 0).map(|o| o.out.trim().to_string())

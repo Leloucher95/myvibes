@@ -1,7 +1,7 @@
 import type { SettingsTab } from "./settingsNav";
 import type { TrackFilter } from "./library.svelte";
 
-export type View = "home" | "library" | "playlists" | "favorites" | "downloads" | "settings";
+export type View = "home" | "library" | "playlists" | "favorites" | "downloads" | "studio" | "settings";
 /** A page of the library: the tracks of an album, an artist or a genre. */
 export interface LibraryDetail { title: string; sub: string; filter: TrackFilter }
 

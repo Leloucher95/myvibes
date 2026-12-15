@@ -18,7 +18,7 @@
 
   interface Action { id: string; label: string; group: string; keywords?: string[]; run: () => void }
 
-  const views: [View, string][] = [["home", "Accueil"], ["library", "Bibliothèque"], ["playlists", "Playlists"], ["favorites", "Favoris"], ["downloads", "Téléchargements"], ["settings", "Réglages"]];
+  const views: [View, string][] = [["home", "Accueil"], ["library", "Bibliothèque"], ["playlists", "Playlists"], ["favorites", "Favoris"], ["downloads", "Téléchargements"], ["studio", "Studio"], ["settings", "Réglages"]];
 
   // Every action of the app is reachable from here (cahier des charges : contrôle entier au clavier).
   const actions = $derived<Action[]>([

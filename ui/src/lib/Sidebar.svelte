@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { House, Library, ListMusic, Heart, Download, Settings } from "@lucide/svelte";
+  import { House, Library, ListMusic, Heart, Download, Clapperboard, Settings } from "@lucide/svelte";
   import { nav, go, type View } from "./nav.svelte";
   import Cover from "./Cover.svelte";
   import { coverArt } from "./genCover";
@@ -16,6 +16,7 @@
     { view: "playlists", label: "Playlists", icon: ListMusic },
     { view: "favorites", label: "Favoris", icon: Heart },
     { view: "downloads", label: "Téléchargements", icon: Download },
+    { view: "studio", label: "Studio", icon: Clapperboard },
     { view: "settings", label: "Réglages", icon: Settings },
   ];
 

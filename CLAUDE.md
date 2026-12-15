@@ -79,6 +79,10 @@ qui n'a pas été mesuré.
   plusieurs morceaux (album, artiste, genre) lui rend un `GroupEntry`.
 - Téléchargements : le fichier arrive directement dans le dossier choisi (`Artiste - Titre.ext`),
   sans sous-dossier, jamais par-dessus un fichier existant.
+- Studio (`studio.rs`, `views/Studio.svelte`) : filme le mode plein écran existant, jamais une copie ; ne rien
+  dessiner dans la fenêtre pendant la capture (l'état passe par la barre des tâches). Le son vient du fichier,
+  calé sur les états du moteur ; `studio::observe` ne doit jamais attendre (fil audio). Publication YouTube /
+  TikTok : phase 3, API officielles et accord explicite avant chaque envoi.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
   aucun mouvement sans mesure. Nouveau réglage obscur = entrée dans `ui/src/lib/help/texts.ts`
   (trois niveaux, aucun chiffre de performance non mesuré) et `<Help id=… />` à côté.
