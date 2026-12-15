@@ -159,9 +159,11 @@ qui n'a pas été mesuré.
   `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`) ; **clé privée hors du dépôt** :
   `%USERPROFILE%\.tauri\myvibes.key`. Perdue = plus aucune mise à jour possible pour les
   installations existantes : la sauvegarder. Ne jamais la commiter ni l'afficher.
-- Publier une version : monter `version` dans `src-tauri/tauri.conf.json`, puis
-  `powershell -File scripts\release.ps1 -Notes "…"` (installateur signé + `latest.json`),
-  `-Publish` pour créer la release GitHub `v<version>`.
+- Publier une version : monter `version` dans `src-tauri/tauri.conf.json` (et `Cargo.toml`,
+  `package.json`), fusionner sur main, puis laisser GitHub construire :
+  `gh workflow run release.yml -f notes="…"` (`.github/workflows/release.yml`, secret de dépôt
+  `TAURI_SIGNING_PRIVATE_KEY`, installateur signé + `latest.json` + release `v<version>`).
+  En local, même résultat : `powershell -File scripts\release.ps1 -Notes "…" -Publish`.
 - L'app lit `https://github.com/Leloucher95/myvibes/releases/latest/download/latest.json`
   (le dépôt est public : le lien est accessible sans compte).
 - Contrôle automatique une fois par jour (jamais en édition portable), bouton dans

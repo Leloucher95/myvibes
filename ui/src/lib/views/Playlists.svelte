@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Plus, Sparkles, ArrowLeft, Play, Pencil, Trash2, Shuffle } from "@lucide/svelte";
   import TrackList from "../TrackList.svelte";
+  import TrackMenu, { type GroupEntry } from "../TrackMenu.svelte";
   import SmartEditor from "../SmartEditor.svelte";
   import Cover from "../Cover.svelte";
   import Modal from "../ui/Modal.svelte";
@@ -54,6 +55,12 @@
     await refreshPlaylists();
   }
 
+  /** The card under the pointer, for the right-click menu: its tracks, smart playlists included. */
+  function findCard(target: HTMLElement): GroupEntry | null {
+    const id = Number(target.closest<HTMLElement>("[data-playlist]")?.dataset.playlist);
+    return Number.isInteger(id) ? { load: () => lib.playlistTracks(id) } : null;
+  }
+
   async function removeTrack(index: number) {
     if (!current) return;
     const ids = tracks.filter((_, i) => i !== index).map((t) => t.id);
@@ -105,10 +112,11 @@
     {#if libState.playlists.length === 0}
       <p class="dim">Aucune playlist pour l'instant.</p>
     {:else}
+      <TrackMenu find={findCard}>
       <ul class="grid">
         {#each libState.playlists as p (p.id)}
           <li>
-            <button class="card" onclick={() => go("playlists", p.id)}>
+            <button class="card" data-playlist={p.id} onclick={() => go("playlists", p.id)}>
               <Cover path={p.cover} size={160} seed={p.name} title={p.name} />
               <span class="ct ellipsis">{#if p.smart}<Sparkles size={12} />{/if} {p.name}</span>
               <span class="cs dim">{p.smart ? "Intelligente" : `${p.tracks} titre(s)`}</span>
@@ -116,6 +124,7 @@
           </li>
         {/each}
       </ul>
+      </TrackMenu>
     {/if}
   </section>
 {/if}

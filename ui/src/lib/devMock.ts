@@ -238,6 +238,7 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return playlists.map((p) => ({ id: p.id, name: p.name, smart: p.smart, tracks: p.ids.length, duration: p.ids.length * 200, cover: null }));
     case "playlist_tracks": {
       const p = playlists.find((x) => x.id === args.id);
+      if (p?.smart) return tracks.filter((t) => t.codec === "FLAC").slice(0, 50); // the rule of "Hi-Res récents"
       return (p?.ids ?? []).map((id) => tracks.find((t) => t.id === id));
     }
     case "playlist_create": {

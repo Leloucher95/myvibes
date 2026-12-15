@@ -1,0 +1,46 @@
+# Builds the signed installer and latest.json on GitHub, then publishes the release v<version>
+# (version read from src-tauri/tauri.conf.json). Start it from Actions › Release, or:
+#   gh workflow run release.yml -f notes="…"
+# Needs the repository secret TAURI_SIGNING_PRIVATE_KEY (contents of %USERPROFILE%\.tauri\myvibes.key)
+# and, only if that key has one, TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: Notes de version (affichées par la mise à jour dans l'app)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    # gh release create tags the default branch: only publish what is on main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build, sign and publish
+        shell: pwsh
+        run: ./scripts/release.ps1 -Notes $env:NOTES -Publish
+        env:
+          NOTES: ${{ inputs.notes }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
