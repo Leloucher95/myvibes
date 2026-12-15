@@ -327,6 +327,17 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return null;
     case "downloads_update_ytdlp":
       return "yt-dlp est déjà à jour (2026.11.23).";
+    // Studio: a pretend recording of a few seconds (the real capture needs FFmpeg and Windows).
+    case "studio_start": {
+      const item = args.item as { artist: string; title: string };
+      setTimeout(() => emit("studio://state", { phase: "recording", path: null, incomplete: false, reason: null, message: null }), 100);
+      setTimeout(() => emit("studio://state", { phase: "finalizing", path: null, incomplete: false, reason: null, message: null }), 4000);
+      setTimeout(() => emit("studio://state", { phase: "done", path: `C:\\Users\\vous\\Videos\\Myvibes\\${item.artist} - ${item.title}.mp4`, incomplete: false, reason: null, message: null }), 5000);
+      return "C:\\Users\\vous\\Videos\\Myvibes";
+    }
+    case "studio_stop":
+    case "studio_reveal":
+      return null;
     case "show_log":
       return "(navigateur)\Myvibes.log";
     case "app_info":

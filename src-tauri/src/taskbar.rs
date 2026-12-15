@@ -4,13 +4,13 @@
 
 use crate::audio::{Cmd, Engine};
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::UI::Shell::{
-    DefSubclassProc, ITaskbarList3, RemoveWindowSubclass, SetWindowSubclass, THB_FLAGS, THB_ICON, THB_TOOLTIP, THBF_ENABLED,
-    THBN_CLICKED, THUMBBUTTON, TaskbarList,
+    DefSubclassProc, ITaskbarList3, RemoveWindowSubclass, SetWindowSubclass, TBPF_NOPROGRESS, TBPF_NORMAL, THB_FLAGS, THB_ICON,
+    THB_TOOLTIP, THBF_ENABLED, THBN_CLICKED, THUMBBUTTON, TaskbarList,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, DestroyIcon, GetSystemMetrics, HICON, LR_DEFAULTCOLOR, PostMessageW, RegisterWindowMessageW,
@@ -23,6 +23,11 @@ const SUBCLASS_ID: usize = 0x4D56;
 const WM_PLAYING: u32 = WM_APP + 0x56;
 /// Posted once at installation: see `install`.
 const WM_ADD: u32 = WM_APP + 0x57;
+/// Posted when the Studio's recording progress changes.
+const WM_PROGRESS: u32 = WM_APP + 0x58;
+/// Studio recording progress in thousandths; `NO_PROGRESS` when nothing records.
+static PROGRESS: AtomicU32 = AtomicU32::new(NO_PROGRESS);
+const NO_PROGRESS: u32 = u32::MAX;
 const ID_PREV: u32 = 1;
 const ID_TOGGLE: u32 = 2;
 const ID_NEXT: u32 = 3;
@@ -69,7 +74,28 @@ pub fn set_playing(playing: bool) {
     }
 }
 
+/// From any thread: the Studio's progress on the taskbar button, outside the recorded window.
+pub fn set_progress(done: Option<f64>) {
+    let v = done.map_or(NO_PROGRESS, |d| (d.clamp(0.0, 1.0) * 1000.0) as u32);
+    let hwnd = WINDOW.load(Ordering::Relaxed);
+    if PROGRESS.swap(v, Ordering::Relaxed) != v && hwnd != 0 {
+        let _ = unsafe { PostMessageW(Some(HWND(hwnd as _)), WM_PROGRESS, WPARAM(0), LPARAM(0)) };
+    }
+}
+
 impl Bar {
+    fn progress(&self, hwnd: HWND) {
+        let Some(list) = &self.list else { return };
+        let v = PROGRESS.load(Ordering::Relaxed);
+        let _ = unsafe {
+            if v == NO_PROGRESS {
+                list.SetProgressState(hwnd, TBPF_NOPROGRESS)
+            } else {
+                list.SetProgressState(hwnd, TBPF_NORMAL).and_then(|_| list.SetProgressValue(hwnd, v as u64, 1000))
+            }
+        };
+    }
+
     fn buttons(&self, playing: bool) -> [THUMBBUTTON; 3] {
         let icons = self.icons.unwrap_or_default();
         let button = |id: u32, icon: HICON, tip: &str| {
@@ -159,6 +185,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         let Some(bar) = b.as_mut() else { return false };
         match msg {
             WM_PLAYING => bar.refresh(hwnd),
+            WM_PROGRESS => bar.progress(hwnd),
             WM_ADD => bar.add(hwnd),
             WM_COMMAND if (wparam.0 >> 16) as u32 & 0xffff == THBN_CLICKED => match (wparam.0 & 0xffff) as u32 {
                 ID_PREV => bar.engine.send(Cmd::Prev),

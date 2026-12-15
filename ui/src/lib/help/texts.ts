@@ -186,6 +186,13 @@ export const HELP = {
     intermediate: "Chaque téléchargement en cours partage la connexion, et chaque fichier est ensuite converti et vérifié, ce qui occupe le processeur et le disque. Sur une connexion ou un ordinateur modestes, commencez par 1 ou 2 et n'augmentez que si la file avance réellement plus vite. Un nombre élevé peut aussi amener une source à ralentir ou refuser des demandes.",
     advanced: "De 1 à 4 tâches actives à la fois (analyse, téléchargement ou vérification) ; les suivantes restent « En attente » et partent par ordre de priorité. Chaque tâche lance ses propres yt-dlp (plusieurs pendant l'analyse des versions), puis FFmpeg et FFprobe. La vitesse et le temps restant affichés sont ceux rapportés par yt-dlp ; rien n'est affiché quand il ne les donne pas.",
   },
+  "studio.quality": {
+    title: "Qualité de la vidéo",
+    short: "La taille de l'image et sa fluidité : plus haut, plus net, mais plus lourd pour l'ordinateur.",
+    beginner: "Commencez par « Équilibré » : c'est la qualité habituelle d'une vidéo YouTube en HD. Si la vidéo saccade ou si l'ordinateur chauffe, prenez « Performance ». « Qualité » rend les animations plus fluides mais demande davantage à l'ordinateur pendant tout le morceau.",
+    intermediate: "L'enregistrement filme le mode plein écran pendant que le morceau joue : l'ordinateur dessine et compresse l'image en même temps. Performance donne du 1280×720 à 30 images par seconde, Équilibré du 1920×1080 à 30, Qualité du 1920×1080 à 60. « Format natif » garde la taille de votre écran. Le son vient toujours du fichier du morceau, sans votre égaliseur ni votre volume.",
+    advanced: "Capture de la seule fenêtre de Myvibes par Windows Graphics Capture (filtre gfxcapture de FFmpeg), mise à l'échelle par la carte graphique, conversion en 4:2:0 BT.709, encodage H.264 par le premier encodeur qui fonctionne (NVENC, Quick Sync, AMF, Media Foundation, puis x264) à 5, 8 ou 12 Mb/s, une image clé toutes les deux secondes. Son AAC 192 kb/s à 48 kHz, décalé du temps mesuré entre la première image et le début de la lecture.",
+  },
 } satisfies Record<string, HelpText>;
 
 export type HelpId = keyof typeof HELP;

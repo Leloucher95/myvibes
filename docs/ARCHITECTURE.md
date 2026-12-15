@@ -33,6 +33,7 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Complétion en ligne | `enrich.rs`, sur accord : recherche d'enregistrements MusicBrainz puis pochette de la Cover Art Archive (redirections limitées à `archive.org`, 5 Mo au plus, JPEG ou PNG vérifié). Champs vides seulement, notés dans `tracks.enriched` pour pouvoir être retirés ; un fichier modifié oublie ce qui avait été complété | `ureq` 3 |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
 | Téléchargement | `yt-dlp` + `ffmpeg`/`ffprobe` pilotés en sous-processus | binaires officiels |
+| Studio (vidéo du mode plein écran) | `studio.rs` : FFmpeg `gfxcapture` (Windows Graphics Capture de la seule fenêtre principale) puis assemblage avec le son du fichier ; encodeur H.264 essayé dans l'ordre NVENC, Quick Sync, AMF, Media Foundation, x264 | FFmpeg récent (copie de Myvibes) |
 
 yt-dlp n'est pas embarqué dans l'installateur : il casse dès qu'une plateforme change et
 serait périmé en quelques semaines. Myvibes l'installe à la demande (SHA-256 vérifié), met
@@ -335,6 +336,27 @@ c'est notre outil de contrôle visuel avant chaque livraison.
 Navigation complète au clavier, focus toujours visible (`--c-focus`), contrastes
 vérifiés à la validation des thèmes, libellés ARIA sur tous les boutons icônes,
 tailles de cible ≥ 32 px.
+
+### 4.9 Studio d'enregistrement (phase 1)
+
+Écran « Studio » (`views/Studio.svelte`, `studio.svelte.ts`, `src-tauri/src/studio.rs`) : un morceau de la
+bibliothèque devient un MP4 (H.264 + AAC) qui montre le mode plein écran tel qu'il s'affiche.
+
+- L'interface charge le morceau en pause à 0:00, coupe la répétition, ouvre le mode immersif, attend polices
+  et 1,5 s, puis appelle `studio_start`. Rust lance FFmpeg (`gfxcapture`, sans curseur, mise à l'échelle par la
+  carte graphique, images horodatées à l'horloge murale) et n'envoie `Play` qu'une fois la première image prise.
+- Le son vient du fichier du morceau, pas de la carte son : ni écho ni autre application, mais sans égaliseur,
+  normalisation ni volume. Il est décalé de l'écart mesuré entre la première image (`start:` de FFmpeg) et
+  l'origine de la lecture (médiane de « heure d'émission − position » des états du moteur, relevés par
+  `studio::observe` dans `event_sink`, sans attente sur le fil audio). Écart relevé sur un PC NVIDIA :
+  6 à 13 ms ; pas encore relevé sur la machine de référence.
+- Fin réelle du morceau = vidéo complète. Pause, saut, autre morceau, sortie du plein écran, fenêtre masquée ou
+  bouton Arrêter = vidéo finalisée, marquée incomplète. Capture intermédiaire en MKV dans le dossier de
+  destination, supprimée après assemblage (gardée si l'assemblage échoue) ; nom `Artiste - Titre.mp4`, jamais
+  par-dessus un fichier existant (`downloads::place_new`).
+- Pendant la capture : progression sur le bouton de la barre des tâches (`taskbar::set_progress`), notifications
+  masquées et un voile transparent contre les survols (`App.svelte`). Rien n'est ajouté au mode plein écran.
+- Hors phase 1 : tirage au hasard, suggestion de thème, historique, 9:16, publication.
 
 ## 5. Données
 

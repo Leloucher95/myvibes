@@ -121,7 +121,7 @@ fn settings(c: &Connection, app: &AppHandle) -> Settings {
     }
 }
 
-fn bin_dir(app: &AppHandle) -> PathBuf {
+pub(crate) fn bin_dir(app: &AppHandle) -> PathBuf {
     app.state::<AppState>().data_dir.join("bin")
 }
 
@@ -804,7 +804,7 @@ fn file_into(dest: &Path, src: &Path, meta: &classify::Meta, tag: &str) -> std::
 
 /// Moves `src` to `target` only if `target` does not exist, atomically: two parallel jobs
 /// can never overwrite each other. Returns false if the name is taken.
-fn place_new(src: &Path, target: &Path) -> std::io::Result<bool> {
+pub(crate) fn place_new(src: &Path, target: &Path) -> std::io::Result<bool> {
     use std::io::ErrorKind::AlreadyExists;
     match std::fs::hard_link(src, target) {
         Ok(()) => {

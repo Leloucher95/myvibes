@@ -10,6 +10,7 @@ mod paths;
 mod perf;
 mod scene_search;
 mod scenes;
+mod studio;
 mod taskbar;
 mod themes;
 
@@ -214,6 +215,7 @@ fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
     let side = side_thread(app.clone(), db_path, keys);
     Arc::new(move |ev| match ev {
         Event::State(s) => {
+            studio::observe(&s);
             let _ = app.emit("player://state", &s);
             let _ = side.send(Side::State(s));
         }
@@ -369,6 +371,9 @@ pub fn run() {
             themes::theme_delete,
             themes::theme_import,
             themes::theme_export,
+            studio::studio_start,
+            studio::studio_stop,
+            studio::studio_reveal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Myvibes");

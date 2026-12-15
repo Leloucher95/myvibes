@@ -17,6 +17,8 @@
   import Favorites from "./lib/views/Favorites.svelte";
   import Settings from "./lib/views/Settings.svelte";
   import Downloads from "./lib/views/Downloads.svelte";
+  import Studio from "./lib/views/Studio.svelte";
+  import { filming, initStudio, stopRecording, studio } from "./lib/studio.svelte";
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
@@ -80,11 +82,17 @@
     initPlayer();
     initLibrary();
     initDownloads();
+    initStudio();
     appInfo().then((i) => initUpdates(i.portable));
   });
 
   // A halo or the progress bar leans towards the colour of the cover that plays.
   $effect(() => trackCoverTint(ps.current?.cover));
+
+  // Leaving the full screen (Échap, F11) ends a recording: the normal interface must not be filmed.
+  $effect(() => {
+    if (!imm.open) stopRecording("le mode plein écran a été quitté");
+  });
 
   // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
   $effect(() => suggestLayout(layoutName(currentLook())));
@@ -116,6 +124,8 @@
         <Favorites />
       {:else if nav.view === "settings"}
         <Settings />
+      {:else if nav.view === "studio"}
+        <Studio />
       {:else}
         <Downloads />
       {/if}
@@ -129,13 +139,15 @@
 <!-- Outside the shell, which is hidden while the immersive mode is open. -->
 <!-- Futuriste has a scene of its own; a narrow window falls back to the shared one, which shows one zone at a time. -->
 {#if imm.open}{#if shownLook().universe === "orbital" && !imm.compact}<ImmersiveHolo />{:else}<ImmersiveMode />{/if}{/if}
-<Toasts />
+<!-- While the full screen is filmed: no notification over it, and no hover state left by the mouse. -->
+{#if filming(studio.phase)}<div class="studio-shield" aria-hidden="true"></div>{:else}<Toasts />{/if}
 {#if ui.perfOpen}<PerfOverlay />{/if}
 <CommandPalette bind:open={paletteOpen} />
 
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }
   .shell.away { display: none; }
+  .studio-shield { position: fixed; inset: 0; z-index: 100; }
   /* A universe may set the modules of the shell apart (--shell-gap) or leave them flush. */
   .body { flex: 1; display: flex; min-height: 0; gap: var(--shell-gap); padding: 0 var(--shell-gap) var(--shell-gap) 0; }
   .content {
