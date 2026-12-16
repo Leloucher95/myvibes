@@ -81,7 +81,10 @@ pas la base SQLite.
   `session.play` et `session.end`.
 - `session.begin` : MyVibes vérifie que le fichier existe et se lit, note la file, la position et la
   répétition, met le morceau **seul** dans la file, **en pause à 0:00**, **répétition coupée**
-  (le morceau finit, rien ne s'enchaîne). L'interface applique le thème demandé (sans
+  (le morceau finit, rien ne s'enchaîne). Sa fenêtre passe au premier plan (Studio, qui a le
+  premier plan au moment du clic, l'y autorise avant l'appel, puis se réduit pendant la capture :
+  Windows ne filme que ce qui change, mais un témoin qui couvre l'écran gâche l'expérience).
+  L'interface applique le thème demandé (sans
   l'enregistrer), ouvre le mode plein écran, attend les polices puis 1,5 s, masque ses
   notifications et pose un voile qui ignore la souris. Réponse au plus tard 25 s après.
 - Fin : `session.end`, ou la déconnexion du client (Studio fermé, planté). MyVibes quitte le plein

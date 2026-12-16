@@ -83,6 +83,10 @@ qui n'a pas été mesuré.
   dessiner dans la fenêtre pendant la capture (l'état passe par la barre des tâches). Le son vient du fichier,
   calé sur les états du moteur ; `studio::observe` ne doit jamais attendre (fil audio). Publication YouTube /
   TikTok : phase 3, API officielles et accord explicite avant chaque envoi.
+- Pont avec MyVibes Studio (`bridge.rs`, `ui/src/lib/bridge.svelte.ts`, protocole `docs/PONT_STUDIO.md`) :
+  tube nommé local réservé au compte Windows, aucune méthode qui expose la base ou un chemin hors session.
+  Toute nouvelle méthode s'ajoute au protocole (et à ses tests) ; un changement incompatible monte `PROTOCOL`.
+  `bridge::observe` ne doit jamais attendre (fil audio). Le Studio intégré ne sera retiré qu'après validation.
 - Visualiseurs : `ui/src/lib/viz` ne dessine que les mesures envoyées par Rust (`player://analysis`) ;
   aucun mouvement sans mesure. Nouveau réglage obscur = entrée dans `ui/src/lib/help/texts.ts`
   (trois niveaux, aucun chiffre de performance non mesuré) et `<Help id=… />` à côté.

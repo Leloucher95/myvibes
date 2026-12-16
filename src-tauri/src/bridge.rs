@@ -578,6 +578,13 @@ impl Host for App {
         let engine = self.engine();
         engine.send(Cmd::Repeat { mode: Repeat::Off });
         engine.send(Cmd::SetQueue { items: vec![item.clone()], start: 0, play: false, position: 0.0 });
+        // Studio is in front when the user clicks « Enregistrer »: MyVibes comes forward to be seen
+        // (Studio allows it to take the foreground), and a minimised window has nothing to film.
+        if let Some(w) = self.app.get_webview_window("main") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
         let (tx, rx) = oneshot::channel();
         *READY.lock().unwrap() = Some(tx);
         self.app.emit("bridge://session", json!({ "phase": "begin", "item": item, "theme": theme })).map_err(crate::err)?;

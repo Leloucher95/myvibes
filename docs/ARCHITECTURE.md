@@ -342,6 +342,12 @@ tailles de cible ≥ 32 px.
 Écran « Studio » (`views/Studio.svelte`, `studio.svelte.ts`, `src-tauri/src/studio.rs`) : un morceau de la
 bibliothèque devient un MP4 (H.264 + AAC) qui montre le mode plein écran tel qu'il s'affiche.
 
+Ce Studio intégré part dans une application séparée, **MyVibes Studio** (dépôt `myvibes-studio`), qui
+parle à Myvibes par un pont local (`src-tauri/src/bridge.rs`, protocole décrit dans `docs/PONT_STUDIO.md`) :
+tube nommé réservé au compte Windows, preuve mutuelle d'un secret, aucune lecture de la base par Studio.
+Myvibes garde seul la lecture, la file et le mode plein écran ; Studio filme sa fenêtre. Le Studio intégré
+reste en place tant que MyVibes Studio n'a pas été validé (phase 9 de la migration).
+
 - L'interface charge le morceau en pause à 0:00, coupe la répétition, ouvre le mode immersif, attend polices
   et 1,5 s, puis appelle `studio_start`. Rust lance FFmpeg (`gfxcapture`, sans curseur, mise à l'échelle par la
   carte graphique, images horodatées à l'horloge murale) et n'envoie `Play` qu'une fois la première image prise.
