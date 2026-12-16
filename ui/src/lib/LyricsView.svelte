@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { open as openFile } from "@tauri-apps/plugin-dialog";
   import { untrack } from "svelte";
   import { SlidersHorizontal, X } from "@lucide/svelte";
   import Button from "./ui/Button.svelte";
@@ -10,15 +11,18 @@
   import { ps } from "./player.svelte";
   import { formatTime } from "./format";
   import { activeLine, offsetKey } from "./lyricsOffset";
+  import { metaText, reasonText, stepText, type Candidate, type Lyrics, type LyricsResult, type Report } from "./lyricsReport";
+  import { toast } from "./toast.svelte";
 
   type Size = "s" | "m" | "l";
   /** `source: false` (immersive mode): the line that names the source is never shown. */
   let { size: initialSize = "m", source = true }: { size?: Size; source?: boolean } = $props();
 
-  interface Lyrics { synced: [number, string][]; plain: string | null; source: string; confidence: number | null; lrclibId: number | null }
-  interface Candidate { id: number; trackName: string; artistName: string; albumName: string; duration: number; synced: boolean; score: number }
-
   let lyrics = $state<Lyrics | null>(null);
+  /** What the lookup checked, shown when nothing is displayed. */
+  let report = $state<Report | null>(null);
+  /** A match to confirm: never shown as the lyrics before the user says so. */
+  let probable = $state<Candidate | null>(null);
   let loading = $state(false);
   let error = $state("");
   let online = $state(false);
@@ -30,6 +34,10 @@
   let candidates = $state<Candidate[] | null>(null);
   let pickError = $state("");
   let pickFor: ReturnType<typeof track> = null;
+  let fixOpen = $state(false);
+  let fixArtist = $state("");
+  let fixTitle = $state("");
+  let fixFor: ReturnType<typeof track> = null;
 
   let srcHidden = $state(false);
   const showSrc = $derived(source && !srcHidden);
@@ -51,20 +59,77 @@
     return c ? { artist: c.artist, title: c.title, album: c.album, path: c.path, duration: c.duration } : null;
   };
 
-  async function load(allowOnline: boolean) {
+  /** The track's key for its choices, imports and corrections (Rust `track_key`). */
+  const keyOf = (t: NonNullable<ReturnType<typeof track>>) => ({ artist: t.artist, title: t.title, duration: t.duration });
+
+  /** `force`: asks LRCLIB again, without its answer kept from an earlier lookup. */
+  async function load(allowOnline: boolean, force = false) {
     const t = track();
     lyrics = null;
+    report = null;
+    probable = null;
     error = "";
     offset = 0;
     if (!t) return;
     offset = Number((await getSetting(offsetKey(t.artist, t.title))) ?? 0) || 0;
     loading = true;
     try {
-      lyrics = await invoke<Lyrics | null>("lyrics_get", { ...t, onlineOk: allowOnline });
+      const r = await invoke<LyricsResult>("lyrics_get", { ...t, onlineOk: allowOnline, force });
+      if (ps.current?.path !== t.path) return; // another track by now: its own load runs
+      ({ lyrics, report, probable } = r);
     } catch (e) {
       error = String(e);
     } finally {
       loading = false;
+    }
+  }
+
+  /** After an action saved for track `t`: shown again if it still plays. */
+  const reloadIf = (t: ReturnType<typeof track>) => (t && ps.current?.path === t.path ? load(online) : undefined);
+
+  async function importLrc() {
+    const t = track();
+    if (!t) return;
+    const file = await openFile({ title: "Fichier de paroles pour ce morceau", filters: [{ name: "Paroles", extensions: ["lrc", "txt"] }] });
+    if (typeof file !== "string") return;
+    try {
+      await invoke<Lyrics>("lyrics_import", { file, ...keyOf(t) });
+      await reloadIf(t);
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  }
+
+  async function markInstrumental(on: boolean) {
+    const t = track();
+    if (!t) return;
+    try {
+      await invoke("lyrics_instrumental", { ...keyOf(t), on });
+      await reloadIf(t);
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  }
+
+  function openFix() {
+    const t = track();
+    if (!t) return;
+    fixFor = t;
+    fixArtist = report?.corrected ? report.artist : t.artist;
+    fixTitle = report?.corrected ? report.title : t.title;
+    fixOpen = true;
+  }
+
+  /** `clear`: the library's artist and title are searched again. */
+  async function saveFix(clear: boolean) {
+    const t = fixFor;
+    if (!t) return;
+    fixOpen = false;
+    try {
+      await invoke("lyrics_correct", { ...keyOf(t), fix: clear ? null : { artist: fixArtist, title: fixTitle } });
+      await reloadIf(t);
+    } catch (e) {
+      toast(String(e), "error");
     }
   }
 
@@ -109,18 +174,19 @@
     }
   }
 
-  /** Saved for the track the picker was opened for, even if another one plays by now. */
-  async function choose(id: number | null) {
-    const t = pickFor;
+  /** Saved for the track the picker (or the probable match) was shown for, even if another one plays by now. */
+  async function choose(id: number | null, t = pickFor) {
     if (!t) return;
     pickOpen = false;
     try {
-      const l = await invoke<Lyrics | null>("lyrics_choose", { artist: t.artist, title: t.title, duration: t.duration, id });
-      if (ps.current?.path === t.path) lyrics = l;
+      await invoke<Lyrics | null>("lyrics_choose", { ...keyOf(t), id });
+      await reloadIf(t);
     } catch (e) {
       error = String(e);
     }
   }
+
+  const candMeta = (c: Candidate) => `${c.albumName ? `${c.albumName} · ` : ""}${formatTime(c.duration)} · ${c.synced ? "synchronisées" : "texte seul"} · correspondance ${pct(c.score)}`;
 
   const times = $derived((lyrics?.synced ?? []).map(([t]) => t));
   const active = $derived(activeLine(times, ps.position, offset));
@@ -141,6 +207,11 @@
     <p class="dim pad" role="status">Recherche des paroles…</p>
   {:else if error}
     <p class="err pad" role="alert">{error}</p>
+  {:else if lyrics?.instrumental}
+    <div class="pad empty grow">
+      <p class="dim">Morceau instrumental.</p>
+      {#if source && lyrics.lrclibId === null}<Button variant="ghost" onclick={() => markInstrumental(false)}>Ce n'est pas un instrumental</Button>{/if}
+    </div>
   {:else if lyrics && lyrics.synced.length}
     <ol bind:this={list}>
       {#each lyrics.synced as [t, line], i (i)}
@@ -151,17 +222,49 @@
     </ol>
   {:else if lyrics?.plain}
     <p class="plain pad">{lyrics.plain}</p>
+  {:else if !source}
+    <!-- Immersive mode: one quiet line, the diagnostic stays in the lyrics panel. -->
+    <p class="dim pad">Pas de paroles pour ce morceau.</p>
   {:else}
     <div class="pad empty">
-      <p class="dim">Pas de paroles dans le fichier ni de fichier .lrc à côté.</p>
-      {#if !online}
-        <p class="dim small">LRCLIB est une base de paroles libre et gratuite. Seuls l'artiste, le titre, l'album et la durée lui sont envoyés.</p>
-        <Button onclick={enableOnline}>Chercher en ligne sur LRCLIB</Button>
-      {:else}
-        <p class="dim small">Rien trouvé automatiquement sur LRCLIB.</p>
-        <Button onclick={openPicker}>Chercher parmi les résultats</Button>
-        <button class="link" onclick={async () => { online = false; await setSetting("lyrics.online", "0"); }}>Ne plus chercher en ligne</button>
+      {#if probable && report}
+        <section class="probable" aria-label="Paroles probables">
+          <p><strong>Paroles probables trouvées : vérifier</strong></p>
+          <p>{probable.trackName} — {probable.artistName}</p>
+          <p class="dim small">{candMeta(probable)}</p>
+          <p class="dim small">Votre morceau : {metaText(report)}</p>
+          <div class="acts-row">
+            <Button variant="primary" onclick={() => choose(probable!.id, track())}>Ce sont les bonnes</Button>
+            <Button variant="ghost" onclick={openPicker}>Voir les autres résultats</Button>
+          </div>
+        </section>
       {/if}
+      <p class="dim">{report ? reasonText(report) : "Pas de paroles."} <Help id="lyrics.search" /></p>
+      {#if !online}
+        <p class="dim small">Rien dans le fichier ni à côté. LRCLIB est une base de paroles libre et gratuite. Seuls l'artiste, le titre, l'album et la durée lui sont envoyés.</p>
+        <Button onclick={enableOnline}>Chercher en ligne sur LRCLIB</Button>
+      {/if}
+      <div class="acts-row" role="group" aria-label="Que faire ?">
+        {#if online}
+          <Button variant="ghost" onclick={() => load(true, true)}>Relancer la recherche</Button>
+          <Button variant="ghost" onclick={openFix}>Corriger le titre ou l'artiste</Button>
+          <Button variant="ghost" onclick={openPicker}>Choisir parmi les résultats</Button>
+        {/if}
+        <Button variant="ghost" onclick={importLrc}>Importer un fichier LRC</Button>
+        <Button variant="ghost" onclick={() => markInstrumental(true)}>Marquer comme instrumental</Button>
+      </div>
+      {#if report}
+        <details class="diag small">
+          <summary>Détails de la recherche</summary>
+          <p>{metaText(report)}{report.corrected ? " (corrigés par vous pour la recherche)" : ""}</p>
+          <ul>
+            {#each report.steps as s, i (i)}<li>{stepText(s, report.provider)}</li>{/each}
+          </ul>
+          {#if report.cached}<p class="dim">Réponse d'une recherche précédente, gardée sur cet ordinateur.</p>{/if}
+          {#if online}<p class="dim">{report.provider} : {report.providerNote}</p>{/if}
+        </details>
+      {/if}
+      {#if online}<button class="link" onclick={async () => { online = false; await setSetting("lyrics.online", "0"); }}>Ne plus chercher en ligne</button>{/if}
     </div>
   {/if}
 
@@ -169,7 +272,7 @@
     <footer class="pad" class:bare={!showSrc}>
       <div class="src">
         {#if showSrc}<p class="dim small">
-          Source : {lyrics.source}{lyrics.confidence !== null && lyrics.confidence < 1 ? ` · correspondance ${pct(lyrics.confidence)}` : ""}{lyrics.synced.length ? "" : " (non synchronisées)"}.
+          Source : {lyrics.source}{lyrics.confidence !== null && lyrics.confidence < 1 ? ` · correspondance ${pct(lyrics.confidence)}` : ""}{lyrics.synced.length || lyrics.instrumental ? "" : " (non synchronisées)"}.
           {#if online}<button class="link" onclick={openPicker}>Pas les bonnes paroles ?</button>{/if}
         </p>{/if}
         <span class="acts">
@@ -206,7 +309,7 @@
         <li>
           <button class:current={c.id === lyrics?.lrclibId} onclick={() => choose(c.id)}>
             <span class="ct">{c.trackName} — {c.artistName}</span>
-            <span class="dim small">{c.albumName ? `${c.albumName} · ` : ""}{formatTime(c.duration)} · {c.synced ? "synchronisées" : "texte seul"} · correspondance {pct(c.score)}</span>
+            <span class="dim small">{candMeta(c)}</span>
           </button>
         </li>
       {:else}
@@ -219,11 +322,24 @@
   {/if}
 </Modal>
 
+<Modal bind:open={fixOpen} title="Corriger le titre ou l'artiste" description="Utilisés seulement pour chercher les paroles en ligne : la bibliothèque et le fichier ne changent pas.">
+  <form class="fix" onsubmit={(e) => { e.preventDefault(); saveFix(false); }}>
+    <label>Artiste <input type="text" bind:value={fixArtist} /></label>
+    <label>Titre <input type="text" bind:value={fixTitle} required /></label>
+    <div class="row">
+      {#if report?.corrected}<Button type="button" variant="ghost" onclick={() => saveFix(true)}>Retirer la correction</Button>{/if}
+      <Button type="button" variant="ghost" onclick={() => (fixOpen = false)}>Annuler</Button>
+      <Button type="submit" variant="primary">Chercher avec ces informations</Button>
+    </div>
+  </form>
+</Modal>
+
 <style>
   .view { display: flex; flex-direction: column; min-height: 0; flex: 1; }
   .pad { padding: 0 var(--space-4); }
   .empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; min-height: 0; overflow: auto; }
   .empty p, footer p { margin: 0; }
+  .grow { flex: 1; } /* keeps the footer at the bottom, as under lyrics */
   .small { font-size: calc(var(--font-size-base) * 12 / 14); }
   .err { color: var(--on-glass-danger); }
   ol { list-style: none; margin: 0; padding: var(--space-2) var(--space-3) var(--lyrics-tail, min(40%, 16em)); overflow: hidden auto; flex: 1; } /* the enlarged current line must not bring a horizontal scrollbar */
@@ -265,5 +381,15 @@
   .cands button:hover { border-color: var(--c-accent); }
   .cands button.current { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
   .ct { font-weight: 600; }
-  .row { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+  .row { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+  .acts-row { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .probable { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--c-accent); border-radius: var(--radius-s); background: var(--surface-2); align-self: stretch; }
+  .probable p { margin: 0; }
+  .diag { align-self: stretch; color: var(--on-glass-dim); }
+  .diag summary { cursor: pointer; }
+  .diag ul { margin: var(--space-1) 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: 2px; }
+  .diag p { margin: var(--space-1) 0 0; }
+  .fix { display: flex; flex-direction: column; gap: var(--space-3); }
+  .fix label { display: flex; flex-direction: column; gap: var(--space-1); font-size: calc(var(--font-size-base) * 12 / 14); color: var(--c-text-dim); }
+  .fix input { color: var(--c-text); font-size: var(--font-size-base); }
 </style>

@@ -109,6 +109,13 @@ export const HELP = {
     intermediate: "Un décalage vient souvent d'une version différente du morceau : intro plus longue, version radio, vidéo avec une scène d'ouverture. Si l'écart change au fil du titre, ce ne sont pas les bonnes paroles : utilisez « Pas les bonnes paroles ? ».",
     advanced: "Valeur en secondes, de −10 à +10 par pas de 0,1 s, ajoutée à l'horodatage de chaque ligne ; positive = paroles plus tard. Enregistrée par couple artiste + titre, sans modifier le fichier audio ni le fichier .lrc. Sans effet sur des paroles non synchronisées.",
   },
+  "lyrics.search": {
+    title: "Recherche des paroles",
+    short: "Où Myvibes cherche les paroles, et pourquoi il n'en affiche parfois aucune.",
+    beginner: "Myvibes regarde d'abord à côté du fichier (un fichier .lrc) et dans le fichier lui-même. Si vous l'autorisez, il cherche ensuite sur LRCLIB, une base de paroles libre. Il n'affiche des paroles trouvées en ligne que s'il est sûr que ce sont celles de votre morceau ; sinon il vous les propose à vérifier, ou n'affiche rien plutôt que les paroles d'une autre chanson.",
+    intermediate: "Un titre de vidéo (« Official Video », « feat. ») est nettoyé avant la recherche. Si l'artiste ou le titre du fichier sont faux, « Corriger le titre ou l'artiste » change seulement ce qui est cherché : votre bibliothèque et vos fichiers ne bougent pas. Une version live, remix, acoustique ou accélérée n'est jamais prise pour la version studio. « Importer un fichier LRC » garde une copie des paroles dans les données de Myvibes, jamais à côté du morceau.",
+    advanced: "Ordre : fichier importé, paroles choisies par vous, « même nom.lrc », « Artiste - Titre.lrc », tags, puis LRCLIB (fiche exacte, artiste + titre, titre seul, mots-clés). Affichées d'office : titre et artiste proches, même version, durée à 5 s près. Proposées à vérifier : titre et artiste à moitié proches, durée à 20 s près. Une absence de résultat est gardée 7 jours, une réponse trouvée jusqu'à « Relancer la recherche ». Une demande d'attente de LRCLIB est toujours respectée.",
+  },
   "audio.normalize": {
     title: "Normalisation du volume",
     short: "Fait sonner tous les morceaux aussi fort, sans toucher au bouton de volume.",
