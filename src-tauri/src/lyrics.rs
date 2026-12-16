@@ -718,14 +718,15 @@ fn lookup_in(dir: &Path, p: &dyn LyricsProvider, t: &Track, online_ok: bool, for
     if choice == Some(Choice::Rejected) {
         return done(out, Reason::Rejected);
     }
-    if let Some(wait) = blocked(dir, now) {
-        out.report.retry_after = Some(wait);
-        return done(out, Reason::RateLimited);
-    }
+    // An answer already on this computer is served even while the provider asks to wait.
     let cache = cache_file(dir, p.id(), artist, title, album, t.duration);
     if !force && let Some(mut hit) = read_cache(&cache, now) {
         hit.report.cached = true;
         return hit;
+    }
+    if let Some(wait) = blocked(dir, now) {
+        out.report.retry_after = Some(wait);
+        return done(out, Reason::RateLimited);
     }
     match gather(p, artist, title, album, t.duration, true, &mut out.report) {
         Err(f) => {
@@ -1675,6 +1676,13 @@ mod tests {
         assert_eq!((r.report.reason, r.report.retry_after), (Some(Reason::RateLimited), Some(100)));
         assert_eq!(f.calls(), 0);
         assert_eq!(candidates_in(&dir, &Lrclib { http: &f }, "A", "S", 200.0, NOW + 20), Err(rate_text(100)));
+        // Lyrics found before the 429 are still shown during the wait.
+        let known = track("C", "U", 180.0);
+        let later = temp_dir("429-known");
+        run(&later, &Fake { exact: Some(rec(3, "U", "C", 180.0, true)), ..Default::default() }, &known, false, NOW);
+        run(&later, &Fake { status: Some(429), retry: Some(600), ..Default::default() }, &t, false, NOW + 1);
+        let r = run(&later, &Fake { down: true, ..Default::default() }, &known, false, NOW + 2);
+        assert_eq!(r.lyrics.and_then(|l| l.lrclib_id), Some(3));
         // Once the wait is over, the track is asked again (the 429 was not cached).
         let f = Fake { exact: Some(rec(1, "S", "A", 200.0, true)), ..Default::default() };
         assert!(run(&dir, &f, &t, false, NOW + 121).lyrics.is_some());
