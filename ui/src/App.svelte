@@ -19,6 +19,7 @@
   import Downloads from "./lib/views/Downloads.svelte";
   import Studio from "./lib/views/Studio.svelte";
   import { filming, initStudio, stopRecording, studio } from "./lib/studio.svelte";
+  import { bridge, bridgeLeft, initBridge } from "./lib/bridge.svelte";
   import { initDownloads } from "./lib/downloads.svelte";
   import Background from "./lib/Background.svelte";
   import CommandPalette from "./lib/CommandPalette.svelte";
@@ -83,6 +84,7 @@
     initLibrary();
     initDownloads();
     initStudio();
+    initBridge();
     appInfo().then((i) => initUpdates(i.portable));
   });
 
@@ -91,7 +93,10 @@
 
   // Leaving the full screen (Échap, F11) ends a recording: the normal interface must not be filmed.
   $effect(() => {
-    if (!imm.open) stopRecording("le mode plein écran a été quitté");
+    if (!imm.open) {
+      stopRecording("le mode plein écran a été quitté");
+      bridgeLeft("le mode plein écran de MyVibes a été quitté");
+    }
   });
 
   // Until the user picks a home layout, the one the active theme suggests is shown (never saved).
@@ -140,7 +145,7 @@
 <!-- Futuriste has a scene of its own; a narrow window falls back to the shared one, which shows one zone at a time. -->
 {#if imm.open}{#if shownLook().universe === "orbital" && !imm.compact}<ImmersiveHolo />{:else}<ImmersiveMode />{/if}{/if}
 <!-- While the full screen is filmed: no notification over it, and no hover state left by the mouse. -->
-{#if filming(studio.phase)}<div class="studio-shield" aria-hidden="true"></div>{:else}<Toasts />{/if}
+{#if filming(studio.phase) || bridge.filming}<div class="studio-shield" aria-hidden="true"></div>{:else}<Toasts />{/if}
 {#if ui.perfOpen}<PerfOverlay />{/if}
 <CommandPalette bind:open={paletteOpen} />
 

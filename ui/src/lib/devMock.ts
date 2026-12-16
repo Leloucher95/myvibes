@@ -336,6 +336,8 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       setTimeout(() => emit("studio://state", { phase: "done", path: `C:\\Users\\vous\\Videos\\Myvibes\\${item.artist} - ${item.title}.mp4`, incomplete: false, reason: null, message: null }), 5000);
       return "C:\\Users\\vous\\Videos\\Myvibes";
     }
+    case "bridge_ready":
+    case "bridge_left":
     case "studio_stop":
     case "studio_reveal":
       return null;
