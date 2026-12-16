@@ -28,7 +28,7 @@ Version 0.1 — 29 novembre 2026. Remplace la section 21 du cahier des charges
 | Mesures de performance | `sysinfo` (fonction `system` seule), panneau Ctrl+Maj+M ; pas de mesure GPU | 0.40.4 |
 | Bibliothèque de scènes | catalogue compilé dans l'app (`scene_catalog.json`, vidéos libres de Wikimedia Commons vérifiées, voir `docs/SCENES_LICENCES.md`), téléchargement à la demande par identifiant (liste d'hôtes autorisés, 64 Mo au plus, dossier temporaire renommé à la fin), recherche Pixabay facultative avec la clé de l'utilisateur (`scene_search.rs`, réponses gardées 24 h). Pexels et Mixkit exclus (conditions d'utilisation) | `ureq` 3 |
 | Arrière-plans | couche indépendante du thème : scène générée, fond d'un thème ou image/vidéo personnelle (`data_dir/scenes`), préréglages thème + fond | — |
-| Paroles | `.lrc` local, tags (lofty), puis LRCLIB sur accord de l'utilisateur : titres nettoyés, candidats notés (titre, artiste, durée, versions), choix ou rejet mémorisé par morceau, décalage par morceau, en cache | — |
+| Paroles | fichier importé, `.lrc` local (même nom ou `Artiste - Titre.lrc`), tags (lofty), puis LRCLIB sur accord de l'utilisateur ; trois niveaux de confiance, rapport de recherche, voir § 4.10 | `ureq` 3 |
 | Normalisation du volume | `ebur128` (Rust pur) : sonie intégrée EBU R128 et crête d'échantillon, mesurées par `loudness.rs` sur le flux décodé par symphonia, dans un fil en priorité d'arrière-plan ; valeurs dans `myvibes.db` (`loudness`, `peak`, `loudness_mtime`), table en mémoire `Gains` lue par le fil audio (jamais SQLite depuis ce fil) ; gain = −18 LUFS − sonie, plafonné à 1/crête d'échantillon (pas de crête vraie : une hausse de l'égaliseur ou le rééchantillonnage peuvent encore dépasser), appliqué avant l'égaliseur ; une mesure ne vaut que pour le fichier sur lequel elle a été faite (date de modification comparée à la lecture) | 0.1.11 |
 | Complétion en ligne | `enrich.rs`, sur accord : recherche d'enregistrements MusicBrainz puis pochette de la Cover Art Archive (redirections limitées à `archive.org`, 5 Mo au plus, JPEG ou PNG vérifié). Champs vides seulement, notés dans `tracks.enriched` pour pouvoir être retirés ; un fichier modifié oublie ce qui avait été complété | `ureq` 3 |
 | Modules isolés (phase 9) | `wasmtime` | 51 |
@@ -357,6 +357,50 @@ bibliothèque devient un MP4 (H.264 + AAC) qui montre le mode plein écran tel q
 - Pendant la capture : progression sur le bouton de la barre des tâches (`taskbar::set_progress`), notifications
   masquées et un voile transparent contre les survols (`App.svelte`). Rien n'est ajouté au mode plein écran.
 - Hors phase 1 : tirage au hasard, suggestion de thème, historique, 9:16, publication.
+
+### 4.10 Paroles
+
+`src-tauri/src/lyrics.rs` (`lyrics::lookup`, bloquant, appelé par les commandes dans `spawn_blocking`) et
+`ui/src/lib/LyricsView.svelte`.
+
+- Ordre : fichier importé par l'utilisateur, marque « instrumental », fiche LRCLIB choisie (copie sur
+  disque), `.lrc` du même nom, `Artiste - Titre.lrc` dans le même dossier
+  (nom tiré des tags, caractères interdits par Windows retirés), paroles des tags, puis LRCLIB si
+  `lyrics.online` vaut `1`. Fichiers `.lrc` lus en UTF-8 (avec ou sans BOM), UTF-16 avec BOM, sinon
+  Windows-1252. Un texte sans horodatage reste « non synchronisé » : aucun minutage n'est inventé.
+- LRCLIB : fiche exacte (`/api/get`, artiste + titre + album + durée), puis recherche artiste + titre, titre
+  seul, mots-clés ; arrêt dès qu'un résultat sûr est trouvé, 250 ms entre deux requêtes d'une même recherche.
+  Client identifié (`Myvibes/<version> (https://github.com/Leloucher95/myvibes)`), rien sur l'utilisateur.
+  404 = rien ; 429 = attente `Retry-After` notée dans `lyrics/rate-limit` et respectée par toutes les
+  recherches, jamais d'attente dans une commande ni de nouvel essai automatique ; 5xx, réseau, délai =
+  erreur affichée, jamais mise en cache.
+- Confiance : **haute** (affichée) = note ≥ 0,80, titre ≥ 0,80, artiste ≥ 0,60, même version, durée à 5 s
+  près ; **moyenne** (proposée « Paroles probables trouvées : vérifier », affichée seulement après
+  confirmation) = note ≥ 0,55, titre et artiste ≥ 0,50, durée à 20 s près, autre version possible ;
+  **basse** = rien. Les seuils s'appliquent ensemble : une bonne note ne rattrape jamais un titre ou un
+  artiste trop différents. Live, remix, acoustique, accéléré, ralenti, nightcore, karaoké, reprise ne sont
+  jamais pris pour la version studio (ni l'inverse).
+- Cache dans `<données>/lyrics/` (préfixe `v5`, clé artiste + titre + album + durée arrondie) : réponse
+  trouvée gardée jusqu'à « Relancer la recherche », absence de résultat gardée 7 jours. Choix de
+  l'utilisateur dans `choices.json` (fiche choisie, rejet, instrumental, fichier importé), corrections de
+  recherche dans `corrections.json`, textes importés dans `imported/`. Rien n'est jamais écrit dans le
+  fichier audio, ses tags ni son dossier.
+- Chaque recherche rend un rapport (sources vérifiées, requêtes et nombre de résultats, métadonnées
+  utilisées, raison probable) affiché quand aucune parole n'est montrée ; en mode immersif, une seule ligne.
+
+**Pourquoi LRCLIB seul.** C'est la seule source de paroles synchronisées dont l'API publique est
+documentée, gratuite, sans clé ni compte, et qui accepte des clients identifiés. Les sites de paroles
+(Genius, AZLyrics…) ne s'utilisent qu'en lisant leurs pages, et les API de Musixmatch, NetEase ou des
+plateformes de streaming sont privées ou réservées à des partenaires : les utiliser contournerait leurs
+conditions (règle 6). MusicBrainz décrit les morceaux, il ne fournit pas de paroles. L'abstraction
+`LyricsProvider` (identifiant, nom, recherche, fiche par identifiant, paroles synchronisées ou non, note de
+licence et de stockage) n'a qu'une implémentation.
+
+**Ajouter un fournisseur sous licence** demanderait : une API officielle et ses conditions notées ici
+(droit d'afficher, de garder une copie locale, durée de cache, mention obligatoire) ; une clé fournie par
+l'utilisateur dans les réglages, gardée dans les données de l'app, jamais écrite dans le code ni le dépôt ;
+le respect de ses limites de débit ; une nouvelle implémentation de `LyricsProvider` avec ses tests sans
+réseau, et son identifiant dans la clé de cache.
 
 ## 5. Données
 

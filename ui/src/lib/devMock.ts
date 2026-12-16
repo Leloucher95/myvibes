@@ -50,6 +50,9 @@ if (!noCovers) tracks[1].cover = "C:\\Musique\\pochette-disparue.jpg";
 Object.assign(tracks[5], { title: "Sel", album: "Album inconnu", cover: null });
 Object.assign(tracks[6], { title: "東京の夜", album: "Album inconnu", cover: null });
 
+// Lyrics marks of this preview session (instrumental, chosen record), by artist|title.
+const mockLyricsMarks = new Map<string, string>();
+
 const item = (t: (typeof tracks)[number]) => ({ trackId: t.id, path: t.path, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: t.cover });
 
 const state = {
@@ -305,15 +308,32 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
       return null; // no second window in the browser preview: open /?mini instead
     case "downloads_tools":
       return { ready: true, ytdlp: "2026.11.23", ffmpeg: true, ffprobe: true, deno: true, ownCopy: true, installing: false, updating: false, checkedAt: Math.floor(Date.now() / 1000) - 3 * 3600 };
-    case "lyrics_get":
-      if (/ [48]$/.test(String(args.title))) return null; // « Morceau 4 » and « Morceau 8 » have no lyrics
+    case "lyrics_get": {
+      // « Morceau 4 » : nothing anywhere (with the report); « Morceau 8 » : a probable match to confirm.
+      const t = String(args.title);
+      const report = { steps: [{ source: "lrc", query: "piste.lrc", results: 0 }, { source: "tags", query: "", results: 0 }], artist: String(args.artist), title: t, album: String(args.album), duration: Number(args.duration), corrected: false, provider: "LRCLIB", providerNote: "Base libre et gratuite, alimentée par ses utilisateurs, sans clé ni compte.", reason: null as string | null, retryAfter: null, error: null, cached: false };
+      const key = `${args.artist}|${t}`;
+      if (mockLyricsMarks.get(key) === "instrumental") return { lyrics: { synced: [], plain: null, source: "marqué par vous", confidence: null, lrclibId: null, instrumental: true }, probable: null, report: { ...report, reason: "instrumental" } };
+      if (mockLyricsMarks.get(key) === "chosen") return { lyrics: { synced: [[0, "Paroles choisies à la main"], [5, "Deuxième ligne"], [64, "Ligne à 1:04"], [70, "Ligne à 1:10"]], plain: null, source: "LRCLIB", confidence: 1, lrclibId: 1, instrumental: false }, probable: null, report };
+      if (/ [48]$/.test(t)) {
+        if (!args.onlineOk) return { lyrics: null, probable: null, report: { ...report, reason: "onlineDisabled" } };
+        const steps = [...report.steps, { source: "exact", query: `${args.artist} · ${t} · ${args.album} · ${args.duration} s`, results: 0 }, { source: "searchArtistTitle", query: `${args.artist} · ${t}`, results: t.endsWith("8") ? 2 : 0 }, { source: "searchTitle", query: t, results: 0 }, { source: "searchWords", query: `${args.artist} ${t}`.toLowerCase(), results: 0 }];
+        if (t.endsWith("8")) return { lyrics: null, probable: { id: 2, trackName: `${t} (Live)`, artistName: String(args.artist), albumName: "Live", duration: Number(args.duration) + 4, synced: true, score: 0.62 }, report: { ...report, steps, reason: "versionMismatch" } };
+        return { lyrics: null, probable: null, report: { ...report, steps, reason: "notFound", cached: !args.force } };
+      }
       return {
-        synced: [[0, "Première ligne d'exemple"], [4, "Les paroles suivent la lecture"], [8, "Cliquez une ligne pour y aller"], [12, "♪"], [64, "Ligne à 1:04"], [66, "Ligne à 1:06"], [68, "Ligne à 1:08"], [70, "Ligne à 1:10"], [72, "Ligne à 1:12"]],
-        plain: null,
-        source: "LRCLIB",
-        confidence: 0.92,
-        lrclibId: 1,
+        lyrics: {
+          synced: [[0, "Première ligne d'exemple"], [4, "Les paroles suivent la lecture"], [8, "Cliquez une ligne pour y aller"], [12, "♪"], [64, "Ligne à 1:04"], [66, "Ligne à 1:06"], [68, "Ligne à 1:08"], [70, "Ligne à 1:10"], [72, "Ligne à 1:12"]],
+          plain: null,
+          source: "LRCLIB",
+          confidence: 0.92,
+          lrclibId: 1,
+          instrumental: false,
+        },
+        probable: null,
+        report,
       };
+    }
     case "lyrics_candidates":
       return [
         { id: 1, trackName: "Morceau 1", artistName: "Nova Lane", albumName: "Minuit", duration: 150, synced: true, score: 0.92 },
@@ -321,9 +341,18 @@ function handle(cmd: string, args: Record<string, unknown> = {}): unknown {
         { id: 3, trackName: "Morceau 1", artistName: "Autre artiste", albumName: "", duration: 150, synced: false, score: 0.54 },
       ];
     case "lyrics_choose":
+      if (args.id != null) mockLyricsMarks.set(`${args.artist}|${args.title}`, "chosen");
       return args.id == null
         ? null
-        : { synced: [[0, "Paroles choisies à la main"], [5, "Deuxième ligne"], [64, "Ligne à 1:04"], [70, "Ligne à 1:10"]], plain: null, source: "LRCLIB", confidence: 1, lrclibId: args.id };
+        : { synced: [[0, "Paroles choisies à la main"], [5, "Deuxième ligne"], [64, "Ligne à 1:04"], [70, "Ligne à 1:10"]], plain: null, source: "LRCLIB", confidence: 1, lrclibId: args.id, instrumental: false };
+    case "lyrics_instrumental":
+      if (args.on) mockLyricsMarks.set(`${args.artist}|${args.title}`, "instrumental");
+      else mockLyricsMarks.delete(`${args.artist}|${args.title}`);
+      return null;
+    case "lyrics_correct":
+      return null;
+    case "lyrics_import":
+      throw "Import impossible dans l'aperçu du navigateur.";
     case "plugin:updater|check":
       return null;
     case "downloads_update_ytdlp":
