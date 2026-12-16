@@ -104,6 +104,11 @@ pub struct TrackFilter {
 #[tauri::command]
 pub async fn library_tracks(filter: TrackFilter, state: State<'_, AppState>) -> CmdResult<Vec<Track>> {
     let c = state.db.lock().map_err(err)?;
+    search_tracks(&c, &filter)
+}
+
+/// The tracks `filter` selects, in library order (also read by the Studio bridge).
+pub fn search_tracks(c: &Connection, filter: &TrackFilter) -> CmdResult<Vec<Track>> {
     let mut cond = vec!["1=1".to_string()];
     let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
     if !filter.include_missing {
@@ -126,7 +131,7 @@ pub async fn library_tracks(filter: TrackFilter, state: State<'_, AppState>) -> 
     // A genre is every tag that lists it (`genre::tags`): "Jazz", "jazz", "Jazz; Soul"…
     if let Some(g) = &filter.genre {
         let mut marks = Vec::new();
-        for t in genre::tags(&c, g).map_err(err)? {
+        for t in genre::tags(c, g).map_err(err)? {
             args.push(Box::new(t));
             marks.push(format!("?{}", args.len()));
         }
@@ -140,10 +145,10 @@ pub async fn library_tracks(filter: TrackFilter, state: State<'_, AppState>) -> 
         cond.join(" AND ")
     );
     let refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
-    query_tracks(&c, &tail, &refs).map_err(err)
+    query_tracks(c, &tail, &refs).map_err(err)
 }
 
-fn track_by_id(c: &Connection, id: i64) -> rusqlite::Result<Option<Track>> {
+pub fn track_by_id(c: &Connection, id: i64) -> rusqlite::Result<Option<Track>> {
     Ok(query_tracks(c, "WHERE t.id = ?1", &[&id])?.pop())
 }
 

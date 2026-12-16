@@ -1,4 +1,5 @@
 mod audio;
+mod bridge;
 mod db;
 mod downloads;
 mod enrich;
@@ -216,6 +217,7 @@ fn event_sink(app: AppHandle, db_path: PathBuf, keys: Keys) -> audio::Emit {
     Arc::new(move |ev| match ev {
         Event::State(s) => {
             studio::observe(&s);
+            bridge::observe(&s);
             let _ = app.emit("player://state", &s);
             let _ = side.send(Side::State(s));
         }
@@ -291,6 +293,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         updating: Default::default(),
     });
     app.manage(AppState { db: Mutex::new(conn), data_dir, engine, gains });
+    bridge::start(app.handle().clone());
     downloads::start_scheduler(app.handle().clone());
     // Incremental rescan shortly after start, off the startup path.
     let handle = app.handle().clone();
@@ -374,7 +377,14 @@ pub fn run() {
             studio::studio_start,
             studio::studio_stop,
             studio::studio_reveal,
+            bridge::bridge_ready,
+            bridge::bridge_left,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Myvibes");
+        .build(tauri::generate_context!())
+        .expect("error while running Myvibes")
+        .run(|_, e| {
+            if let tauri::RunEvent::Exit = e {
+                bridge::stop();
+            }
+        });
 }
